@@ -47,6 +47,9 @@ def probe(expect_current):
         ASSETS['portal/research-visuals.mjs'] = ASSETS['portal/app.mjs']
         ASSETS['ruble/ruble.css'] = {'text/css'}
         ASSETS['ruble/opening.css'] = {'text/css'}
+        ASSETS['ruble/responsive.css'] = {'text/css'}
+        ASSETS['ruble/research-qr.svg'] = {'image/svg+xml'}
+        ASSETS['ruble/'] = {'text/html'}
         ASSETS['ruble/ruble.mjs'] = ASSETS['portal/app.mjs']
         ASSETS['portal/research-route.mjs'] = ASSETS['portal/app.mjs']
         ASSETS['portal/research-canvas.css'] = {'text/css'}
@@ -73,6 +76,8 @@ def probe(expect_current):
               f"Deployment still serves {html_version.group(1)}, expected {expected}")
         for path, (body, _) in assets.items():
             local = ROOT / "docs" / (path or "index.html")
+            if local.is_dir():
+                local = local / "index.html"
             check(hashlib.sha256(body).digest() == hashlib.sha256(local.read_bytes()).digest(),
                   f"Published bytes differ: {path or 'index.html'}")
     for path, (body, media) in assets.items():
