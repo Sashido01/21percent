@@ -113,3 +113,13 @@
  .live-nav .button{min-height:40px}
 }
 @media print{.study-share{break-inside:avoid}.study-qr-link{width:40mm}}
+
+/* On a phone the title and share link precede the decorative illustration. */
+@media (max-width:760px), (max-width:1024px) and (orientation:portrait){
+ .live-ready .live-stage[data-mode=start]{display:flex;flex-direction:column}
+ .live-stage[data-mode=start]>.r-intro{order:0;flex:none}
+ .live-stage[data-mode=start]>#opening-share{order:1;flex:none;margin-top:3px}
+ .live-stage[data-mode=start]>.live-world{order:2;flex:none}
+ .live-stage[data-mode=start]>.live-content{order:3;flex:none}
+ .live-stage[data-mode=start] .opening-date{margin-top:5px!important}
+}
