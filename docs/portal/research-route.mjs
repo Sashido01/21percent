@@ -28,15 +28,28 @@ export function initResearchRoute({summaries=[],visuals={}}={}){
  function path(){const p=document.createElementNS(svg,'path');$('live-edges').append(p);return p;}
  nodes.forEach(()=>{const p=path();p.setAttribute('class','live-edge');paths.push(p)});
  const cross=pairs.filter(([a,b])=>nodes[a]&&nodes[b]).map(([a,b])=>{const p=path();p.setAttribute('class','live-cross');return {p,a,b}});
- function point(n){const mobile=matchMedia('(max-width: 760px), (max-width: 1024px) and (orientation: portrait)').matches;return {x:parseFloat(n.style.getPropertyValue(mobile?'--mx':'--x'))*10,y:parseFloat(n.style.getPropertyValue(mobile?'--my':'--y'))*6};}
+ function point(n,measured=false){
+  if(measured&&!n.hidden){const a=n.getBoundingClientRect(),b=world.getBoundingClientRect();return {x:(a.left+a.width/2-b.left)/b.width*1000,y:(a.top+a.height/2-b.top)/b.height*600};}
+  return {x:parseFloat(n.style.getPropertyValue('--x'))*10,y:parseFloat(n.style.getPropertyValue('--y'))*6};
+ }
  function link(a,b){return 'M'+a.x+' '+a.y+' C'+(a.x+(b.x-a.x)*.5)+' '+a.y+' '+(a.x+(b.x-a.x)*.5)+' '+b.y+' '+b.x+' '+b.y;}
  function geometry(){
-  const mobile=matchMedia('(max-width: 760px), (max-width: 1024px) and (orientation: portrait)').matches,core={x:500,y:mobile?54:300};
-  paths.forEach((p,i)=>p.setAttribute('d',link(core,point(nodes[i]))));cross.forEach(({p,a,b})=>p.setAttribute('d',link(point(nodes[a]),point(nodes[b]))));
-  const frame=session.frame,focus=!overview&&frame.mode==='focus'&&!mobile;
-  if(focus){const node=nodes[frame.b],p=point(node),w=stage.clientWidth,h=stage.clientHeight,z=1.16;const center=Math.max(w*.115,node.offsetWidth*z/2+12);world.style.transform='translate('+(center-p.x*w/1000*z)+'px,'+(h*.44-p.y*h/600*z)+'px) scale('+z+')';}
-  else world.style.transform='none';
+  const mode=stage.dataset.mode,frame=session.frame,focus=mode==='focus',opening=mode==='start';
+  const vw=window.innerWidth,vh=window.innerHeight,compact=focus?vw<=1100||vh<=640:vw<=899||vh<=649;
+  stage.dataset.layout=compact?'compact':'wide';document.body.dataset.studyLayout=opening?'opening':stage.dataset.layout;
+  if(compact&&!opening){world.style.transform='none';if(focus)scrollChain(data[frame.b]);return}
+  if(focus){
+   const d=data[frame.b],node=nodes[frame.b],p=point(node),bounds=stage.getBoundingClientRect(),chain=d.chain.getBoundingClientRect(),w=world.clientWidth,h=world.clientHeight,z=1.16;
+   const lane=chain.left-bounds.left,center=lane/2;
+   stage.style.setProperty('--focus-node-width',Math.max(80,Math.min(230,Math.floor((lane-26)/z)))+'px');
+   world.style.transform='translate('+(center-p.x*w/1000*z)+'px,'+(h*.44-p.y*h/600*z)+'px) scale('+z+')';scrollChain(d);
+  }else world.style.transform='none';
+  const measured=!focus&&!opening,core={x:500,y:mode==='final'?300:measured?276:300};
+  paths.forEach((p,i)=>p.setAttribute('d',link(core,point(nodes[i],measured))));
+  cross.forEach(({p,a,b})=>p.setAttribute('d',link(point(nodes[a],measured),point(nodes[b],measured))));
  }
+ let resizeFrame=0;
+ function resizeLayout(){world.classList.add('layout-resizing');geometry();cancelAnimationFrame(resizeFrame);resizeFrame=requestAnimationFrame(()=>{resizeFrame=requestAnimationFrame(()=>world.classList.remove('layout-resizing'))});}
  data.forEach((d,i)=>{
   const c=d.chapter,store=make('div','live-store');store.hidden=true;for(const child of [...c.children])store.append(child);c.append(store);
   const context=make('div','live-context');context.append(make('p','micro','ВЕТКА '+String(i+1).padStart(2,'0')),make('h2','',d.title),make('p','',d.lead));d.context=context;c.append(context);
@@ -66,7 +79,7 @@ export function initResearchRoute({summaries=[],visuals={}}={}){
   chapters.forEach((c,i)=>c.hidden=!focus||i!==f.b);
   nodes.forEach((node,i)=>{const seen=session.visited.has(i),show=!isStart&&(seen||final);const entering=node.hidden&&show;node.hidden=!show;node.classList.toggle('revealed',show);node.classList.toggle('entering',entering);node.classList.toggle('dim',focus&&i!==f.b);node.classList.toggle('active',i===f.b&&(focus||mode==='map'));node.classList.toggle('complete',session.complete.has(i));node.classList.toggle('unvisited',final&&!seen);node.tabIndex=show&&(!focus||i===f.b)?0:-1;node.querySelector('.live-check').textContent=session.complete.has(i)?'✓':seen?'·':'○';paths[i].classList.toggle('on',show);paths[i].classList.toggle('dim',focus&&i!==f.b);});
   cross.forEach(({p,a,b})=>p.classList.toggle('on',!focus&&session.complete.has(a)&&session.complete.has(b)));
-  $('live-core').disabled=isStart;$('live-core').tabIndex=focus||isStart||final?-1:0;$('live-core').classList.toggle('dim',focus);
+  $('live-core').disabled=isStart||final;$('live-core').tabIndex=focus||isStart||final?-1:0;$('live-core').classList.toggle('dim',focus);
   const msg=$('live-map-message');msg.hidden=focus||isStart;msg.textContent=isStart?'':final?'Вся система: '+session.complete.size+' из '+data.length+' веток изучено. Откройте любой узел, чтобы вернуться к деталям.':mode==='return'?'Связь сохранена. Следующий шаг добавит новую ветку.':mode==='overview'?'Изученные связи остаются на карте. Нажмите на узел для повторного изучения.':'Добавилась новая связь: '+data[f.b].title+'.';
   if(focus)renderFocus(f);
   $('live-title').textContent=isStart?'Цифровой рубль':final?'Вся система':focus?data[f.b].title:mode==='overview'?'Общая картина':data[f.b].title;
@@ -99,7 +112,7 @@ export function initResearchRoute({summaries=[],visuals={}}={}){
  $('live-core').onclick=map;$('show-all').onclick=map;$('r-prev').onclick=()=>move(-1);$('r-next').onclick=()=>move(1);$('live-chapters').onclick=showChapters;$('live-text').onclick=showStageText;
  $('live-full').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen?.();else document.documentElement.requestFullscreen?.().catch(()=>{});};
  search.addEventListener('input',renderQuestions);$('faq-clear').onclick=()=>{search.value='';renderQuestions();search.focus()};
- addEventListener('hashchange',followHash);addEventListener('resize',geometry);
+ addEventListener('hashchange',followHash);addEventListener('resize',resizeLayout);if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(resizeLayout);observer.observe(stage);}for(const query of ['(max-width:1100px)','(max-height:640px)','(max-width:899px)','(max-height:649px)'])matchMedia(query).addEventListener?.('change',resizeLayout);window.visualViewport?.addEventListener('resize',resizeLayout);
  addEventListener('keydown',e=>{if(dialog.open||e.altKey||e.ctrlKey||e.metaKey||/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)||e.target.closest?.('.table-wrap')||e.target.isContentEditable)return;if(e.key.toLowerCase()==='t'||e.key.toLowerCase()==='е'){e.preventDefault();showStageText()}else if(['ArrowRight','PageDown'].includes(e.key)){e.preventDefault();move(1)}else if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();move(-1)}else if(e.key.toLowerCase()==='m'||e.key.toLowerCase()==='ь'){e.preventDefault();map()}});
  document.body.classList.add('live-ready');world.hidden=false;$('r-navigation').hidden=false;$('live-chapters').hidden=false;$('live-full').hidden=false;$('live-text').hidden=false;render();if(location.hash){try{followHash();}catch(e){main.dataset.linkError=String(e);throw e;}}
 }
