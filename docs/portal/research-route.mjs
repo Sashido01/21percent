@@ -35,7 +35,7 @@ export function initResearchRoute({summaries=[],visuals={}}={}){
  function link(a,b){return 'M'+a.x+' '+a.y+' C'+(a.x+(b.x-a.x)*.5)+' '+a.y+' '+(a.x+(b.x-a.x)*.5)+' '+b.y+' '+b.x+' '+b.y;}
  function geometry(){
   const mode=stage.dataset.mode,frame=session.frame,focus=mode==='focus',opening=mode==='start';
-  const compact=focus?matchMedia('(max-width:1100px), (max-height:640px)').matches:matchMedia('(max-width:899px), (max-height:649px)').matches;
+  const vw=window.innerWidth,vh=window.innerHeight,compact=focus?vw<=1100||vh<=640:vw<=899||vh<=649;
   stage.dataset.layout=compact?'compact':'wide';document.body.dataset.studyLayout=opening?'opening':stage.dataset.layout;
   if(compact&&!opening){world.style.transform='none';if(focus)scrollChain(data[frame.b]);return}
   if(focus){
