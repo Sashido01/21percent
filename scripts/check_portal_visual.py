@@ -35,6 +35,11 @@ VIEWS = [
     ("ruble-opening-desktop", 1440, 900, "ruble/"),
     ("ruble-opening-projector", 896, 500, "ruble/"),
     ("ruble-opening-mobile", 390, 844, "ruble/"),
+    ("ruble-final-desktop", 1440, 900, "ruble/#final"),
+    ("ruble-final-mobile", 390, 844, "ruble/#final"),
+    ("ruble-business-mobile", 320, 568, "ruble/#q-commission"),
+    ("ruble-mechanism-tablet", 768, 1024, "ruble/#engineering"),
+    ("ruble-risks-projector", 896, 500, "ruble/#risks"),
 ]
 def ensure(ok, msg):
     if not ok:
@@ -270,7 +275,7 @@ def main():
         with serve(ROOT/"docs") as current_url:
             for name,w,h,anchor in VIEWS:
                 path=out/(name+".png")
-                route=anchor if anchor=="ruble/" else ""
+                route=anchor if anchor.startswith("ruble/") else ""
                 section="" if route else anchor
                 current=capture(chrome,current_url+route,path,w,h,tmp/("profile-"+name),section)
                 record={"view":name,"width":w,"height":h,"sha256":hashlib.sha256(path.read_bytes()).hexdigest()}
