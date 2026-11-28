@@ -144,9 +144,9 @@
 .live-stage[data-layout=wide][data-mode=focus] .live-lens-body{padding:clamp(12px,1.25vw,22px)}
 /* Карта без масштабирования: ни одна карточка не выходит за границы своей ячейки. */
 .live-ready .live-stage[data-layout=wide]:not([data-mode=start]):not([data-mode=focus]) .live-world{
- inset:0;transform:none!important;transition:none
+ inset:0 var(--map-rail,0px) 0 0;transform:none!important;transition:none
 }
-.live-ready .live-stage[data-layout=wide][data-mode=final] .live-world{inset:0 var(--final-rail) 0 0}
+.live-ready .live-stage[data-layout=wide][data-mode=final]{--map-rail:var(--final-rail);--map-core-top:50%}
 .live-stage[data-layout=wide]:not([data-mode=start]):not([data-mode=focus]) #live-nodes{
  position:absolute;inset:12px 16px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));
  grid-template-rows:repeat(5,minmax(0,1fr));gap:7px 10px;pointer-events:none
@@ -171,8 +171,7 @@
 .live-stage[data-layout=wide]:not([data-mode=start]):not([data-mode=focus]) .live-node[data-route-index="8"]{grid-area:4/5/5/7}
 .live-stage[data-layout=wide]:not([data-mode=start]):not([data-mode=focus]) .live-node[data-route-index="9"]{grid-area:5/2/6/4}
 .live-stage[data-layout=wide]:not([data-mode=start]):not([data-mode=focus]) .live-node[data-route-index="10"]{grid-area:5/4/6/6}
-.live-stage[data-layout=wide]:not([data-mode=start]):not([data-mode=focus]) .live-core{left:50%;top:46%;width:min(24%,240px);visibility:visible}
-.live-stage[data-layout=wide][data-mode=final] .live-core{top:50%}
+.live-stage[data-layout=wide]:not([data-mode=start]):not([data-mode=focus]) .live-core{left:50%;top:var(--map-core-top,46%);width:min(24%,240px);visibility:visible}
 .live-stage[data-layout=wide]:not([data-mode=start]):not([data-mode=focus]) .live-map-message{left:35%;right:35%;top:70%;font-size:clamp(12px,1.05vw,16px)}
 .live-ready .live-stage[data-layout=wide][data-mode=final] #final{
  position:absolute;left:auto;right:12px;top:50%;bottom:auto;transform:translateY(-50%);
