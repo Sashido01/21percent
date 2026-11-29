@@ -129,7 +129,7 @@ async function run(){
    else {s('live-text').click();check(s('live-dialog').open,'text dialog '+smode());s('live-dialog-close').click();await tick();}
    if(smode()==='final')break;s('r-next').click();
  }
- check(visualCount===29&&smode()==='final','all 29 visual steps and final');
+ check(visualCount===30&&smode()==='final','all 30 visual steps and final');
  const legacyDetail=document.createElement('iframe');legacyDetail.title='Previous detail address';legacyDetail.width='1280';legacyDetail.height='900';const oldLoad=new Promise(resolve=>legacyDetail.addEventListener('load',()=>{if(legacyDetail.contentDocument?.getElementById('live-stage'))resolve()}));legacyDetail.src='ruble/detail.html#q-freeze';document.body.append(legacyDetail);await oldLoad;check(legacyDetail.contentDocument.getElementById('q-freeze').open,'old detail address redirects to question');
  out.textContent='PASS: portal browser interactions, five-width visual geometry, focus and contrast';
 }
