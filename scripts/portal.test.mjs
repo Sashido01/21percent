@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
+import {syncResearchSections,validateResearchPublications} from './build_research_catalog.mjs';
 import {VERSION,resources,projects,selectResources} from '../docs/portal/content.mjs';
 import {realReturn,reserveCalc} from '../docs/portal/calculations.mjs';
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-7);
@@ -18,3 +19,27 @@ import {researchPublications,recentResearch} from '../docs/portal/content.mjs';
 test('Unified research registry, mandatory search and bounded feed',()=>{assert.ok(recentResearch(3).length<=3);assert.equal(new Set(researchPublications.map(x=>x.id)).size,researchPublications.length);for(const item of researchPublications){assert.equal(item.format,'interactive');assert.deepEqual(item.sourceChecks.map(x=>x.source),['cbr','habr','reddit']);assert.ok(item.sourceChecks.every(x=>['reviewed','not-found','limited'].includes(x.status)&&x.date&&x.query));const page=readFileSync(new URL('../docs/'+item.page+'index.html',import.meta.url),'utf8');assert.ok(page.includes('data-research-presentation')&&page.includes('data-presentation-mode="living-canvas"'));assert.ok(resources.find(r=>r.id===item.id));}const home=readFileSync(new URL('../docs/index.html',import.meta.url),'utf8');assert.ok(home.includes('id="research-catalog"')&&home.includes('id="research-feed"')&&!home.includes('class="featured-research"'));assert.ok(!home.match(/<nav class="nav"[^>]*>[^\n]*href="ruble\//));assert.ok(home.indexOf('class="hero"')<home.indexOf('id="feed"'));});
 
 test('Completed research has an independent offline version',()=>{const v=readFileSync(new URL('../research/ruble-version.txt',import.meta.url),'utf8').trim();assert.match(v,/^\d+\.\d+\.\d+$/);const html=readFileSync(new URL('../docs/ruble/offline.html',import.meta.url),'utf8');assert.ok(html.includes('name="offline-version" content="'+v+'"'));});
+
+test('Research catalog and feed share a single source, even without JavaScript',()=>{
+ const home=readFileSync(new URL('../docs/index.html',import.meta.url),'utf8');
+ assert.equal(syncResearchSections(home),home);
+ const fixture=(id,date)=>({id,page:id+'/',date,title:id+' <&>',description:'Учебный пример "без публикации"',category:'Тест'});
+ const items=[fixture('delta','2026-11-01'),fixture('beta','2026-11-29'),fixture('alpha','2026-11-29'),fixture('gamma','2026-11-20')];
+ const snapshot=JSON.stringify(items);
+ assert.deepEqual(recentResearch(3,items).map(x=>x.id),['alpha','beta','gamma']);
+ assert.equal(recentResearch(0,items).length,0);
+ assert.throws(()=>recentResearch(-1,items),RangeError);
+ assert.equal(JSON.stringify(items),snapshot);
+ const result=syncResearchSections(home,items);
+ const section=id=>result.split('<!-- '+id+':start -->')[1].split('<!-- '+id+':end -->')[0];
+ const links=id=>[...section(id).matchAll(/href="([^"]+)"/g)].map(m=>m[1]);
+ assert.deepEqual(links('research-feed'),['alpha/','beta/','gamma/']);
+ assert.deepEqual(links('research-catalog'),['alpha/','beta/','gamma/','delta/']);
+ assert.ok(section('research-catalog').includes('alpha &lt;&amp;&gt;')&&section('research-catalog').includes('&quot;без публикации&quot;'));
+ assert.ok(!section('research-catalog').includes('<&>'));
+ assert.throws(()=>validateResearchPublications([items[0],items[0]]));
+ assert.throws(()=>validateResearchPublications([items[0],{...items[1],page:items[0].page}]));
+ for(const date of ['2026-02-30','2026-13-01','2026-1-01'])assert.throws(()=>validateResearchPublications([{...items[0],date}]));
+ assert.throws(()=>validateResearchPublications([{...items[0],page:'../outside/'}]));
+ assert.throws(()=>validateResearchPublications([{...items[0],title:' '}]));
+});

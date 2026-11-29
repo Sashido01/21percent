@@ -1,4 +1,4 @@
-export const VERSION = '0.0.35';
+export const VERSION = '0.0.36';
 export const BASE = 'https://github.com/Sashido01/21percent/blob/main/';
 export const researchPublications = [
   {
@@ -37,7 +37,10 @@ export const researchPublications = [
     ]
   }
 ];
-export const recentResearch=(limit=3)=>[...researchPublications].sort((a,b)=>b.date.localeCompare(a.date)||a.id.localeCompare(b.id)).slice(0,limit);
+export function recentResearch(limit=3, publications=researchPublications){
+ if(!Number.isSafeInteger(limit)||limit<0)throw new RangeError('Недопустимый размер списка исследований.');
+ return [...publications].sort((a,b)=>b.date.localeCompare(a.date)||a.id.localeCompare(b.id)).slice(0,limit);
+}
 export const resources = [
  ...researchPublications.map(item=>({id:item.id,category:'research',title:item.title,description:item.description,keywords:item.keywords||'',path:'docs/'+item.page+'index.html',page:item.page,questions:item.questionAnchor?item.page+item.questionAnchor:undefined})),
  {id:'verify',category:'research',title:'Как проверить финансовую новость',description:'Первоисточники, даты, определения, расчёты и ограничения.',path:'research/METHOD.md'},
