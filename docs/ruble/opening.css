@@ -45,3 +45,5 @@
 .live-stage-reading .opening-line{display:block}
 @media(min-width:761px) and (max-height:650px){.live-ready .live-stage[data-mode=start] .r-intro h1{font-size:clamp(26px,min(11.6cqw,9.3vh),75px)}.live-ready .live-stage[data-mode=start] .r-intro .r-lead{font-size:clamp(15px,1.9vw,22px)}.live-ready .live-stage[data-mode=start] .live-core{top:50%}}
 @media(max-width:760px){.live-ready .live-stage[data-mode=start] .r-intro h1{font-size:clamp(25px,11.6cqw,65px)}.live-ready .live-stage[data-mode=start] .r-intro .r-lead{font-size:clamp(17px,4.4vw,23px)}}
+
+.opening-download{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:8px 11px;border:1px solid var(--cyan);border-radius:4px 12px 4px 4px;color:var(--cyan);font-size:clamp(12px,1vw,14px);font-weight:650;text-decoration:none;line-height:1.2;text-align:center}.opening-download:hover,.opening-download:focus-visible{color:var(--signal);border-color:var(--signal)}.opening-download span{font-size:17px}.offline-note{font-size:12px;color:var(--cyan);margin:0;line-height:1.4}

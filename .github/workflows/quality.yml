@@ -34,6 +34,10 @@ jobs:
 
       - name: Portal calculation and catalog tests
         run: node --test scripts/portal.test.mjs scripts/ruble.test.mjs
+      - name: Verify offline HTML matches source
+        run: node scripts/build_ruble_offline.mjs --check
+      - name: Test offline presentation from local file
+        run: python3 scripts/check_ruble_offline.py
       - name: Portal browser interactions
         run: python3 scripts/check_portal_browser.py
 
