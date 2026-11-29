@@ -29,6 +29,8 @@ HISTORICAL = {
     "0.0.11": "412abadcbd42442572ca14a52f921de17ba826a8",
     "0.0.12": ANCHOR,
 }
+# One immutable squash commit was merged without the required v prefix.
+SUBJECT_EXCEPTIONS = {"0.0.31": ("87e8a40987c3fd4767c38c0df57c3d63f715e2d8", "0.0.31 — Уточнил блокчейн и токены цифрового рубля")}
 VERSION = re.compile(r"(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\Z")
 SHA = re.compile(r"[0-9a-f]{40}\Z")
 MANAGED = re.compile(r"(?:feature|design|qa|fix|docs|chore|release)/[A-Za-z0-9][A-Za-z0-9._/-]*\Z")
@@ -177,7 +179,9 @@ def tag_plan(chain, version_at, subject_at):
             continue
         if tuple(map(int, version.split("."))) <= tuple(map(int, previous.split("."))):
             raise RuntimeError("Version must increase: " + version)
-        if version in result or not subject_at(sha).startswith("v" + version + " "):
+        subject = subject_at(sha)
+        subject_ok = subject.startswith("v" + version + " ") or SUBJECT_EXCEPTIONS.get(version) == (sha, subject)
+        if version in result or not subject_ok:
             raise RuntimeError("Version commit requires unique matching subject: " + version)
         result[version] = sha
         previous = version

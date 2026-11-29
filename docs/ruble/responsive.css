@@ -245,3 +245,14 @@
  .rv-explain-detail,.rv-note{overflow-wrap:break-word;hyphens:none}
 }
 @media(prefers-reduced-motion:reduce){.live-node.entering{animation:none!important}}
+
+/* Общая картина всегда доступна в верхней навигации. Неизученные ветки читаемы, но отличаются рамкой. */
+.live-actions #show-all{border-color:var(--signal);color:var(--signal);white-space:nowrap}
+.live-actions #show-all[aria-pressed=true]{background:var(--signal);color:var(--ink)}
+.live-stage[data-mode=overview] .live-node.unvisited{opacity:1;border-style:dashed;animation:none}
+.live-stage[data-mode=overview] .live-node.unvisited .live-check{color:var(--muted)}
+@media (max-width:760px), (max-width:1024px) and (orientation:portrait){
+ .live-header .live-actions,.live-ready[data-study-layout=compact] .live-header .live-actions{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+ .live-actions #show-all{grid-column:span 2;white-space:normal}
+ .live-header .live-actions .button{overflow-wrap:anywhere;min-width:0;font-size:clamp(10px,2.7vw,12px);padding-inline:3px}
+}

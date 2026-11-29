@@ -91,6 +91,19 @@ class MaintenanceTests(unittest.TestCase):
         self.assertEqual(m.tag_plan(chain,versions.__getitem__,subject)["0.0.13"],self.sha)
         with self.assertRaises(RuntimeError):
             m.tag_plan(chain,versions.__getitem__,lambda _: "wrong subject")
+    def test_exact_subject_exception(self):
+        chain=[self.sha,*reversed(list(m.HISTORICAL.values()))]
+        versions={sha:v for v,sha in m.HISTORICAL.items() if v!="0.0.0"}
+        versions[self.sha]="0.0.13"
+        root=m.HISTORICAL["0.0.0"]
+        subject=lambda c: "v0.0.0 — Initial" if c==root else "0.0.13 — Maintenance"
+        with patch.object(m,"SUBJECT_EXCEPTIONS",{"0.0.13":(self.sha,"0.0.13 — Maintenance")}):
+            self.assertEqual(m.tag_plan(chain,versions.__getitem__,subject)["0.0.13"],self.sha)
+            with self.assertRaises(RuntimeError):
+                m.tag_plan(chain,versions.__getitem__,lambda c: "v0.0.0 — Initial" if c==root else "0.0.13 — Other")
+        with self.assertRaises(RuntimeError):
+            m.tag_plan(chain,versions.__getitem__,subject)
+        self.assertEqual(m.SUBJECT_EXCEPTIONS["0.0.31"],("87e8a40987c3fd4767c38c0df57c3d63f715e2d8","0.0.31 — Уточнил блокчейн и токены цифрового рубля"))
     def test_root_must_be_exact_initial_commit(self):
         chain=list(reversed(list(m.HISTORICAL.values())))
         versions={sha:v for v,sha in m.HISTORICAL.items() if v!="0.0.0"}
