@@ -60,11 +60,15 @@ with tempfile.TemporaryDirectory() as tmp:
                 raise RuntimeError("Theme browser check failed: " + description)
 
             def open_theme(expected):
-                dev.call("Page.navigate", url=url+"index.html")
-                wait_for("document.readyState === 'complete' && document.documentElement.dataset.theme === "
+                target_url = url + "index.html?theme-probe=" + str(time.monotonic_ns())
+                dev.call("Page.navigate", url=target_url)
+                wait_for("location.href === " + json.dumps(target_url) +
+                         " && document.readyState === 'complete' && document.documentElement.dataset.theme === "
                          + json.dumps(expected) + " && document.getElementById('theme-toggle')?.hidden === false && "
                          "document.getElementById('theme-toggle').getAttribute('aria-pressed') === "
-                         + json.dumps(str(expected == 'dark').lower()), "restore " + expected)
+                         + json.dumps(str(expected == 'dark').lower()) +
+                         " && document.querySelector('meta[name=theme-color]').content === " +
+                         json.dumps('#0B1016' if expected == 'dark' else '#F5F7FA'), "restore " + expected)
             open_theme("light")
             dev.evaluate("document.getElementById('theme-toggle').click(); true")
             wait_for("localStorage.getItem('21percent.theme') === 'dark' && document.documentElement.dataset.theme === 'dark'", "save dark")
