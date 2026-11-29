@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
 import {syncResearchSections,validateResearchPublications} from './build_research_catalog.mjs';
 import {VERSION,resources,projects,selectResources} from '../docs/portal/content.mjs';
-import {realReturn,reserveCalc} from '../docs/portal/calculations.mjs';
+import {realReturn,reserveCalc,compoundSavings} from '../docs/portal/calculations.mjs';
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-7);
 test('real return normal case',()=>{const r=realReturn(100000,12,8);near(r.rate,3.7037037037037);near(r.nominalValue,112000);near(r.realValue,103703.7037037);});
 test('real return loss and zero capital',()=>{near(realReturn(10,-100,0).rate,-100);near(realReturn(0,12,8).realValue,0);near(realReturn(100,0,-20).realValue,125);});
@@ -42,4 +42,15 @@ test('Research catalog and feed share a single source, even without JavaScript',
  for(const date of ['2026-02-30','2026-13-01','2026-1-01'])assert.throws(()=>validateResearchPublications([{...items[0],date}]));
  assert.throws(()=>validateResearchPublications([{...items[0],page:'../outside/'}]));
  assert.throws(()=>validateResearchPublications([{...items[0],title:' '}]));
+});
+
+test('Savings calculator: zero rate, annual compounding and end-of-month deposits',()=>{
+ near(compoundSavings(1000,100,0,12).balance,2200);
+ near(compoundSavings(100000,0,12,12).balance,112000);
+ const r=compoundSavings(100000,5000,10,12),m=Math.pow(1.1,1/12)-1;
+ near(r.balance,100000*1.1+5000*(1.1-1)/m);near(r.contributed,160000);near(r.interest,r.balance-r.contributed);
+ near(compoundSavings(0,100,10,1).balance,100);near(compoundSavings(0,0,30,360).balance,0);
+ assert.ok(Number.isFinite(compoundSavings(1e8,1e7,30,360).balance));
+ for(const args of [[-1,0,10,12],[0,-1,10,12],[0,0,-1,12],[0,0,31,12],[0,0,10,0],[0,0,10,361],[0,0,10,1.5],[NaN,0,10,12]])assert.throws(()=>compoundSavings(...args),RangeError);
+ assert.equal(selectResources('накопления','practice')[0].id,'compound');
 });

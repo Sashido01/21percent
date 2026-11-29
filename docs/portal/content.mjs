@@ -1,4 +1,4 @@
-export const VERSION = '0.0.36';
+export const VERSION = '0.0.37';
 export const BASE = 'https://github.com/Sashido01/21percent/blob/main/';
 export const researchPublications = [
   {
@@ -47,6 +47,7 @@ export const resources = [
  {id:'template',category:'research',title:'Шаблон исследования',description:'От проверяемого утверждения до фактов, гипотез и вывода.',path:'research/TEMPLATE.md'},
  {id:'real',category:'practice',title:'Что осталось после инфляции?',description:'Номинальная и реальная доходность, покупательная способность.',path:'practice/01-real-return.md'},
  {id:'reserve',category:'practice',title:'Резерв и непредвиденный расход',description:'Ликвидность, обязательные расходы и финансовая устойчивость.',path:'practice/02-reserve.md'},
+ {id:'compound',category:'practice',title:'Как растут накопления?',description:'Сложный процент, ежемесячные взносы и рост капитала.',keywords:'накопления капитализация проценты пополнение',path:'practice/03-compound-interest.md'},
  {id:'event',category:'community',title:'Подготовить встречу',description:'Сценарий, цели, фактические результаты и следующий шаг.',path:'events/TEMPLATE.md'},
  {id:'contribute',category:'community',title:'Как внести вклад',description:'Предложить идею, исследование, учебный кейс или проект.',path:'CONTRIBUTING.md'}
 ];
