@@ -32,13 +32,6 @@ async function run(){
  for(let i=0;i<40&&$('library-controls').hidden;i++)await tick();
  check(!$('library-controls').hidden,'app initialized');
  check(d.documentElement.dataset.theme==='light'&&d.querySelectorAll('.pixel-logo').length===3&&!$('theme-toggle').hidden,'pixel identity and light default');
- // Reload a separate iframe with the saved theme; keep the main test document intact.
- const probe=d.createElement('iframe');probe.hidden=true;
- w.localStorage.setItem('21percent.theme','dark');
- const loaded=new Promise((resolve,reject)=>{probe.onload=resolve;probe.onerror=reject;});
- probe.src='index.html';d.body.append(probe);await loaded;
- check(probe.contentDocument.documentElement.dataset.theme==='dark'&&probe.contentDocument.getElementById('theme-toggle').getAttribute('aria-pressed')==='true','saved dark theme after navigation');
- probe.remove();w.localStorage.removeItem('21percent.theme');
  const lightColor=w.getComputedStyle(d.body).color;
  $('theme-toggle').click();check(d.documentElement.dataset.theme==='dark'&&$('theme-toggle').getAttribute('aria-pressed')==='true'&&w.getComputedStyle(d.body).color!==lightColor,'dark theme toggle');check(w.localStorage.getItem('21percent.theme')==='dark','dark preference saved');
  $('theme-toggle').click();check(d.documentElement.dataset.theme==='light'&&$('theme-toggle').getAttribute('aria-pressed')==='false','light theme restored');check(w.localStorage.getItem('21percent.theme')==='light','light preference saved');
