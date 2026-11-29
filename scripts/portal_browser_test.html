@@ -40,6 +40,10 @@ async function run(){
  $('search').value='цифровой рубль';$('search').dispatchEvent(new w.Event('input',{bubbles:true}));check($('resource-grid').children.length===1&&$('resource-grid').querySelector('a[href="ruble/"]')&&$('resource-grid').querySelector('a[href="ruble/#question-index"]'),'ruble library search and direct links');$('clear-search').click();
  const read=d.querySelector('.reader-open');read.click();check($('reader').open&&$('reader-body').textContent.length>100,'reader content');$('reader-close').click();check(!$('reader').open,'reader close');
  check(d.querySelectorAll('.project .card-glyph').length===6,'initiative identities');
+ const pixelImages=[...d.querySelectorAll('.card-glyph,.lab-icon')];check(pixelImages.length===17,'all card and calculator icons');
+ await Promise.all(pixelImages.map(img=>img.decode()));
+ check(pixelImages.every(img=>img.naturalWidth===64&&img.alt===''&&img.getAttribute('aria-hidden')==='true'&&img.getBoundingClientRect().width>=32),'loaded accessible pixel icons');
+ $('theme-toggle').click();check(d.documentElement.dataset.theme==='dark'&&pixelImages.every(img=>img.complete&&img.naturalWidth===64),'pixel icons in dark theme');$('theme-toggle').click();
  check(!$('core-preview').hidden&&$('signal-map').dataset.module==='research','core initial');
  const core=d.querySelectorAll('button[data-module]');check(core.length===4,'core buttons');
  core[1].click();check($('signal-map').dataset.module==='practice'&&core[1].getAttribute('aria-pressed')==='true'&&core[0].getAttribute('aria-pressed')==='false','core selection');

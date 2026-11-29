@@ -23,3 +23,5 @@
 - PNG 1280×640: [светлая социальная обложка](../docs/portal/social-preview.png) · [тёмная социальная обложка](../docs/portal/social-preview-dark.png).
 - PNG 512×512: [светлый аватар](../docs/portal/avatar-light.png) · [тёмный аватар](../docs/portal/avatar-dark.png). Знак внутри безопасной области круглого кадрирования.
 - Все четыре PNG воспроизводятся `node scripts/build_social_preview.mjs`; проверка `node scripts/build_social_preview.mjs --check` и `python scripts/check_social_preview.py`. Знак берётся из `brand/logo-mono.svg` без подмены шрифтом.
+
+[Галерея пиксельных иконок](../docs/portal/icons/research.svg) — единая система из 14 локальных SVG; каталог и генератор описаны в [DESIGN.md](../docs/DESIGN.md).

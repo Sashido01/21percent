@@ -42,3 +42,9 @@ body{background:radial-gradient(ellipse at 86% 0%,#A970FF12,transparent 46rem),v
 @media(prefers-reduced-motion:reduce){.orbital{animation:none}}
 @media(max-width:1050px){.top-inner{flex-wrap:wrap}.top-inner .nav{order:3;width:100%}.top-tools{margin-left:auto}}
 @media(max-width:420px){.wordmark{width:90px}.top-tools{gap:7px}.theme-toggle{font-size:11px;padding:5px 8px}.hero-mark{margin-bottom:20px}}
+
+/* Pixel icons: a quiet, high-contrast tile in either theme. */
+.card-glyph,.lab-icon{display:block;width:48px;height:48px;box-sizing:border-box;padding:8px;object-fit:contain;image-rendering:pixelated;background:#EEF2F7;border:1px solid #A4B1C4;border-radius:8px;flex:none}
+[data-theme=dark] :is(.card-glyph,.lab-icon){background:#DCE5F0;border-color:#8392A6}
+.lab-identity{display:flex;align-items:center;gap:10px;min-width:0}
+.lab-icon{width:40px;height:40px;padding:4px}

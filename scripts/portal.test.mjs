@@ -1,3 +1,4 @@
+import {brandIcons,iconPath,iconSvg} from '../docs/portal/brand-icons.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
@@ -69,4 +70,16 @@ test('Pixel identity uses one geometry on portal and all logo variants',()=>{
  assert.ok(home.includes('href="portal/brand.css"')&&home.includes('href="portal/club-icon.svg"'));
  const ruble=readFileSync(new URL('../docs/ruble/index.html',import.meta.url),'utf8');
  assert.ok(!ruble.includes('brand.css')&&!ruble.includes('club-icon.svg'));
+});
+
+
+test('Pixel icons: unique vector shapes, complete catalog and matching static cards',()=>{
+ const keys=Object.keys(brandIcons);assert.equal(keys.length,14);assert.equal(new Set(Object.values(brandIcons).map(x=>x.body)).size,14);
+ for(const key of keys){const asset=readFileSync(new URL('../docs/'+iconPath(key),import.meta.url),'utf8');assert.equal(asset,iconSvg(key));assert.match(asset,/viewBox="0 0 16 16"/);assert.ok(!/<(?:script|image|foreignObject)\b/i.test(asset));}
+ assert.throws(()=>iconPath('../outside'),RangeError);
+ for(const item of [...resources,...projects])assert.ok(Object.hasOwn(brandIcons,item.icon));
+ assert.equal(new Set(projects.map(p=>p.id)).size,projects.length);
+ const home=readFileSync(new URL('../docs/index.html',import.meta.url),'utf8');
+ const staticCards=cls=>[...home.matchAll(new RegExp('<article class="'+cls+'"[^>]*>.*?</article>','gs'))].map(m=>m[0]);
+ for(const [cls,items] of [['resource',resources],['project',projects]]){const cards=staticCards(cls);assert.equal(cards.length,items.length);for(const item of items){const card=cards.find(s=>s.includes('<h3>'+item.title+'</h3>'));assert.ok(card&&card.includes('src="'+iconPath(item.icon)+'"'),item.title);}}
 });

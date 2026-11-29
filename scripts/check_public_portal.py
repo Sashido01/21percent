@@ -41,6 +41,9 @@ def probe(expect_current):
     if expect_current:
         ASSETS['portal/brand.css'] = {'text/css'}
         ASSETS['portal/club-icon.svg'] = {'image/svg+xml'}
+        ASSETS['portal/brand-icons.mjs'] = ASSETS['portal/app.mjs']
+        for name in ('research', 'practice', 'community', 'projects', 'library', 'invest', 'finplay', 'cash404', 'auction', 'moneyhub', 'tax', 'real', 'reserve', 'compound'):
+            ASSETS['portal/icons/'+name+'.svg'] = {'image/svg+xml'}
         ASSETS['portal/previews.mjs'] = ASSETS['portal/app.mjs']
         for name in ('social-preview.png', 'social-preview-dark.png', 'avatar-light.png', 'avatar-dark.png'):
             ASSETS['portal/'+name] = {'image/png'}
