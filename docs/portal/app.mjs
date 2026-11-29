@@ -1,5 +1,5 @@
 import {VERSION,BASE,resources,projects,categoryNames,selectResources,researchPublications,recentResearch} from './content.mjs';
-import {realReturn,reserveCalc} from './calculations.mjs';
+import {realReturn,reserveCalc,compoundSavings} from './calculations.mjs';
 import {previews} from './previews.mjs';
 const $=id=>document.getElementById(id);
 const el=(tag,text,cls)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(cls)node.className=cls;return node;};
@@ -86,6 +86,11 @@ bindCalc('reserve-form','reserve-error','reserve-result',()=>{
  const r=reserveCalc(val('income'),val('expenses'),val('reserve'),val('shock'));
  $('reserve-months').textContent=fmt(r.months)+' мес.';$('reserve-before').textContent=fmt(r.before)+' мес.';$('reserve-gap').textContent=rub(r.gap);$('reserve-recovery').textContent=r.recovery===null?'Нет свободного остатка':fmt(r.recovery)+' мес.';
  paintChart('reserve-chart',[['before',r.before],['after',r.months]],value=>fmt(value)+' мес.','Общая шкала месяцев. '+(r.gap>0?'Резерва недостаточно: дефицит '+rub(r.gap)+'.':r.remaining===0?'Резерв исчерпан.':'После расхода осталось '+rub(r.remaining)+'.'),r.gap>0||r.remaining===0?'negative':'neutral');
+});
+bindCalc('compound-form','compound-error','compound-result',()=>{
+ const r=compoundSavings(val('compound-initial'),val('compound-monthly'),val('compound-annual'),val('compound-months'));
+ $('compound-total').textContent=rub(r.balance);$('compound-contributed').textContent=rub(r.contributed);$('compound-interest').textContent=rub(r.interest);
+ paintChart('compound-chart',[['contributed',r.contributed],['total',r.balance]],rub,'Общая шкала сумм. Начисленные проценты: '+rub(r.interest)+'.',r.interest>.005?'positive':'neutral');
 });
 const motion=$('motion-toggle'),preference=window.matchMedia('(prefers-reduced-motion: reduce)');
 function motionState(paused){

@@ -11,3 +11,12 @@ export function reserveCalc(income,expenses,reserve,shock){
  const remaining=Math.max(0,reserve-shock),gap=Math.max(0,shock-reserve),surplus=income-expenses;
  return {before:reserve/expenses,months:remaining/expenses,remaining,gap,surplus,recovery:shock===0?0:surplus>0?shock/surplus:null};
 }
+
+export function compoundSavings(initial,monthly,annual,months){
+ safe(finite(initial,0,1e8)&&finite(monthly,0,1e7)&&finite(annual,0,30)&&Number.isInteger(months)&&finite(months,1,360));
+ const rate=Math.expm1(Math.log1p(annual/100)/12);
+ let balance=initial;
+ for(let month=0;month<months;month++)balance=balance*(1+rate)+monthly;
+ const contributed=initial+monthly*months;
+ return {balance,contributed,interest:Math.max(0,balance-contributed)};
+}

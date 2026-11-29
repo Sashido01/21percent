@@ -31,7 +31,7 @@ async function run(){
  const d=frame.contentDocument,w=frame.contentWindow,$=id=>d.getElementById(id);
  for(let i=0;i<40&&$('library-controls').hidden;i++)await tick();
  check(!$('library-controls').hidden,'app initialized');
- check($('resource-grid').children.length===7,'initial library');
+ check($('resource-grid').children.length===8,'initial library');
  check(d.querySelector('.nav a[href="#research"]')&&d.querySelector('.nav a[href="#feed"]')&&d.querySelector('#research-catalog a[href="ruble/"]')&&d.querySelector('#research-feed a[href="ruble/"]')&&!d.querySelector('.featured-research'),'catalog and feed navigation');
  $('search').value='цифровой рубль';$('search').dispatchEvent(new w.Event('input',{bubbles:true}));check($('resource-grid').children.length===1&&$('resource-grid').querySelector('a[href="ruble/"]')&&$('resource-grid').querySelector('a[href="ruble/#question-index"]'),'ruble library search and direct links');$('clear-search').click();
  const read=d.querySelector('.reader-open');read.click();check($('reader').open&&$('reader-body').textContent.length>100,'reader content');$('reader-close').click();check(!$('reader').open,'reader close');
@@ -45,7 +45,7 @@ async function run(){
  $('search').value='инфляции';$('search').dispatchEvent(new w.Event('input',{bubbles:true}));
  check($('resource-grid').children.length===1&&$('resource-grid').textContent.includes('инфляции'),'search');check(d.querySelector('.resource mark')!==null,'highlight match');
  d.querySelector('[data-filter="research"]').click();check($('resource-grid').textContent.includes('Ничего не найдено'),'filter empty');
- $('clear-search').click();check($('resource-grid').children.length===7&&$('search').value===''&&$('clear-search').hidden,'clear filters');
+ $('clear-search').click();check($('resource-grid').children.length===8&&$('search').value===''&&$('clear-search').hidden,'clear filters');
  check($('real-rate').textContent.includes('3,7'),'real calculator initial');
  check(!$('real-chart').hidden&&parseFloat($('real-chart-nominal-bar').style.width)===100,'real chart initial');
  check(parseFloat($('real-chart-real-bar').style.width)<100&&$('real-chart').dataset.outcome==='positive','real chart proportional');
@@ -56,6 +56,10 @@ async function run(){
  $('inflation').value='8';$('inflation').dispatchEvent(new w.Event('input',{bubbles:true}));check($('real-error').hidden&&!$('real-result').hidden,'valid input restored');
  check($('reserve-months').textContent.includes('1,33'),'reserve initial');check(!$('reserve-chart').hidden&&parseFloat($('reserve-chart-before-bar').style.width)===100&&parseFloat($('reserve-chart-after-bar').style.width)<100,'reserve chart proportional');
  $('shock').value='120000';$('shock').dispatchEvent(new w.Event('input',{bubbles:true}));check($('reserve-months').textContent.startsWith('0')&&$('reserve-gap').textContent.includes('30'),'reserve deficit');check(parseFloat($('reserve-chart-after-bar').style.width)===0&&$('reserve-chart').dataset.outcome==='negative','reserve chart deficit');
+ check(!$('compound-chart').hidden&&$('compound-contributed').textContent.replace(/\s/g,'').includes('160000')&&parseFloat($('compound-chart-contributed-bar').style.width)<100,'compound initial');
+ $('compound-annual').value='0';$('compound-annual').dispatchEvent(new w.Event('input',{bubbles:true}));check($('compound-total').textContent===$('compound-contributed').textContent&&parseFloat($('compound-chart-contributed-bar').style.width)===100,'compound zero rate');
+ $('compound-months').value='0';$('compound-months').dispatchEvent(new w.Event('input',{bubbles:true}));check(!$('compound-error').hidden&&$('compound-result').hidden&&$('compound-chart').hidden,'compound invalid term');
+ $('compound-months').value='12';$('compound-annual').value='10';$('compound-annual').dispatchEvent(new w.Event('input',{bubbles:true}));check($('compound-error').hidden&&!$('compound-result').hidden,'compound restored');
  if(!$('motion-toggle').disabled){const previous=d.documentElement.dataset.motion;$('motion-toggle').click();check(d.documentElement.dataset.motion!==previous,'motion toggle');}
  d.querySelector('a[href="#practice"]').click();check(w.location.hash==='#practice','navigation');check(d.querySelector('.nav a[href="#practice"]').getAttribute('aria-current')==='location','active nav');
  check(d.documentElement.scrollWidth<=frame.clientWidth+2,'desktop overflow');
