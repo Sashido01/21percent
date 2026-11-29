@@ -26,6 +26,7 @@ REQUIRED = {
     "docs/portal/style.css", "docs/portal/content.mjs", "docs/portal/calculations.mjs",
     "docs/portal/app.mjs", "docs/portal/previews.mjs", "scripts/build_portal_previews.mjs", "scripts/build_research_catalog.mjs", "docs/portal/icon.svg", "docs/portal/club-icon.svg", "docs/portal/brand.css", "docs/portal/brand-motion.css", "docs/portal/brand-icons.mjs", "docs/portal/theme.js", "scripts/build_brand_icons.mjs", "assets/brand/logo-dark.svg", "assets/brand/logo-light.svg", "assets/brand/logo-mono.svg", "assets/brand/mark-light.svg", "assets/brand/hero-dark.svg", "scripts/portal.test.mjs",
     "scripts/build_social_preview.mjs", "scripts/check_social_preview.py", "docs/portal/social-preview.png", "docs/portal/social-preview-dark.png", "docs/portal/avatar-light.png", "docs/portal/avatar-dark.png", "scripts/import_design_references.py", "design/references/pixel-signal/SHA256SUMS.txt",
+    "design/references/pixel-signal/light.png", "design/references/pixel-signal/dark.png",
     "scripts/repository_maintenance.py", "scripts/test_repository_maintenance.py", ".github/workflows/repository-maintenance.yml",
     "scripts/check_portal_browser.py", "scripts/check_portal_visual.py", "scripts/portal_browser_test.html",
     "scripts/build_ruble_offline.mjs", "scripts/check_ruble_offline.py", "docs/ruble/offline.html",
@@ -207,6 +208,10 @@ try:
     print("PASS: 40 distinct decoded GIF frames, 4.8 seconds; 9 disclosure panels")
 except (AssertionError, IndexError, OSError, ValueError) as exc:
     ERRORS.append(f"Motion or interactive panels invalid: {exc}")
+try:
+    subprocess.run([sys.executable, str(ROOT / "scripts/import_design_references.py")], cwd=ROOT, check=True)
+except (OSError, subprocess.CalledProcessError) as exc:
+    ERRORS.append(f"Design references invalid: {exc}")
 if ERRORS:
     print("\n".join(ERRORS), file=sys.stderr)
     sys.exit(1)
