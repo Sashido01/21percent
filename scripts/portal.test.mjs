@@ -124,3 +124,15 @@ test('README provides both theme covers and original design references',()=>{
   assert.ok(readme.includes(path),path);
  }
 });
+
+test('README motion offers both themes and static fallback',()=>{
+ const readme=readFileSync(new URL('../README.md',import.meta.url),'utf8');
+ const block=readme.match(/<summary>PIXEL SIGNAL \/ Появление знака<\/summary>([\s\S]*?)<\/details>/)?.[1];
+ assert.ok(block);
+ for(const [theme,path] of [['dark','signal-motion.gif'],['light','signal-motion-light.gif']]){
+  assert.ok(block.includes('media="(prefers-reduced-motion: no-preference) and (prefers-color-scheme: '+theme+')" srcset="assets/brand/'+path+'"'));
+  assert.ok(existsSync(new URL('../assets/brand/'+path,import.meta.url)));
+ }
+ assert.ok(block.includes('media="(prefers-color-scheme: dark)" srcset="assets/brand/logo-dark.svg"'));
+ assert.ok(block.includes('<img src="assets/brand/logo-light.svg"'));
+});

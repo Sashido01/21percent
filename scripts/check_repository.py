@@ -20,7 +20,7 @@ REQUIRED = {
     "assets/brand/research.svg", "assets/brand/practice.svg",
     "assets/brand/experiments.svg", "assets/brand/community.svg",
     ".github/workflows/quality.yml", "scripts/build_signal_motion.mjs",
-    "assets/brand/signal-motion.gif", "assets/brand/portal-entry.svg",
+    "assets/brand/signal-motion.gif", "assets/brand/signal-motion-light.gif", "assets/brand/portal-entry.svg",
     "docs/index.html", "docs/.nojekyll", "docs/PORTAL.md",
     "scripts/check_public_portal.py", ".github/workflows/portal-public.yml",
     "docs/portal/style.css", "docs/portal/content.mjs", "docs/portal/calculations.mjs",
@@ -138,9 +138,9 @@ try:
         ERRORS.append("VERSION and latest CHANGELOG entry differ")
 except (OSError, UnicodeError) as exc:
     ERRORS.append(str(exc))
-# Decode the fixed-width LZW used by the motion generator independently.
-try:
-    gif = (ROOT / "assets/brand/signal-motion.gif").read_bytes()
+# Decode the fixed-width LZW independently and check the canonical final logo.
+def check_motion(name, theme):
+    gif = (ROOT / name).read_bytes()
     assert gif[:6] == b"GIF89a" and len(gif) < 1_800_000
     width = int.from_bytes(gif[6:8], "little")
     height = int.from_bytes(gif[8:10], "little")
@@ -148,10 +148,11 @@ try:
     offset = 13 + 3 * (2 ** ((gif[10] & 7) + 1))
     frames = 0
     signatures = set()
+    decoded_frames = []
     import hashlib
     while gif[offset] != 0x3B:
         assert gif[offset:offset+4] == bytes([0x21, 0xF9, 4, 4])
-        assert int.from_bytes(gif[offset+4:offset+6], "little") == 12
+        assert int.from_bytes(gif[offset+4:offset+6], "little") == 10
         assert gif[offset+6:offset+8] == bytes([0, 0])
         offset += 8
         assert gif[offset] == 0x2C and gif[offset+9:offset+11] == bytes([0, 8])
@@ -199,14 +200,46 @@ try:
                 assert next_code <= 511
             previous = entry
         assert ended and len(decoded) == width * height
+        decoded_frames.append(bytes(decoded))
         signatures.add(hashlib.sha256(decoded).digest())
         frames += 1
-    assert offset == len(gif) - 1 and frames == 40 and len(signatures) == 40
+    assert offset == len(gif) - 1 and frames == 28 and len(signatures) >= 15
+    # Compare every pixel of the last frame against the actual vector mark.
+    palette = {
+        "dark": bytes([11,16,22,245,247,250,181,255,61]),
+        "light": bytes([245,247,250,29,36,48,71,102,0]),
+    }
+    assert gif[13:22] == palette[theme]
+    svg = ET.parse(ROOT / "assets/brand/logo-mono.svg")
+    paths = svg.findall(".//{http://www.w3.org/2000/svg}path")
+    assert len(paths) == 5
+    expected = bytearray(width * height)
+    initial = bytearray(width * height)
+    for i, path in enumerate(paths):
+        coords = re.findall(r"M(\d+) (\d+)h1v1h-1z", path.get("d", ""))
+        assert coords
+        color = 2 if i in (0,4) else 1
+        for x,y in coords:
+            x,y = 152+12*int(x),26+12*int(y)
+            for row in range(y,y+12):
+                start = row*width+x
+                expected[start:start+12] = bytes([color])*12
+                if i in (0,4):
+                    initial[start:start+12] = bytes([color])*12
+    assert decoded_frames[0] == initial
+    assert decoded_frames[-1] == expected
+    assert decoded_frames[10] == expected
+    assert decoded_frames[16] != expected and decoded_frames[23] != expected
+    print(f"PASS: {name}, 28 decoded frames, 2.8 seconds, canonical final logo")
+
+try:
+    check_motion("assets/brand/signal-motion.gif", "dark")
+    check_motion("assets/brand/signal-motion-light.gif", "light")
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     assert readme.count("<details>") == readme.count("</details>") == 9
     assert readme.count("<summary>") == readme.count("</summary>") == 9
-    print("PASS: 40 distinct decoded GIF frames, 4.8 seconds; 9 disclosure panels")
-except (AssertionError, IndexError, OSError, ValueError) as exc:
+    print("PASS: 9 disclosure panels")
+except (AssertionError, IndexError, OSError, ValueError, ET.ParseError) as exc:
     ERRORS.append(f"Motion or interactive panels invalid: {exc}")
 try:
     subprocess.run([sys.executable, str(ROOT / "scripts/import_design_references.py")], cwd=ROOT, check=True)
