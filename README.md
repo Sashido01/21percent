@@ -1,12 +1,18 @@
 <div align="center">
 
-<a href="https://sashido01.github.io/21percent/"><img src="assets/brand/hero.svg" alt="21% — Финансовый клуб Школы 21. Открыть SIGNAL ROOM." width="100%"></a>
+<a href="https://sashido01.github.io/21percent/"><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/brand/hero-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="assets/brand/hero.svg">
+  <img src="assets/brand/hero.svg" alt="21% — Финансовый клуб Школы 21. Открыть SIGNAL ROOM." width="100%">
+</picture></a>
 
 <a href="https://sashido01.github.io/21percent/"><img src="assets/brand/portal-entry.svg" alt="Войти в SIGNAL ROOM — библиотека, калькуляторы и проекты" width="100%"></a>
 
 **[Открыть интерактивный портал ↗](https://sashido01.github.io/21percent/)** · [Исследования](research/README.md) · [О клубе](docs/ABOUT.md) · [Как участвовать](CONTRIBUTING.md)
 
 </div>
+
+**PIXEL SIGNAL / Айдентика клуба** — [светлая карта](design/references/pixel-signal/light.png) · [тёмная карта](design/references/pixel-signal/dark.png) · [правила дизайна](docs/DESIGN.md).
 
 ## 01 / Выберите направление
 

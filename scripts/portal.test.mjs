@@ -111,3 +111,16 @@ test('Logo motion is isolated, finite and respects reduced motion',()=>{
  assert.ok(!css.includes('infinite'));
  assert.ok(!readFileSync(new URL('../docs/ruble/index.html',import.meta.url),'utf8').includes('brand-motion.css'));
 });
+
+test('README provides both theme covers and original design references',()=>{
+ const readme=readFileSync(new URL('../README.md',import.meta.url),'utf8');
+ const picture=readme.match(/<picture>([\s\S]*?)<\/picture>/)?.[1];
+ assert.ok(picture,'Missing theme-aware cover');
+ assert.ok(picture.includes('media="(prefers-color-scheme: dark)" srcset="assets/brand/hero-dark.svg"'));
+ assert.ok(picture.includes('media="(prefers-color-scheme: light)" srcset="assets/brand/hero.svg"'));
+ assert.ok(picture.includes('<img src="assets/brand/hero.svg"'));
+ for(const path of ['assets/brand/hero-dark.svg','assets/brand/hero.svg','design/references/pixel-signal/light.png','design/references/pixel-signal/dark.png']){
+  assert.ok(existsSync(new URL('../'+path,import.meta.url)),path);
+  assert.ok(readme.includes(path),path);
+ }
+});
