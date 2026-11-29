@@ -91,8 +91,11 @@ bindCalc('compound-form','compound-error','compound-result',()=>{
  paintChart('compound-chart',[['contributed',r.contributed],['total',r.balance]],rub,'Общая шкала сумм. Начисленные проценты: '+rub(r.interest)+'.',r.interest>.005?'positive':'neutral');
 });
 const theme=$('theme-toggle');
-function applyTheme(dark){document.documentElement.dataset.theme=dark?'dark':'light';theme.setAttribute('aria-pressed',String(dark));theme.textContent=dark?'Светлая тема':'Тёмная тема';theme.setAttribute('aria-label',dark?'Светлая тема':'Тёмная тема');document.querySelector('meta[name="theme-color"]').content=dark?'#0B1016':'#F5F7FA';}
-theme.hidden=false;theme.addEventListener('click',()=>applyTheme(document.documentElement.dataset.theme!=='dark'));applyTheme(false);
+function syncTheme(){const dark=document.documentElement.dataset.theme==='dark';theme.setAttribute('aria-pressed',String(dark));theme.textContent=dark?'Светлая тема':'Тёмная тема';theme.setAttribute('aria-label',dark?'Светлая тема':'Тёмная тема');}
+theme.hidden=false;
+theme.addEventListener('click',()=>{window.clubTheme.save(document.documentElement.dataset.theme==='dark'?'light':'dark');syncTheme();});
+window.addEventListener('storage',event=>{if(event.key===window.clubTheme.key||event.key===null){window.clubTheme.apply(window.clubTheme.read());syncTheme();}});
+syncTheme();
 const motion=$('motion-toggle'),preference=window.matchMedia('(prefers-reduced-motion: reduce)');
 function motionState(paused){
  document.documentElement.dataset.motion=paused?'paused':'running';

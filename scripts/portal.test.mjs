@@ -83,3 +83,21 @@ test('Pixel icons: unique vector shapes, complete catalog and matching static ca
  const staticCards=cls=>[...home.matchAll(new RegExp('<article class="'+cls+'"[^>]*>.*?</article>','gs'))].map(m=>m[0]);
  for(const [cls,items] of [['resource',resources],['project',projects]]){const cards=staticCards(cls);assert.equal(cards.length,items.length);for(const item of items){const card=cards.find(s=>s.includes('<h3>'+item.title+'</h3>'));assert.ok(card&&card.includes('src="'+iconPath(item.icon)+'"'),item.title);}}
 });
+
+test('Theme restores before CSS, persists and tolerates blocked storage',async()=>{
+ const {runInNewContext}=await import('node:vm');
+ const js=readFileSync(new URL('../docs/portal/theme.js',import.meta.url),'utf8');
+ const home=readFileSync(new URL('../docs/index.html',import.meta.url),'utf8');
+ assert.ok(home.indexOf('src="portal/theme.js"')>=0&&home.indexOf('src="portal/theme.js"')<home.indexOf('href="portal/style.css"'));
+ let value=null;
+ function load(blocked=false){
+  const meta={content:''},document={documentElement:{dataset:{}},querySelector:()=>meta};
+  const window={get localStorage(){if(blocked)throw Error('blocked');return {getItem:()=>value,setItem:(key,v)=>{assert.equal(key,'21percent.theme');value=v;}};}};
+  runInNewContext(js,{window,document});return {theme:window.clubTheme,document,meta};
+ }
+ assert.equal(load().document.documentElement.dataset.theme,'light');
+ const a=load();a.theme.save('dark');assert.equal(value,'dark');assert.equal(load().document.documentElement.dataset.theme,'dark');assert.equal(load().meta.content,'#0B1016');
+ a.theme.save('light');assert.equal(load().document.documentElement.dataset.theme,'light');
+ value='invalid';assert.equal(load().document.documentElement.dataset.theme,'light');
+ const b=load(true);assert.equal(b.document.documentElement.dataset.theme,'light');b.theme.save('dark');assert.equal(b.document.documentElement.dataset.theme,'dark');
+});

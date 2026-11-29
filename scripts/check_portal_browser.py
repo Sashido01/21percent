@@ -48,6 +48,38 @@ with tempfile.TemporaryDirectory() as tmp:
             dev = DevTools(target["webSocketDebuggerUrl"])
             dev.call("Page.enable")
             dev.call("Emulation.setEmulatedMedia", features=[{"name":"prefers-reduced-motion","value":"reduce"}])
+            def wait_for(expression, description, timeout=15):
+                deadline = time.monotonic() + timeout
+                while time.monotonic() < deadline and proc.poll() is None:
+                    try:
+                        if dev.evaluate(expression):
+                            return
+                    except (RuntimeError, ValueError):
+                        pass  # The execution context can change during navigation.
+                    time.sleep(.1)
+                raise RuntimeError("Theme browser check failed: " + description)
+
+            def open_theme(expected):
+                target_url = url + "index.html?theme-probe=" + str(time.monotonic_ns())
+                dev.call("Page.navigate", url=target_url)
+                wait_for("location.href === " + json.dumps(target_url) +
+                         " && document.readyState === 'complete' && document.documentElement.dataset.theme === "
+                         + json.dumps(expected) + " && document.getElementById('theme-toggle')?.hidden === false && "
+                         "document.getElementById('theme-toggle').getAttribute('aria-pressed') === "
+                         + json.dumps(str(expected == 'dark').lower()) +
+                         " && document.querySelector('meta[name=theme-color]').content === " +
+                         json.dumps('#0B1016' if expected == 'dark' else '#F5F7FA'), "restore " + expected)
+            open_theme("light")
+            dev.evaluate("document.getElementById('theme-toggle').click(); true")
+            wait_for("localStorage.getItem('21percent.theme') === 'dark' && document.documentElement.dataset.theme === 'dark'", "save dark")
+            open_theme("dark")
+            dev.evaluate("document.getElementById('theme-toggle').click(); true")
+            wait_for("localStorage.getItem('21percent.theme') === 'light' && document.documentElement.dataset.theme === 'light'", "save light")
+            open_theme("light")
+            dev.evaluate("localStorage.setItem('21percent.theme','invalid'); true")
+            open_theme("light")
+            dev.evaluate("localStorage.removeItem('21percent.theme'); true")
+            print("PASS: saved light and dark themes after navigation; invalid value fallback", flush=True)
             dev.call("Page.navigate", url=url+"browser-test.html")
             deadline = time.monotonic() + 180
             result = ""
