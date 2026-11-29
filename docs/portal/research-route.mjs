@@ -10,9 +10,10 @@ export function isResearchNodeVisible(mode,seen){return mode!=='start'&&(seen||m
 export function createResearchSession(counts){
  const route=buildResearchRoute(counts),visited=new Set(),complete=new Set(),revealed=counts.map(()=>new Set());let pos=0;
  function go(index){pos=Math.max(0,Math.min(route.length-1,index));const f=route[pos];if(f.b>=0){visited.add(f.b);if(f.mode==='focus')revealed[f.b].add(f.s);if(f.mode==='return'&&revealed[f.b].size===counts[f.b])complete.add(f.b);}return f;}
- return {route,visited,complete,revealed,go,get pos(){return pos},get frame(){return route[pos]},focusIndex:(b,s)=>route.findIndex(f=>f.mode==='focus'&&f.b===b&&f.s===s)};
+ function reset(){visited.clear();complete.clear();revealed.forEach(set=>set.clear());return go(0);}
+ return {route,visited,complete,revealed,go,reset,get pos(){return pos},get frame(){return route[pos]},focusIndex:(b,s)=>route.findIndex(f=>f.mode==='focus'&&f.b===b&&f.s===s)};
 }
-export function initResearchRoute({summaries=[],visuals={}}={}){
+export function initResearchRoute({summaries=[],visuals={},onRestart=()=>{}}={}){
  const $=id=>document.getElementById(id),chapters=[...document.querySelectorAll('[data-chapter]')],nodes=[...document.querySelectorAll('.live-node')],stage=$('live-stage'),world=$('live-world'),main=$('main'),dialog=$('live-dialog'),dialogBody=$('live-dialog-body'),sources=$('sources'),finder=$('question-index'),search=$('faq-search');
  const data=chapters.map((chapter,b)=>{
   const steps=[...chapter.querySelectorAll('.r-step')].map((node,s)=>({node,title:node.querySelector('summary span:last-child').textContent.trim(),body:node.querySelector('.r-detail'),visual:visuals[chapter.id]?.[s],s}));
@@ -90,12 +91,13 @@ export function initResearchRoute({summaries=[],visuals={}}={}){
   $('live-count').textContent=String(session.pos+1).padStart(2,'0')+' / '+session.route.length;$('progress-label').textContent=session.visited.size+' / '+data.length+' узлов';$('live-progress').style.width=(session.pos/(session.route.length-1)*100)+'%';
   $('r-prev').disabled=session.pos===0&&!overview&&!question&&!questionList;
   $('r-next').disabled=final&&!overview;$('r-next').textContent=overview?'К шагу →':question||questionList?'К цепочке →':isStart?'Начать →':final?'Завершено':mode==='map'?'Раскрыть →':mode==='return'?'Следующая связь →':f.s===data[f.b].steps.length-1?'К общей картине →':'Следующее звено →';
-  $('show-all').setAttribute('aria-pressed',String(overview));$('show-all').textContent=overview?'К шагу':'Общая картина';geometry();
+  const mapButton=$('show-all');if(final)mapButton.removeAttribute('aria-pressed');else mapButton.setAttribute('aria-pressed',String(overview));mapButton.textContent=final?'Вернуться в начало':overview?'К шагу':'Общая картина';geometry();
  }
  function go(index){overview=false;question=null;questionList=false;const f=session.go(index);if(f.mode==='focus')updateHash('#'+data[f.b].chapter.id);else if(f.mode==='start')updateHash('');else if(f.mode==='final')updateHash('#final');render();}
  function jump(b,s=0){go(session.focusIndex(b,s));}
  function move(delta){if(dialog.open){dialog.close();return}if(overview){overview=false;render();return}if(question||questionList){question=null;questionList=false;updateHash('#'+data[session.frame.b].chapter.id);render();return}go(session.pos+delta);}
- function map(){overview=!overview;render();}
+ function restart(){restore();session.reset();for(const d of data){clearLens(d);d.chain.replaceChildren();d.chain.scrollLeft=0;d.chain.scrollTop=0;d.links.clear();d.qbutton=null;for(const item of [...d.steps,...d.questions]){item.expanded=false;item.node.open=false;}d.chapter.querySelector('[data-question-branch]').open=false;}search.value='';renderQuestions();onRestart();go(0);$('opening-start')?.focus({preventScroll:true});}
+ function map(){if(session.frame.mode==='final'&&!overview){restart();return;}overview=!overview;render();}
  function openQuestion(q){const current=session.frame,b=q.b;if(current.mode!=='focus'||current.b!==b){const seen=[...session.revealed[b]];session.go(session.focusIndex(b,seen.length?Math.max(...seen):0));}overview=false;question=q;questionList=false;updateHash('#'+q.node.id);render();}
  function closePanel(){if(panel){main.insertBefore(panel,dialog);panel=null;}dialogBody.replaceChildren();if(opener?.isConnected)opener.focus({preventScroll:true});opener=null;}
  dialog.addEventListener('close',()=>{if(!dialog.open)closePanel()});$('live-dialog-close').onclick=()=>dialog.close();
