@@ -42,7 +42,8 @@ def probe(expect_current):
         ASSETS['portal/brand.css'] = {'text/css'}
         ASSETS['portal/club-icon.svg'] = {'image/svg+xml'}
         ASSETS['portal/previews.mjs'] = ASSETS['portal/app.mjs']
-        ASSETS['portal/social-preview.png'] = {'image/png'}
+        for name in ('social-preview.png', 'social-preview-dark.png', 'avatar-light.png', 'avatar-dark.png'):
+            ASSETS['portal/'+name] = {'image/png'}
         ASSETS['ruble/index.html'] = {'text/html'}
         ASSETS['ruble/offline.html'] = {'text/html'}
         ASSETS['ruble/detail.html'] = {'text/html'}
