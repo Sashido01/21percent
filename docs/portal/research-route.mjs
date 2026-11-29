@@ -73,7 +73,7 @@ export function initResearchRoute({summaries=[],visuals={},onRestart=()=>{}}={})
   else{const s=d.steps[f.s];s.node.open=true;titleFor(d,'ЗВЕНО '+String(f.s+1).padStart(2,'0')+' / '+d.steps.length,s.title);mount(s,d);}
   d.lensBody.scrollTop=0;scrollChain(d);
  }
- function updateHash(hash){if(location.hash!==hash)history.replaceState(null,'',hash||location.pathname+location.search);}
+ function updateHash(hash){if(location.hash!==hash){const url=new URL(location.href);url.hash=hash;history.replaceState(null,'',url.href);}}
  function render(){
   const f=session.frame,mode=overview?'overview':f.mode,focus=mode==='focus',isStart=mode==='start',final=mode==='final';restore();
   stage.dataset.mode=mode;main.dataset.liveMode=mode;world.dataset.focus=focus?'true':'false';
