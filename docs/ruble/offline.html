@@ -446,6 +446,19 @@
  .live-header .live-actions .button{overflow-wrap:anywhere;min-width:0;font-size:clamp(10px,2.7vw,12px);padding-inline:3px}
 }
 
+/* На узких экранах основные действия занимают две строки, а не три. */
+@media(max-width:480px){
+ .live-ready .opening-controls{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:6px!important}
+ .opening-controls .opening-start{grid-column:1/-1;min-height:44px;padding:8px 12px}
+ .opening-controls .opening-download{min-width:0;padding:6px;font-size:12px}
+ .opening-controls .opening-motion{min-width:0;padding:6px 0;line-height:1.2}
+ .opening-controls .offline-note{min-width:0}
+ .live-ready .live-stage[data-mode=start] .r-intro{padding:8px 16px}
+ .live-ready .live-stage[data-mode=start] .r-intro .eyebrow{margin-bottom:8px}
+ .live-ready .live-stage[data-mode=start] .r-intro h1{margin-bottom:8px}
+ .live-ready .live-stage[data-mode=start] .r-intro .r-lead{margin-bottom:8px}
+}
+
 </style></head><body>
 <a class="skip" href="#main">К презентации</a>
 <header class="top live-top"><div class="live-header"><a class="wordmark" href="https://sashido01.github.io/21percent/" aria-label="21% — главная">21<span>%</span><small> / ФИНАНСОВЫЙ КЛУБ</small></a><div class="live-heading"><p class="micro" id="step-label">ИССЛЕДОВАНИЕ / ДЕНЬГИ</p><p id="live-title" aria-live="polite">Цифровой рубль</p></div><nav class="live-actions" aria-label="Управление презентацией"><button type="button" class="button secondary" id="show-all" aria-pressed="false" aria-controls="live-stage" hidden>Общая картина</button><a class="button secondary" href="https://sashido01.github.io/21percent/#research">Исследования</a><button type="button" class="button secondary" id="live-chapters" hidden>Главы</button><a class="button secondary" href="#question-index">Найти вопрос</a><a class="button secondary" href="#sources">Источники</a><button type="button" class="button secondary" id="live-text" hidden>Открыть текст</button><button type="button" class="button secondary" id="live-full" hidden aria-label="Полноэкранный режим">⛶</button></nav></div></header>

@@ -256,3 +256,16 @@
  .live-actions #show-all{grid-column:span 2;white-space:normal}
  .live-header .live-actions .button{overflow-wrap:anywhere;min-width:0;font-size:clamp(10px,2.7vw,12px);padding-inline:3px}
 }
+
+/* На узких экранах основные действия занимают две строки, а не три. */
+@media(max-width:480px){
+ .live-ready .opening-controls{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:6px!important}
+ .opening-controls .opening-start{grid-column:1/-1;min-height:44px;padding:8px 12px}
+ .opening-controls .opening-download{min-width:0;padding:6px;font-size:12px}
+ .opening-controls .opening-motion{min-width:0;padding:6px 0;line-height:1.2}
+ .opening-controls .offline-note{min-width:0}
+ .live-ready .live-stage[data-mode=start] .r-intro{padding:8px 16px}
+ .live-ready .live-stage[data-mode=start] .r-intro .eyebrow{margin-bottom:8px}
+ .live-ready .live-stage[data-mode=start] .r-intro h1{margin-bottom:8px}
+ .live-ready .live-stage[data-mode=start] .r-intro .r-lead{margin-bottom:8px}
+}
