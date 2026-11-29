@@ -2,7 +2,7 @@
 
 Авторская векторная айдентика публичного репозитория, не официальная символика Школы 21.
 
-- [Обложка](brand/hero.svg) — исследовательская сфера, орбиты, абстрактная топография; статическая композиция.
+- [Обложка](brand/hero.svg) — терминальный знак и три цветных модуля; статическая композиция.
 - [Motion](brand/signal-motion.gif) — покадровая графика, 40 кадров по 120 мс, один проход. Воспроизводимый генератор: `node scripts/build_signal_motion.mjs` из корня.
 - [Исследования](brand/research.svg), [практикум](brand/practice.svg), [эксперименты](brand/experiments.svg), [сообщество](brand/community.svg) — навигационные модули.
 - [Карта](brand/atlas.svg) — дополнительная схема четырёх направлений.
@@ -19,4 +19,7 @@
 - [Основной знак для светлой темы](brand/logo-light.svg) · [Для тёмной](brand/logo-dark.svg) · [Монохромный](brand/logo-mono.svg).
 - [Аватар тёмный](brand/mark.svg) · [Аватар светлый](brand/mark-light.svg).
 - [Светлая обложка](brand/hero.svg) · [Тёмная обложка](brand/hero-dark.svg).
-- Навигационные карточки, карта, вход и манифест обновлены. Старая motion-лента и социальная обложка пока сохраняются до следующего этапа.
+- Навигационные карточки, карта, вход и манифест обновлены. Старая motion-лента пока сохраняется до этапа динамики.
+- PNG 1280×640: [светлая социальная обложка](../docs/portal/social-preview.png) · [тёмная социальная обложка](../docs/portal/social-preview-dark.png).
+- PNG 512×512: [светлый аватар](../docs/portal/avatar-light.png) · [тёмный аватар](../docs/portal/avatar-dark.png). Знак внутри безопасной области круглого кадрирования.
+- Все четыре PNG воспроизводятся `node scripts/build_social_preview.mjs`; проверка `node scripts/build_social_preview.mjs --check` и `python scripts/check_social_preview.py`. Знак берётся из `brand/logo-mono.svg` без подмены шрифтом.
