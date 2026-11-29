@@ -1,0 +1,44 @@
+/* PIXEL SIGNAL — only the portal; the accepted research keeps its own shared CSS. */
+:root[data-theme=light]{color-scheme:light;--ink:#F5F7FA;--paper:#1D2430;--muted:#435167;--panel:#FFFFFF;--panel2:#EEF2F7;--line:#A4B1C4;--subline:#CBD4E2;--signal:#476600;--cyan:#087F8A;--control-line:#68788E;--brand-lime:#B5FF3D;--brand-cyan:#21D4DB;--brand-violet:#A970FF;--brand-amber:#FFC857;--shadow:0 16px 42px #23375016;--brand-active:#E5F4C8;--brand-error:#A32727;--brand-result:#EFF7DF}
+:root[data-theme=dark]{color-scheme:dark;--ink:#0B1016;--paper:#F5F7FA;--muted:#B7C4D5;--panel:#161E2A;--panel2:#1D2430;--line:#48566A;--subline:#344153;--signal:#B5FF3D;--cyan:#21D4DB;--control-line:#8392A6;--brand-lime:#B5FF3D;--brand-cyan:#21D4DB;--brand-violet:#A970FF;--brand-amber:#FFC857;--shadow:0 16px 42px #0005;--brand-active:#273A24;--brand-error:#FFB8B8;--brand-result:#192B20}
+body{background:radial-gradient(ellipse at 86% 0%,#A970FF12,transparent 46rem),var(--ink)}
+.top{background:var(--ink);border-color:var(--subline)}
+.wordmark{display:flex;align-items:center;width:112px;flex-shrink:0;letter-spacing:0;font-style:normal}
+.pixel-logo{display:block;width:100%;height:auto;overflow:visible}
+.pixel-two,.pixel-one,.pixel-percent{fill:var(--paper)}
+.pixel-prompt,.pixel-cursor{fill:var(--signal)}
+.hero-mark{width:min(100%,520px);margin:0 0 25px;padding:0;line-height:1;font-size:inherit;letter-spacing:0;font-style:normal}
+.top-tools{display:flex;gap:12px;align-items:center;flex-shrink:0}
+.theme-toggle{background:var(--panel);color:var(--paper);border:1px solid var(--control-line);min-height:44px;padding:6px 12px;border-radius:7px;font:600 12px/1.3 Arial,sans-serif;cursor:pointer}
+.theme-toggle:hover{border-color:var(--signal)}
+.primary,.filters button[aria-pressed=true]{background:var(--brand-lime);border-color:#739B21;color:#1D2430}
+.primary:hover{background:#D2FF8B;color:#1D2430}
+.secondary,.motion,.filters button,.scenario-buttons button,.reader-open,.clear-search,.reader-close{background:var(--panel);color:var(--paper);border-color:var(--control-line)}
+.secondary:hover,.node:hover{background:var(--panel2);border-color:var(--signal)}
+.signal-dot{background:var(--brand-lime);border-color:var(--signal);box-shadow:none}
+.hero-map{background:linear-gradient(135deg,#A970FF0C,#21D4DB0C),repeating-linear-gradient(0deg,transparent 0 31px,#8392A61B 31px 32px),repeating-linear-gradient(90deg,transparent 0 31px,#8392A61B 31px 32px),var(--panel);box-shadow:var(--shadow)}
+.node{background:var(--panel);color:var(--paper);border-color:var(--control-line);box-shadow:0 5px 16px #0001}
+.node[aria-pressed=true]{background:var(--brand-active);border-color:var(--signal);color:var(--paper);box-shadow:none}
+.core-route{stroke:var(--control-line)}
+.index-strip,.core-preview,.resource,.project,.lab,.community-note,.research-entry,.reader,.calc-chart{background:var(--panel);border-color:var(--subline);color:var(--paper)}
+.library-controls input,.fields input{background:var(--panel);border-color:var(--control-line);color:var(--paper)}
+.library-controls input::placeholder{color:var(--muted)}
+.result{background:var(--brand-result);border-color:var(--control-line)}
+.result dl>div{border-color:var(--subline)}
+.card-glyph,.research-glyph{background:var(--panel2)}
+.resource mark{background:var(--brand-lime);color:#1D2430}
+.resource,.project{--card-accent:var(--signal)}
+.resource[data-kind=practice],.project[data-kind=tax],.project[data-kind=moneyhub]{--card-accent:var(--cyan)}
+.resource[data-kind=community],.project[data-kind=auction]{--card-accent:#8B5BD4}
+.chart-track{background:var(--subline)}
+.chart-bar.actual{background:var(--signal)}
+.chart-bar.nominal{background:var(--cyan)}
+.error,.calc-chart[data-outcome=negative] .chart-note{color:var(--brand-error)}
+.calc-chart[data-outcome=negative] .chart-bar.actual{background:#C74E4E}
+.reader{box-shadow:var(--shadow)}
+.orbital{animation:pixel-accent 3.2s ease-in-out infinite;transform-origin:center}
+@keyframes pixel-accent{0%,100%{opacity:.68}50%{opacity:1}}
+[data-motion=paused] .orbital{animation-play-state:paused}
+@media(prefers-reduced-motion:reduce){.orbital{animation:none}}
+@media(max-width:1050px){.top-inner{flex-wrap:wrap}.top-inner .nav{order:3;width:100%}.top-tools{margin-left:auto}}
+@media(max-width:420px){.wordmark{width:90px}.top-tools{gap:7px}.theme-toggle{font-size:11px;padding:5px 8px}.hero-mark{margin-bottom:20px}}

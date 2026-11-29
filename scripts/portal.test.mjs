@@ -54,3 +54,19 @@ test('Savings calculator: zero rate, annual compounding and end-of-month deposit
  for(const args of [[-1,0,10,12],[0,-1,10,12],[0,0,-1,12],[0,0,31,12],[0,0,10,0],[0,0,10,361],[0,0,10,1.5],[NaN,0,10,12]])assert.throws(()=>compoundSavings(...args),RangeError);
  assert.equal(selectResources('накопления','practice')[0].id,'compound');
 });
+
+test('Pixel identity uses one geometry on portal and all logo variants',()=>{
+ const home=readFileSync(new URL('../docs/index.html',import.meta.url),'utf8');
+ const marks=[...home.matchAll(/<svg class="pixel-logo"[^>]*>(.*?)<\/svg>/g)];
+ assert.equal(marks.length,3);assert.ok(marks.every(m=>m[1]===marks[0][1]));
+ const paths=[...marks[0][1].matchAll(/d="([^"]+)"/g)].map(m=>m[1]);
+ for(const file of ['logo-light.svg','logo-dark.svg','logo-mono.svg','mark.svg','mark-light.svg','hero.svg','hero-dark.svg']){
+  const svg=readFileSync(new URL('../assets/brand/'+file,import.meta.url),'utf8');
+  assert.ok(paths.every(p=>svg.includes('d="'+p+'"')),file);
+ }
+ const favicon=readFileSync(new URL('../docs/portal/club-icon.svg',import.meta.url),'utf8');
+ assert.ok(paths.every(p=>favicon.includes('d="'+p+'"')));
+ assert.ok(home.includes('href="portal/brand.css"')&&home.includes('href="portal/club-icon.svg"'));
+ const ruble=readFileSync(new URL('../docs/ruble/index.html',import.meta.url),'utf8');
+ assert.ok(!ruble.includes('brand.css')&&!ruble.includes('club-icon.svg'));
+});

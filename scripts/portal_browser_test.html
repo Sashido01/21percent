@@ -31,6 +31,10 @@ async function run(){
  const d=frame.contentDocument,w=frame.contentWindow,$=id=>d.getElementById(id);
  for(let i=0;i<40&&$('library-controls').hidden;i++)await tick();
  check(!$('library-controls').hidden,'app initialized');
+ check(d.documentElement.dataset.theme==='light'&&d.querySelectorAll('.pixel-logo').length===3&&!$('theme-toggle').hidden,'pixel identity and light default');
+ const lightColor=w.getComputedStyle(d.body).color;
+ $('theme-toggle').click();check(d.documentElement.dataset.theme==='dark'&&$('theme-toggle').getAttribute('aria-pressed')==='true'&&w.getComputedStyle(d.body).color!==lightColor,'dark theme toggle');
+ $('theme-toggle').click();check(d.documentElement.dataset.theme==='light'&&$('theme-toggle').getAttribute('aria-pressed')==='false','light theme restored');
  check($('resource-grid').children.length===8,'initial library');
  check(d.querySelector('.nav a[href="#research"]')&&d.querySelector('.nav a[href="#feed"]')&&d.querySelector('#research-catalog a[href="ruble/"]')&&d.querySelector('#research-feed a[href="ruble/"]')&&!d.querySelector('.featured-research'),'catalog and feed navigation');
  $('search').value='цифровой рубль';$('search').dispatchEvent(new w.Event('input',{bubbles:true}));check($('resource-grid').children.length===1&&$('resource-grid').querySelector('a[href="ruble/"]')&&$('resource-grid').querySelector('a[href="ruble/#question-index"]'),'ruble library search and direct links');$('clear-search').click();
