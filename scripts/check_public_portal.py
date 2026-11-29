@@ -40,6 +40,7 @@ def probe(expect_current):
     nonce = time.time_ns()
     if expect_current:
         ASSETS['portal/brand.css'] = {'text/css'}
+        ASSETS['portal/brand-motion.css'] = {'text/css'}
         ASSETS['portal/club-icon.svg'] = {'image/svg+xml'}
         ASSETS['portal/brand-icons.mjs'] = ASSETS['portal/app.mjs']
         ASSETS['portal/theme.js'] = ASSETS['portal/app.mjs']

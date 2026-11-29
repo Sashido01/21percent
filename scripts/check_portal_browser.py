@@ -57,7 +57,7 @@ with tempfile.TemporaryDirectory() as tmp:
                     except (RuntimeError, ValueError):
                         pass  # The execution context can change during navigation.
                     time.sleep(.1)
-                raise RuntimeError("Theme browser check failed: " + description)
+                raise RuntimeError("Browser check failed: " + description)
 
             def open_theme(expected):
                 target_url = url + "index.html?theme-probe=" + str(time.monotonic_ns())
@@ -80,6 +80,21 @@ with tempfile.TemporaryDirectory() as tmp:
             open_theme("light")
             dev.evaluate("localStorage.removeItem('21percent.theme'); true")
             print("PASS: saved light and dark themes after navigation; invalid value fallback", flush=True)
+            # Exercise the actual animation in the normal-motion browser before the reduced-motion regression.
+            dev.call("Emulation.setEmulatedMedia", features=[{"name":"prefers-reduced-motion","value":"no-preference"}])
+            open_theme("light")
+            wait_for("!document.getElementById('brand-replay').hidden && document.querySelector('.hero-mark').dataset.brandMotion === 'playing'", "one-shot logo start")
+            wait_for("!document.querySelector('.hero-mark').dataset.brandMotion && getComputedStyle(document.querySelector('.hero-mark .pixel-two')).opacity === '1'", "complete static logo", timeout=8)
+            dev.evaluate("document.getElementById('theme-toggle').click(); document.getElementById('brand-replay').click(); true")
+            wait_for("document.documentElement.dataset.theme === 'dark' && document.querySelector('.hero-mark').dataset.brandMotion === 'playing' && getComputedStyle(document.querySelector('.hero-mark .pixel-cursor')).animationName === 'brand-cursor'", "dark theme replay")
+            dev.evaluate("document.getElementById('motion-toggle').click(); true")
+            wait_for("document.documentElement.dataset.motion === 'paused' && !document.querySelector('.hero-mark').dataset.brandMotion && getComputedStyle(document.querySelector('.hero-mark .pixel-two')).opacity === '1' && document.getElementById('brand-replay').disabled", "pause restores complete mark")
+            dev.evaluate("document.getElementById('motion-toggle').click(); document.getElementById('brand-replay').click(); true")
+            wait_for("document.querySelector('.hero-mark').dataset.brandMotion === 'playing'", "manual replay")
+            dev.call("Emulation.setEmulatedMedia", features=[{"name":"prefers-reduced-motion","value":"reduce"}])
+            wait_for("document.getElementById('brand-replay').hidden && !document.querySelector('.hero-mark').dataset.brandMotion && getComputedStyle(document.querySelector('.hero-mark .pixel-two')).opacity === '1'", "reduced motion restores static mark")
+            dev.evaluate("localStorage.removeItem('21percent.theme'); true")
+            print("PASS: one-shot logo, dark replay, pause and reduced-motion fallback", flush=True)
             dev.call("Page.navigate", url=url+"browser-test.html")
             deadline = time.monotonic() + 180
             result = ""

@@ -97,15 +97,29 @@ theme.addEventListener('click',()=>{window.clubTheme.save(document.documentEleme
 window.addEventListener('storage',event=>{if(event.key===window.clubTheme.key||event.key===null){window.clubTheme.apply(window.clubTheme.read());syncTheme();}});
 syncTheme();
 const motion=$('motion-toggle'),preference=window.matchMedia('(prefers-reduced-motion: reduce)');
+const brandMark=document.querySelector('.hero-mark'),brandReplay=$('brand-replay');
+function stopLogo(){delete brandMark.dataset.brandMotion;}
+function playLogo(){
+ if(preference.matches||document.documentElement.dataset.motion!=='running')return;
+ stopLogo();
+ // Restart CSS animations even if the previous pass is still running.
+ void brandMark.offsetWidth;
+ brandMark.dataset.brandMotion='playing';
+}
+brandMark.addEventListener('animationend',event=>{if(event.animationName==='brand-cursor'&&event.target.classList.contains('pixel-cursor'))stopLogo();});
+brandReplay.addEventListener('click',playLogo);
 function motionState(paused){
  document.documentElement.dataset.motion=paused?'paused':'running';
  motion.setAttribute('aria-pressed',String(paused));
  motion.textContent=preference.matches?'Движение отключено системой':paused?'Возобновить движение':'Приостановить движение';
  motion.disabled=preference.matches;
+ brandReplay.hidden=preference.matches;brandReplay.disabled=paused;
+ if(paused)stopLogo();
 }
 motion.hidden=false;motionState(preference.matches);
 motion.addEventListener('click',()=>motionState(document.documentElement.dataset.motion==='running'));
 preference.addEventListener('change',event=>motionState(event.matches));
+playLogo();
 
 // Enhance the four native links only after JavaScript initializes.
 const coreModules=[{"id":"research","name":"Исследования","label":"RESEARCH / 01","desc":"Факты, первоисточники и проверяемые финансовые гипотезы.","cta":"Открыть исследования"},{"id":"practice","name":"Практикум","label":"PRACTICE / 02","desc":"Сценарии, расчёты и финансовые решения на конкретных числах.","cta":"Перейти к расчётам"},{"id":"projects","name":"Эксперименты","label":"EXPERIMENTS / 03","desc":"Игровые форматы, исследования и совместные технологические проекты.","cta":"Посмотреть инициативы"},{"id":"community","name":"Сообщество","label":"COMMUNITY / 04","desc":"Встречи, открытые обсуждения и совместная работа участников.","cta":"Присоединиться"}];

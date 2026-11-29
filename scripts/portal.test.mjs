@@ -101,3 +101,13 @@ test('Theme restores before CSS, persists and tolerates blocked storage',async()
  value='invalid';assert.equal(load().document.documentElement.dataset.theme,'light');
  const b=load(true);assert.equal(b.document.documentElement.dataset.theme,'light');b.theme.save('dark');assert.equal(b.document.documentElement.dataset.theme,'dark');
 });
+
+test('Logo motion is isolated, finite and respects reduced motion',()=>{
+ const home=readFileSync(new URL('../docs/index.html',import.meta.url),'utf8');
+ const css=readFileSync(new URL('../docs/portal/brand-motion.css',import.meta.url),'utf8');
+ assert.ok(home.includes('href="portal/brand-motion.css"')&&home.includes('id="brand-replay"'));
+ assert.ok(css.includes('@media (prefers-reduced-motion:no-preference)'));
+ assert.equal((css.match(/animation:brand-[\w-]+ 2\.8s/g)||[]).length,6);
+ assert.ok(!css.includes('infinite'));
+ assert.ok(!readFileSync(new URL('../docs/ruble/index.html',import.meta.url),'utf8').includes('brand-motion.css'));
+});

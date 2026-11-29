@@ -25,3 +25,5 @@
 - Все четыре PNG воспроизводятся `node scripts/build_social_preview.mjs`; проверка `node scripts/build_social_preview.mjs --check` и `python scripts/check_social_preview.py`. Знак берётся из `brand/logo-mono.svg` без подмены шрифтом.
 
 [Галерея пиксельных иконок](../docs/portal/icons/research.svg) — единая система из 14 локальных SVG; каталог и генератор описаны в [DESIGN.md](../docs/DESIGN.md).
+
+Динамическая версия знака на главной странице использует [CSS](../docs/portal/brand-motion.css) и тот же векторный контур. Старый GIF остаётся исторической графикой до отдельной замены.
