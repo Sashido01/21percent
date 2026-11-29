@@ -13,3 +13,10 @@
 - [Portal entry](brand/portal-entry.svg) — вход в интерактивный портал.
 
 - [Social preview](../docs/portal/social-preview.png) — фирменная обложка 1280×640 для ссылок и настройки GitHub Social preview; воспроизводится `node scripts/build_social_preview.mjs`.
+
+## PIXEL SIGNAL
+
+- [Основной знак для светлой темы](brand/logo-light.svg) · [Для тёмной](brand/logo-dark.svg) · [Монохромный](brand/logo-mono.svg).
+- [Аватар тёмный](brand/mark.svg) · [Аватар светлый](brand/mark-light.svg).
+- [Светлая обложка](brand/hero.svg) · [Тёмная обложка](brand/hero-dark.svg).
+- Навигационные карточки, карта, вход и манифест обновлены. Старая motion-лента и социальная обложка пока сохраняются до следующего этапа.

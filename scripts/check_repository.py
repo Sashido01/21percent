@@ -24,7 +24,7 @@ REQUIRED = {
     "docs/index.html", "docs/.nojekyll", "docs/PORTAL.md",
     "scripts/check_public_portal.py", ".github/workflows/portal-public.yml",
     "docs/portal/style.css", "docs/portal/content.mjs", "docs/portal/calculations.mjs",
-    "docs/portal/app.mjs", "docs/portal/previews.mjs", "scripts/build_portal_previews.mjs", "scripts/build_research_catalog.mjs", "docs/portal/icon.svg", "scripts/portal.test.mjs",
+    "docs/portal/app.mjs", "docs/portal/previews.mjs", "scripts/build_portal_previews.mjs", "scripts/build_research_catalog.mjs", "docs/portal/icon.svg", "docs/portal/club-icon.svg", "docs/portal/brand.css", "assets/brand/logo-dark.svg", "assets/brand/logo-light.svg", "assets/brand/logo-mono.svg", "assets/brand/mark-light.svg", "assets/brand/hero-dark.svg", "scripts/portal.test.mjs",
     "scripts/build_social_preview.mjs", "scripts/check_social_preview.py", "docs/portal/social-preview.png",
     "scripts/repository_maintenance.py", "scripts/test_repository_maintenance.py", ".github/workflows/repository-maintenance.yml",
     "scripts/check_portal_browser.py", "scripts/check_portal_visual.py", "scripts/portal_browser_test.html",

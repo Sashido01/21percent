@@ -39,6 +39,8 @@ def fetch(path, nonce):
 def probe(expect_current):
     nonce = time.time_ns()
     if expect_current:
+        ASSETS['portal/brand.css'] = {'text/css'}
+        ASSETS['portal/club-icon.svg'] = {'image/svg+xml'}
         ASSETS['portal/previews.mjs'] = ASSETS['portal/app.mjs']
         ASSETS['portal/social-preview.png'] = {'image/png'}
         ASSETS['ruble/index.html'] = {'text/html'}
