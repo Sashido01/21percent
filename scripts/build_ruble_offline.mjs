@@ -28,6 +28,7 @@ function buildOffline(read,version){
  return html;
 }
 const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8').replace(/\r\n/g,'\n');
-const version=read('VERSION').trim();
+const version=read('research/ruble-version.txt').trim();
+if(!/^\d+\.\d+\.\d+$/.test(version))throw Error('Invalid digital ruble research version');
 const file=new URL('../docs/ruble/offline.html',import.meta.url),html=buildOffline(read,version);
 if(process.argv.includes('--check')){if(read('docs/ruble/offline.html')!==html)throw Error('Обновите автономную копию: node scripts/build_ruble_offline.mjs');console.log('PASS: offline HTML matches source '+version);}else{writeFileSync(file,html);console.log('Built offline HTML '+version);}
