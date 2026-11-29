@@ -100,11 +100,28 @@ with tempfile.TemporaryDirectory() as temp:
         print("PASS: button download, standalone file, blocked network, 11 branches, 30 visuals, 51 questions, restart and mobile deep link")
     finally:
         if dev:
-            dev.close()
-        if process.poll() is None:
+            try:
+                dev.call("Browser.close")
+            except (OSError, RuntimeError):
+                # Chrome may close the socket before returning the command response.
+                pass
+            finally:
+                dev.close()
+        try:
+            process.wait(timeout=8)
+        except subprocess.TimeoutExpired:
             process.terminate()
             try:
                 process.wait(timeout=8)
             except subprocess.TimeoutExpired:
                 process.kill()
                 process.wait()
+        # Browser subprocesses can finish flushing the isolated profile after exit.
+        deadline = time.monotonic() + 8
+        while profile.exists():
+            try:
+                shutil.rmtree(profile)
+            except OSError:
+                if time.monotonic() >= deadline:
+                    raise
+                time.sleep(.15)
