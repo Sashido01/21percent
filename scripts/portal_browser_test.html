@@ -96,6 +96,7 @@ async function run(){
  if(w.matchMedia('(prefers-reduced-motion: reduce)').matches){
    check($('motion-toggle').disabled&&d.documentElement.dataset.motion==='paused','reduced motion control');
    check(w.getComputedStyle(d.querySelector('.orbital')).animationName==='none','reduced motion animation disabled');
+   check($('brand-replay').hidden&&!d.querySelector('.hero-mark').dataset.brandMotion&&w.getComputedStyle(d.querySelector('.hero-mark .pixel-two')).opacity==='1','static full mark with reduced motion');
  }
 
 
