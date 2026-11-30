@@ -22,6 +22,8 @@ import tempfile
 import threading
 import zlib
 
+from build_design_review import build_review
+
 ROOT = Path(__file__).resolve().parents[1]
 VIEWS = [
     ("desktop-home", 1440, 1000, ""),
@@ -314,6 +316,7 @@ def main():
                 print(name,record,flush=True)
     (out/"report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     ensure(not pairs,"Missing dark counterparts")
+    build_review(out)
     print(f"PASS: {count} real Chromium screenshots; theme, dimensions and raster integrity verified")
     if args.baseline:
         print("Visual pixel differences are reported for review, not automatic aesthetic approval.")
