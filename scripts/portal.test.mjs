@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
 import {syncResearchSections,validateResearchPublications} from './build_research_catalog.mjs';
 import {VERSION,resources,projects,selectResources} from '../docs/portal/content.mjs';
-import {realReturn,reserveCalc,compoundSavings,compareDeposit} from '../docs/portal/calculations.mjs';
+import {realReturn,reserveCalc,compoundSavings,compareDeposit,annuityLoan} from '../docs/portal/calculations.mjs';
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-7);
 test('real return normal case',()=>{const r=realReturn(100000,12,8);near(r.rate,3.7037037037037);near(r.nominalValue,112000);near(r.realValue,103703.7037037);});
 test('real return loss and zero capital',()=>{near(realReturn(10,-100,0).rate,-100);near(realReturn(0,12,8).realValue,0);near(realReturn(100,0,-20).realValue,125);});
@@ -173,4 +173,17 @@ test('Deposit comparison: nominal rate, simple and monthly capitalization',()=>{
  assert.ok(Number.isFinite(compareDeposit(1e8,30,120).capitalized));
  for(const args of [[-1,12,12],[1e8+1,12,12],[100,31,12],[100,-1,12],[100,12,0],[100,12,121],[100,12,1.5],[NaN,12,12]])assert.throws(()=>compareDeposit(...args),RangeError);
  assert.equal(selectResources('вклад','practice')[0].id,'deposit');
+});
+
+test('Annuity loan: payment, total, zero rate and repayment balance',()=>{
+ const r=annuityLoan(100000,12,12);
+ near(r.payment,8884.878867834172);near(r.total,106618.54641401005);near(r.interest,r.total-100000);near(r.firstInterest,1000);near(r.firstPrincipal,r.payment-1000);
+ let debt=100000,interest=0;for(let i=0;i<12;i++){const charge=debt*.01;interest+=charge;debt+=charge-r.payment;}
+ near(debt,0);near(interest,r.interest);
+ const zero=annuityLoan(100000,0,12);near(zero.payment,100000/12);near(zero.total,100000);near(zero.interest,0);
+ near(annuityLoan(100000,12,1).payment,101000);
+ near(annuityLoan(100000,1e-12,12).payment,100000/12);
+ assert.ok(Number.isFinite(annuityLoan(1e8,60,360).total));
+ for(const args of [[0,12,12],[1e8+1,12,12],[100,-1,12],[100,61,12],[100,12,0],[100,12,361],[100,12,1.5],[NaN,12,12]])assert.throws(()=>annuityLoan(...args),RangeError);
+ assert.equal(selectResources('кредит','practice')[0].id,'loan');
 });

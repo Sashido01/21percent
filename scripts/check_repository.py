@@ -14,7 +14,7 @@ REQUIRED = {
     "README.md", "VERSION", "CHANGELOG.md", "ROADMAP.md", "AGENTS.md",
     "CONTRIBUTING.md", "CODE_OF_CONDUCT.md", "SECURITY.md",
     "docs/PUBLISHING.md", "docs/DESIGN.md", "docs/VERSIONING.md",
-    "research/METHOD.md", "research/README.md", "research/ruble-version.txt", "practice/README.md", "practice/04-deposit.md", "events/README.md",
+    "research/METHOD.md", "research/README.md", "research/ruble-version.txt", "practice/README.md", "practice/04-deposit.md", "practice/05-loan.md", "events/README.md",
     "projects/README.md", "assets/brand/hero.svg", "assets/brand/atlas.svg",
     "assets/brand/mark.svg", "assets/brand/signature.svg",
     "assets/brand/research.svg", "assets/brand/practice.svg",
