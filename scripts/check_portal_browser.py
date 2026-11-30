@@ -86,7 +86,7 @@ with tempfile.TemporaryDirectory() as tmp:
                 open_theme(theme)
                 for width,height in ((1440,1000),(320,800)):
                     dev.call("Emulation.setDeviceMetricsOverride",width=width,height=height,deviceScaleFactor=1,mobile=False)
-                    wait_for("""(() => {const a=document.querySelectorAll('.achievement-grid li');return innerWidth===+str(width)+ && a.length===6 && [...a].every(x=>{const i=x.querySelector('img'),r=x.getBoundingClientRect();return i.complete&&i.naturalWidth===192&&r.width>0&&r.left>=-1&&r.right<=innerWidth+1&&x.scrollWidth<=x.clientWidth+1})})()""", "achievement gallery "+theme+" "+str(width))
+                    wait_for("""(() => {const a=document.querySelectorAll('.achievement-grid li');return innerWidth==="""+str(width)+""" && a.length===6 && [...a].every(x=>{const i=x.querySelector('img'),r=x.getBoundingClientRect();return i.complete&&i.naturalWidth===192&&r.width>0&&r.left>=-1&&r.right<=innerWidth+1&&x.scrollWidth<=x.clientWidth+1})})()""", "achievement gallery "+theme+" "+str(width))
             dev.call("Emulation.clearDeviceMetricsOverride")
             dev.evaluate("localStorage.removeItem('21percent.theme'); true")
             print("PASS: six achievement emblems in both themes at 320 and 1440 px",flush=True)
