@@ -12,14 +12,18 @@ import subprocess
 from import_design_references import EXPECTED, REL, ROOT, validate
 
 VIEWS = {
-    "desktop-home": ("Главная / компьютер", 1440, 1000),
-    "desktop-library": ("Исследования / компьютер", 1440, 1000),
-    "desktop-practice": ("Практикум / компьютер", 1440, 1000),
-    "desktop-projects": ("Проекты / компьютер", 1440, 1000),
-    "tablet-home": ("Главная / планшет", 768, 1024),
-    "mobile-home": ("Главная / телефон", 390, 844),
-    "mobile-practice": ("Практикум / телефон", 390, 844),
-    "narrow-home": ("Главная / узкий экран", 320, 800),
+    "desktop-home": ("Главная / компьютер", 1440, 1000, ""),
+    "desktop-library": ("Исследования / компьютер", 1440, 1000, "#research"),
+    "desktop-practice": ("Практикум / компьютер", 1440, 1000, "#practice"),
+    "desktop-projects": ("Проекты / компьютер", 1440, 1000, "#projects"),
+    "tablet-home": ("Главная / планшет", 768, 1024, ""),
+    "mobile-home": ("Главная / телефон", 390, 844, ""),
+    "mobile-practice": ("Практикум / телефон", 390, 844, "#practice"),
+    "narrow-home": ("Главная / узкий экран", 320, 800, ""),
+    "desktop-achievements": ("Эмблемы / компьютер", 1440, 1000, "#achievements"),
+    "mobile-achievements": ("Эмблемы / телефон", 390, 844, "#achievements"),
+    "desktop-mascot": ("Маскот и паттерн / компьютер", 1440, 1000, "#mascot"),
+    "mobile-mascot": ("Маскот и паттерн / телефон", 390, 844, "#mascot"),
 }
 
 def checked_png(path, width, height, digest):
@@ -63,7 +67,7 @@ def build_review(out):
             raise ValueError(f"Incomplete or duplicate views: {theme}")
         by_name = {r["view"]: r for r in records}
         figures = []
-        for name, (label, w, h) in VIEWS.items():
+        for name, (label, w, h, anchor) in VIEWS.items():
             view = name + ("-dark" if theme == "dark" else "")
             r = by_name[view]
             if (r["width"], r["height"]) != (w, h) or not re.fullmatch(r"[a-f0-9]{64}", r["sha256"]):
@@ -121,7 +125,7 @@ img{display:block;width:100%;height:auto;border:1px solid #a4b1c4}code{overflow-
         (out / name).write_bytes(data)
         if (out / name).read_bytes() != data:
             raise ValueError(f"Output differs: {name}")
-    print("PASS: offline design review, 2 original PNGs and 16 verified screenshots; manual acceptance pending")
+    print(f"PASS: offline design review, 2 original PNGs and {2*len(VIEWS)} verified screenshots; manual acceptance pending")
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
