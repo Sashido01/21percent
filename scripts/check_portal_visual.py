@@ -227,7 +227,7 @@ def capture(chrome,url,dest,w,h,profile,anchor,theme=None):
         deadline=time.monotonic()+20
         ready=False
         while time.monotonic()<deadline:
-            ready=dev.evaluate("document.readyState==='complete' && (document.body.classList.contains('live-ready') || (!!document.querySelector('#resource-grid .reader-open') && [6,7,8,9,10].includes(document.querySelector('#resource-grid').children.length)))")
+            ready=dev.evaluate("document.readyState==='complete' && (document.body.classList.contains('live-ready') || (() => {const grid=document.getElementById('resource-grid'),status=document.getElementById('search-status'),controls=document.getElementById('library-controls');const n=grid?.children.length||0;return n>0 && !!grid.querySelector('.reader-open') && !!controls && !controls.hidden && status?.textContent.trim()==='Материалов найдено: '+n+' из '+n;})())")
             if ready: break
             time.sleep(.15)
         ensure(ready,"Portal did not initialize before screenshot")
@@ -301,7 +301,12 @@ def main():
                     record["theme"]=theme
                 if theme=="dark":
                     record["light_dark_changed_pixels_percent"]=difference
-                if base_dir:
+                # A new goal screen has no matching anchor in the pre-feature baseline.
+                # All existing screens still require a baseline comparison.
+                new_goal = section == "#goal-title" and base_dir and 'id="goal-title"' not in (base_dir/"index.html").read_text(encoding="utf-8")
+                if new_goal:
+                    record["baseline_status"] = "new-section"
+                if base_dir and not new_goal:
                     with serve(base_dir) as old_url:
                         previous_path=out/("baseline-"+name+".png")
                         previous=capture(chrome,old_url+route,previous_path,w,h,tmp/("baseline-"+name),section,theme)
