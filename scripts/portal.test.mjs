@@ -3,7 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
 import {syncResearchSections,validateResearchPublications} from './build_research_catalog.mjs';
-import {VERSION,resources,projects,selectResources} from '../docs/portal/content.mjs';
+import {syncPracticeIndex,renderPracticeLink,renderPracticeCard} from './build_practice_index.mjs';
+import {VERSION,resources,projects,selectResources,practiceCalculators,calculatorHref,calculatorCountLabel} from '../docs/portal/content.mjs';
 import {realReturn,reserveCalc,compoundSavings,compareDeposit,annuityLoan,financialGoal,compareSavingsScenarios} from '../docs/portal/calculations.mjs';
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-7);
 test('real return normal case',()=>{const r=realReturn(100000,12,8);near(r.rate,3.7037037037037);near(r.nominalValue,112000);near(r.realValue,103703.7037037);});
@@ -217,7 +218,7 @@ test('Financial goal: independent monthly iteration and minimum cent contributio
  }
  const home=readFileSync(new URL('../docs/index.html',import.meta.url),'utf8');
  const count=(home.match(/class="lab" aria-labelledby=/g)||[]).length;
- assert.ok(home.includes('id="calculator-count">'+count+' калькуляторов'));
+ assert.ok(home.includes('id="calculator-count">'+calculatorCountLabel(count)));
 });
 
 test('Savings scenarios: reference example and equal, zero and invalid inputs',()=>{
@@ -245,4 +246,24 @@ test('Savings scenarios: closed-form comparison, symmetry and cent decomposition
   }
   assert.equal(Math.round(r.delta.balance*100),Math.round(r.delta.contributed*100)+Math.round(r.delta.interest*100));
  }
+});
+
+test('Practice index: generated cards, count, stable anchors and return links',()=>{
+ const home=readFileSync(new URL('../docs/index.html',import.meta.url),'utf8');
+ assert.equal(syncPracticeIndex(home),home);
+ assert.equal(practiceCalculators.length,resources.filter(r=>r.calculatorLabel).length);
+ assert.equal(practiceCalculators.length,new Set(practiceCalculators.map(r=>calculatorHref(r))).size);
+ for(const item of practiceCalculators){
+  assert.ok(home.includes(renderPracticeLink(item)));
+  assert.ok(home.includes(renderPracticeCard(item)));
+ }
+ assert.ok(home.includes('id="calculator-count">'+calculatorCountLabel(practiceCalculators.length)));
+ for(const [n,expected] of [[1,'1 калькулятор'],[2,'2 калькулятора'],[5,'5 калькуляторов'],[11,'11 калькуляторов'],[21,'21 калькулятор'],[22,'22 калькулятора']])assert.equal(calculatorCountLabel(n),expected);
+});
+test('Practice index: rejects incomplete or ambiguous markup and escapes text',()=>{
+ const home=readFileSync(new URL('../docs/index.html',import.meta.url),'utf8'),items=practiceCalculators;
+ for(const bad of [[...items,items[0]],[{...items[0],id:'../evil'},...items.slice(1)],[{...items[0],calculatorLabel:''},...items.slice(1)],items.slice(1),[items[1],items[0],...items.slice(2)]])assert.throws(()=>syncPracticeIndex(home,bad));
+ for(const bad of [home.replace('<!-- practice-links:start -->',''),home.replace('<h3 id="real-title" tabindex="-1">','<h3 id="real-title">'),home.replace('id="loan-form"','id="lost-form"'),home.replace('href="#practice-index"','href="#lost"'),home.replace('id="calculator-count"','id="lost-count"')])assert.throws(()=>syncPracticeIndex(bad));
+ assert.ok(renderPracticeLink({...items[0],calculatorLabel:'<img src=x>'}).includes('&lt;img src=x&gt;'));
+ assert.ok(!renderPracticeCard({...items[0],title:'<script>'}).includes('<script>'));
 });

@@ -60,3 +60,9 @@ body{background:radial-gradient(ellipse at 86% 0%,#A970FF12,transparent 46rem),v
 .mascot-panel>div{min-width:0;padding:0 40px 32px 0}
 .mascot-art{display:block;width:100%;height:auto;max-width:240px;justify-self:center}
 @media(max-width:600px){.mascot-panel{grid-template-columns:1fr;gap:12px;padding:16px}.mascot-panel>div{padding-right:0;padding-bottom:48px}.mascot-art{max-width:180px}}
+
+/* Practice navigation uses the existing button and theme tokens. */
+.practice-index{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr));gap:8px;margin:0 0 16px}
+.practice-index .button{min-width:0;text-align:center;padding:10px 12px;overflow-wrap:anywhere;line-height:1.35}
+.practice-back{align-self:flex-start;margin-top:8px;text-align:center;max-width:100%}
+.practice-index:focus-visible,.lab h3[tabindex]:focus-visible{outline:3px solid var(--signal);outline-offset:4px}

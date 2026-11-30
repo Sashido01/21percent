@@ -1,4 +1,4 @@
-import {VERSION,BASE,resources,projects,categoryNames,selectResources,researchPublications,recentResearch} from './content.mjs';
+import {VERSION,BASE,resources,projects,categoryNames,selectResources,researchPublications,recentResearch,practiceCalculators,calculatorHref,calculatorCountLabel} from './content.mjs';
 import {realReturn,reserveCalc,compoundSavings,compareDeposit,annuityLoan,financialGoal,compareSavingsScenarios} from './calculations.mjs';
 import {previews} from './previews.mjs';
 import {iconPath} from './brand-icons.mjs';
@@ -31,7 +31,7 @@ function itemCard(item,isProject=false){
  const title=el('h3'),description=el('p');highlight(title,item.title,isProject?'':$('search').value);highlight(description,item.description,isProject?'':$('search').value);card.append(title,description);
  if(item.page&&!isProject){const actions=el('div',undefined,'card-actions');const a=el('a','Открыть презентацию ↗','direct-research');a.href=item.page;actions.append(a);if(item.questions){const q=el('a','Найти вопрос ↗');q.href=item.questions;actions.append(q);}card.append(actions);return card;}
  const link=el('a',isProject?'Подробнее ↗':'Оригинал ↗');link.href=BASE+item.path;link.setAttribute('aria-label',item.title+' — открыть материал на GitHub');
- const actions=el('div',undefined,'card-actions');if(!isProject&&typeof reader.showModal==='function'){const button=el('button','Читать','reader-open');button.type='button';button.setAttribute('aria-label','Читать: '+item.title);button.addEventListener('click',()=>openReader(item,button));actions.append(button);}actions.append(link);card.append(actions);return card;
+ const actions=el('div',undefined,'card-actions');if(!isProject&&calculatorHref(item)){const calc=el('a','Рассчитать ↗');calc.href=calculatorHref(item);calc.setAttribute('aria-label','Рассчитать: '+item.title);actions.append(calc);}if(!isProject&&typeof reader.showModal==='function'){const button=el('button','Читать','reader-open');button.type='button';button.setAttribute('aria-label','Читать: '+item.title);button.addEventListener('click',()=>openReader(item,button));actions.append(button);}actions.append(link);card.append(actions);return card;
 }
 let filter='all';
 function renderLibrary(){
@@ -52,9 +52,7 @@ document.querySelectorAll('[data-filter]').forEach(button=>button.addEventListen
 $('resource-count').textContent=resources.length+' материалов';
 $('project-count').textContent=projects.length+' инициатив';
 $('version').textContent=VERSION;
-const calculatorCount=document.querySelectorAll('#practice .lab form').length;
-const plural=new Intl.PluralRules('ru-RU').select(calculatorCount);
-$('calculator-count').textContent=calculatorCount+' '+(plural==='one'?'калькулятор':plural==='few'?'калькулятора':'калькуляторов');
+$('calculator-count').textContent=calculatorCountLabel(practiceCalculators.length);
 $('project-grid').replaceChildren(...projects.map(item=>itemCard(item,true)));
 renderLibrary();
 function publicationCard(item,index){const article=el('article',undefined,'research-entry');const glyph=el('span',String(index+1).padStart(2,'0'),'research-glyph');glyph.setAttribute('aria-hidden','true');article.append(glyph);const copy=el('div');const date=item.date.split('-').reverse().join('.');const meta=el('p',item.category.toUpperCase()+' · ','micro');const time=el('time',date);time.dateTime=item.date;meta.append(time);copy.append(meta,el('h3',item.title),el('p',item.description));const link=el('a','Открыть презентацию ↗','button primary');link.href=item.page;article.append(copy,link);return article;}
@@ -164,7 +162,7 @@ document.querySelectorAll('[data-module-select]').forEach(link=>{
 });
 $('core-preview').hidden=false;selectCore('research');
 const sectionLinks=Array.from(document.querySelectorAll('.nav a[href^="#"]'));
-function highlightSection(id){for(const link of sectionLinks){if(link.hash==='#'+id)link.setAttribute('aria-current','location');else link.removeAttribute('aria-current');}}
+function highlightSection(id){const section=$(id)?.closest('section.section');const activeId=section?.id||id;for(const link of sectionLinks){if(link.hash==='#'+activeId)link.setAttribute('aria-current','location');else link.removeAttribute('aria-current');}}
 function activeSection(){
  const threshold=Math.min(220,window.innerHeight*.35);let current='';
  for(const link of sectionLinks){const section=document.getElementById(link.hash.slice(1));if(section&&section.getBoundingClientRect().top<=threshold)current=section.id;}
@@ -172,7 +170,7 @@ function activeSection(){
 }
 for(const link of sectionLinks)link.addEventListener('click',()=>highlightSection(link.hash.slice(1)));
 let scrollPending=false;window.addEventListener('scroll',()=>{if(scrollPending)return;scrollPending=true;requestAnimationFrame(()=>{activeSection();scrollPending=false;});},{passive:true});
-window.addEventListener('hashchange',()=>highlightSection(location.hash.slice(1)));activeSection();
+window.addEventListener('hashchange',()=>highlightSection(location.hash.slice(1)));if(location.hash)highlightSection(location.hash.slice(1));else activeSection();
 
 const realScenarios={base:[12,8],inflation:[12,20],loss:[-10,8]};
 $('real-scenarios').hidden=false;

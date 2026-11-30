@@ -31,7 +31,7 @@ async function run(){
  const d=frame.contentDocument,w=frame.contentWindow,$=id=>d.getElementById(id);
  for(let i=0;i<40&&$('library-controls').hidden;i++)await tick();
  check(!$('library-controls').hidden,'app initialized');
- const {resources,projects}=await import('./portal/content.mjs');
+ const {resources,projects,practiceCalculators,calculatorHref,calculatorCountLabel}=await import('./portal/content.mjs');
  check(d.documentElement.dataset.theme==='light'&&d.querySelectorAll('.pixel-logo').length===3&&!$('theme-toggle').hidden,'pixel identity and light default');
  const lightColor=w.getComputedStyle(d.body).color;
  $('theme-toggle').click();check(d.documentElement.dataset.theme==='dark'&&$('theme-toggle').getAttribute('aria-pressed')==='true'&&w.getComputedStyle(d.body).color!==lightColor,'dark theme toggle');check(w.localStorage.getItem('21percent.theme')==='dark','dark preference saved');
@@ -83,7 +83,7 @@ async function run(){
  $('loan-months').value='0';$('loan-months').dispatchEvent(new w.Event('input',{bubbles:true}));check(!$('loan-error').hidden&&$('loan-result').hidden&&$('loan-chart').hidden,'loan invalid term');
  $('loan-months').value='12';$('loan-annual').value='12';$('loan-annual').dispatchEvent(new w.Event('input',{bubbles:true}));check($('loan-error').hidden&&!$('loan-result').hidden,'loan restored');
  check(!$('goal-chart').hidden&&$('goal-monthly').textContent.replace(/\s/g,'').includes('8539,92'),'financial goal initial');
- check($('calculator-count').textContent==='7 калькуляторов','calculator count');
+ check($('calculator-count').textContent===calculatorCountLabel(practiceCalculators.length),'calculator count');
  $('goal-annual').value='0';$('goal-annual').dispatchEvent(new w.Event('input',{bubbles:true}));check($('goal-monthly').textContent.replace(/\s/g,'').includes('10000,00')&&$('goal-chart').dataset.outcome==='neutral','goal zero rate');
  $('goal-target').value='100000';$('goal-target').dispatchEvent(new w.Event('input',{bubbles:true}));check(parseFloat($('goal-chart-monthly-bar').style.width)===0,'goal already achieved');
  $('goal-months').value='0';$('goal-months').dispatchEvent(new w.Event('input',{bubbles:true}));check(!$('goal-error').hidden&&$('goal-result').hidden&&$('goal-chart').hidden,'goal invalid term');
@@ -104,6 +104,23 @@ async function run(){
  $('resource-grid').querySelector('.reader-open').click();check($('reader').open&&$('reader-body').querySelectorAll('li').length===2&&$('reader-body').textContent.replace(/\s/g,'').includes('179959,17'),'scenario readable preview');$('reader-close').click();$('clear-search').click();
  $('scenario-annual-a').value='0';$('scenario-annual-b').value='0';$('scenario-annual-b').dispatchEvent(new w.Event('input',{bubbles:true}));check($('scenario-delta-balance').textContent.replace(/\s/g,'').includes('12000,00')&&$('scenario-delta-interest').textContent.replace(/\s/g,'').includes('0,00'),'scenario zero rates');
  $('scenario-annual-a').value='10';$('scenario-annual-b').value='6';$('scenario-annual-b').dispatchEvent(new w.Event('input',{bubbles:true}));
+ const practiceLinks=[...$('practice-index').querySelectorAll('a')];check(practiceLinks.length===practiceCalculators.length,'practice menu count');
+ const oldScroll=d.documentElement.style.scrollBehavior;d.documentElement.style.scrollBehavior='auto';
+ for(const item of practiceCalculators){
+  const hash=calculatorHref(item),link=practiceLinks.find(a=>a.getAttribute('href')===hash),title=$(hash.slice(1));check(link&&title&&title.tabIndex===-1,'practice anchor '+item.id);
+  link.click();await tick();check(w.location.hash===hash&&d.querySelector('.nav a[href="#practice"]').getAttribute('aria-current')==='location','practice direct navigation '+item.id);
+  title.closest('.lab').querySelector('.practice-back').click();await tick();check(w.location.hash==='#practice-index','practice return '+item.id);
+ }
+ for(const theme of ['dark','light']){
+  if(d.documentElement.dataset.theme!==theme)$('theme-toggle').click();
+  for(const width of [320,390,1440]){frame.width=String(width);await tick();const menu=$('practice-index'),rect=menu.getBoundingClientRect();check(rect.left>=-1&&rect.right<=frame.clientWidth+2&&menu.scrollWidth<=menu.clientWidth+2&&practiceLinks.every(a=>a.getBoundingClientRect().height>=44&&a.scrollWidth<=a.clientWidth+2),'practice menu geometry '+theme+' '+width);}
+ }
+ $('search').value='сравнение сценариев';$('search').dispatchEvent(new w.Event('input',{bubbles:true}));const direct=$('resource-grid').querySelector('a[href="#scenario-title"]');check(direct,'practice link in search');direct.click();await tick();check(w.location.hash==='#scenario-title','library opens calculation');$('clear-search').click();
+ d.documentElement.style.scrollBehavior=oldScroll;
+ const nojs=document.createElement('iframe');nojs.title='Проверка ссылок без JavaScript';nojs.setAttribute('sandbox','allow-same-origin');nojs.hidden=true;const nojsLoaded=new Promise(resolve=>nojs.addEventListener('load',resolve,{once:true}));nojs.src='index.html';document.body.append(nojs);await nojsLoaded;
+ const nd=nojs.contentDocument;check(nd.getElementById('library-controls').hidden&&nd.querySelectorAll('#practice-index a').length===practiceCalculators.length,'static practice menu without JavaScript');
+ for(const item of practiceCalculators){const hash=calculatorHref(item);check(nd.querySelector('#resource-grid a[href="'+hash+'"]')&&nd.getElementById(hash.slice(1))&&nd.getElementById(hash.slice(1)).closest('.lab').querySelector('a[href="#practice-index"]'),'static practice links '+item.id);}
+ nojs.remove();
  check($('project-grid').children.length===6,'project catalog');
 
  // Visual geometry and accessibility invariants at five responsive widths.
