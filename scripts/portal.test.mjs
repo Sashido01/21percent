@@ -198,6 +198,14 @@ test('Financial goal: reference case, zero rate, achieved goal and cent rounding
  for(const args of [[0,0,0,12],[100,-1,0,12],[100,0,-1,12],[100,0,31,12],[100,0,0,0],[100,0,0,361],[100,0,0,1.5],[NaN,0,0,12],[100,Infinity,0,12]])assert.throws(()=>financialGoal(...args),RangeError);
  assert.equal(selectResources('финансовая цель','practice')[0].id,'goal');
 });
+test('Financial goal: integer kopecks at zero interest',()=>{
+ for(let g=1;g<=100;g++)for(let p=0;p<=100;p++)for(const n of [1,3,12]){
+  const r=financialGoal(g/100,p/100,0,n),expected=Math.ceil(Math.max(0,g-p)/n)/100;
+  assert.equal(r.monthly,expected);assert.equal(r.withoutInterest,expected);assert.ok(r.balance>=g/100-1e-10);
+ }
+ assert.throws(()=>financialGoal(.071,0,0,1),RangeError);
+ assert.throws(()=>financialGoal(1,.001,0,1),RangeError);
+});
 test('Financial goal: independent monthly iteration and minimum cent contribution',()=>{
  for(const g of [.01,1000,220000,1e8])for(const p of [0,100,100000,1e8])for(const a of [0,1e-12,.01,12,30])for(const n of [1,12,360]){
   const r=financialGoal(g,p,a,n),i=Math.expm1(Math.log1p(a/100)/12);

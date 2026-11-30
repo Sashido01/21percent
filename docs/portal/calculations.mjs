@@ -44,12 +44,16 @@ export function annuityLoan(principal,annual,months){
 // Effective annual rate; contributions at month end, rounded up to kopecks.
 export function financialGoal(goal,initial,annual,months){
  safe(finite(goal,.01,1e8)&&finite(initial,0,1e8)&&finite(annual,0,30)&&Number.isInteger(months)&&finite(months,1,360));
+ // Keep input amounts and rounded contributions in integer kopecks.
+ const goalCents=Math.round(goal*100),initialCents=Math.round(initial*100);
+ safe(goal===goalCents/100&&initial===initialCents/100);
+ const withoutCents=Math.ceil(Math.max(0,goalCents-initialCents)/months);
  const logMonthly=Math.log1p(annual/100)/12;
  const growth=Math.expm1(months*logMonthly),rate=Math.expm1(logMonthly);
  const factor=rate===0?months:growth/rate;
- const grownInitial=initial*(1+growth);
- const monthly=Math.ceil(Math.max(0,(goal-grownInitial)/factor)*100)/100;
- const withoutInterest=Math.ceil(Math.max(0,(goal-initial)/months)*100)/100;
- const contributed=initial+monthly*months,balance=grownInitial+monthly*factor;
+ const grownInitialCents=initialCents*(1+growth);
+ const monthlyCents=rate===0?withoutCents:Math.min(withoutCents,Math.ceil(Math.max(0,(goalCents-grownInitialCents)/factor)));
+ const monthly=monthlyCents/100,withoutInterest=withoutCents/100;
+ const contributed=(initialCents+monthlyCents*months)/100,balance=(grownInitialCents+monthlyCents*factor)/100;
  return {monthly,withoutInterest,contributed,balance,interest:Math.max(0,balance-contributed)};
 }
