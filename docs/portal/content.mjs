@@ -1,4 +1,4 @@
-export const VERSION = '0.0.54';
+export const VERSION = '0.0.55';
 export const BASE = 'https://github.com/Sashido01/21percent/blob/main/';
 export const researchPublications = [
   {
@@ -51,6 +51,7 @@ export const resources = [
  {id:'deposit',icon:'compound',category:'practice',title:'Вклад: простые проценты или капитализация?',description:'Сравнение двух способов начисления процентов при одинаковой номинальной ставке.',keywords:'вклад депозиты простые проценты капитализация',path:'practice/04-deposit.md'},
  {id:'loan',icon:'practice',category:'practice',title:'Сколько стоит кредит?',description:'Ежемесячный аннуитетный платёж, общая сумма выплат и переплата.',keywords:'кредит аннуитет заём проценты переплата',path:'practice/05-loan.md'},
  {id:'goal',icon:'compound',category:'practice',title:'Как накопить на финансовую цель?',description:'Необходимый ежемесячный взнос с процентами и без них.',keywords:'финансовая цель ежемесячный взнос накопить план',path:'practice/06-financial-goal.md'},
+ {id:'scenario',icon:'compound',category:'practice',title:'Что важнее: ставка или взнос?',description:'Два сценария накоплений: собственные средства, проценты и итоговая разница.',keywords:'сравнение сценариев накоплений ставки взносы стратегия',path:'practice/07-savings-scenarios.md'},
  {id:'event',icon:'community',category:'community',title:'Подготовить встречу',description:'Сценарий, цели, фактические результаты и следующий шаг.',path:'events/TEMPLATE.md'},
  {id:'contribute',icon:'community',category:'community',title:'Как внести вклад',description:'Предложить идею, исследование, учебный кейс или проект.',path:'CONTRIBUTING.md'}
 ];

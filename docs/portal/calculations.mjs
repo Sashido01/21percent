@@ -57,3 +57,20 @@ export function financialGoal(goal,initial,annual,months){
  const contributed=(initialCents+monthlyCents*months)/100,balance=(grownInitialCents+monthlyCents*factor)/100;
  return {monthly,withoutInterest,contributed,balance,interest:Math.max(0,balance-contributed)};
 }
+
+// Compare two accumulation plans on a common time horizon; display deltas in kopecks.
+export function compareSavingsScenarios(initial,months,monthlyA,annualA,monthlyB,annualB){
+ // Reuse the same accumulation model for both alternatives.
+ const roundScenario=(monthly,annual)=>{
+  const result=compoundSavings(initial,monthly,annual,months);
+  const own=Math.round(initial*100)+Math.round(monthly*100)*months;
+  safe(initial===Math.round(initial*100)/100&&monthly===Math.round(monthly*100)/100);
+  const balance=annual===0?own:Math.max(own,Math.round(result.balance*100));
+  safe(Number.isSafeInteger(balance)&&Number.isSafeInteger(own));
+  return {balance,contributed:own,interest:balance-own};
+ };
+ const a=roundScenario(monthlyA,annualA),b=roundScenario(monthlyB,annualB);
+ const delta={balance:b.balance-a.balance,contributed:b.contributed-a.contributed,interest:b.interest-a.interest};
+ const rubles=x=>Object.fromEntries(Object.entries(x).map(([k,v])=>[k,v/100]));
+ return {a:rubles(a),b:rubles(b),delta:rubles(delta)};
+}

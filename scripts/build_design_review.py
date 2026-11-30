@@ -21,6 +21,8 @@ VIEWS = {
     "mobile-practice": ("Практикум / телефон", 390, 844, "#practice"),
     "desktop-goal": ("Финансовая цель / компьютер", 1440, 1000, "#goal-title"),
     "mobile-goal": ("Финансовая цель / телефон", 390, 844, "#goal-title"),
+    "desktop-scenario": ("Сценарии накоплений / компьютер", 1440, 1000, "#scenario-title"),
+    "mobile-scenario": ("Сценарии накоплений / телефон", 390, 844, "#scenario-title"),
     "narrow-home": ("Главная / узкий экран", 320, 800, ""),
     "desktop-achievements": ("Эмблемы / компьютер", 1440, 1000, "#achievements"),
     "mobile-achievements": ("Эмблемы / телефон", 390, 844, "#achievements"),
