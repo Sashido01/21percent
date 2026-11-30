@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
 import {syncResearchSections,validateResearchPublications} from './build_research_catalog.mjs';
 import {VERSION,resources,projects,selectResources} from '../docs/portal/content.mjs';
-import {realReturn,reserveCalc,compoundSavings,compareDeposit,annuityLoan,financialGoal} from '../docs/portal/calculations.mjs';
+import {realReturn,reserveCalc,compoundSavings,compareDeposit,annuityLoan,financialGoal,compareSavingsScenarios} from '../docs/portal/calculations.mjs';
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-7);
 test('real return normal case',()=>{const r=realReturn(100000,12,8);near(r.rate,3.7037037037037);near(r.nominalValue,112000);near(r.realValue,103703.7037037);});
 test('real return loss and zero capital',()=>{near(realReturn(10,-100,0).rate,-100);near(realReturn(0,12,8).realValue,0);near(realReturn(100,0,-20).realValue,125);});
@@ -218,4 +218,31 @@ test('Financial goal: independent monthly iteration and minimum cent contributio
  const home=readFileSync(new URL('../docs/index.html',import.meta.url),'utf8');
  const count=(home.match(/class="lab" aria-labelledby=/g)||[]).length;
  assert.ok(home.includes('id="calculator-count">'+count+' калькуляторов'));
+});
+
+test('Savings scenarios: reference example and equal, zero and invalid inputs',()=>{
+ const r=compareSavingsScenarios(100000,12,5000,10,6000,6);
+ assert.deepEqual(r,{"a":{"balance":172702.68,"contributed":160000,"interest":12702.68},"b":{"balance":179959.17,"contributed":172000,"interest":7959.17},"delta":{"balance":7256.49,"contributed":12000,"interest":-4743.51}});
+ assert.deepEqual(compareSavingsScenarios(100,12,1,5,1,5).delta,{balance:0,contributed:0,interest:0});
+ assert.deepEqual(compareSavingsScenarios(0,3,.07,0,.13,0),{a:{balance:.21,contributed:.21,interest:0},b:{balance:.39,contributed:.39,interest:0},delta:{balance:.18,contributed:.18,interest:0}});
+ for(const args of [[-1,12,1,1,1,1],[0,0,1,1,1,1],[0,361,1,1,1,1],[0,1.5,1,1,1,1],[0,12,-1,1,1,1],[0,12,1,31,1,1],[0,12,1,1,-1,1],[0,12,1,1,1,-1],[0.001,12,1,1,1,1],[0,12,0.001,1,1,1],[0,12,1,1,0.001,1]])assert.throws(()=>compareSavingsScenarios(...args),RangeError);
+ assert.throws(()=>compareSavingsScenarios(NaN,12,1,1,1,1),RangeError);
+ assert.throws(()=>compareSavingsScenarios(0,12,1,1,Infinity,1),RangeError);
+ assert.equal(selectResources('сравнение сценариев','practice')[0].id,'scenario');
+});
+test('Savings scenarios: closed-form comparison, symmetry and cent decomposition',()=>{
+ for(const p of [0,100000,1e8])for(const n of [1,12,360])for(const ma of [0,.07,5000,1e7])for(const aa of [0,6,30])for(const mb of [0,.13,6000])for(const ab of [0,10,30]){
+  const r=compareSavingsScenarios(p,n,ma,aa,mb,ab),swap=compareSavingsScenarios(p,n,mb,ab,ma,aa);
+  for(const [x,m,a] of [[r.a,ma,aa],[r.b,mb,ab]]){
+   const l=Math.log1p(a/100)/12,k=Math.expm1(l),exp=p*Math.exp(l*n)+m*(k===0?n:Math.expm1(l*n)/k);
+   assert.ok(Math.abs(x.balance-exp)<=.011+Math.abs(exp)*1e-12);
+   assert.ok(x.interest>=0&&Object.values(x).every(Number.isFinite));
+   assert.equal(Math.round(x.balance*100),Math.round(x.contributed*100)+Math.round(x.interest*100));
+  }
+  for(const k of ['balance','contributed','interest']){
+   assert.equal(r.a[k],swap.b[k]);assert.equal(r.b[k],swap.a[k]);
+   assert.ok(r.delta[k]===-swap.delta[k]);assert.equal(Math.round(r.delta[k]*100),Math.round(r.b[k]*100)-Math.round(r.a[k]*100));
+  }
+  assert.equal(Math.round(r.delta.balance*100),Math.round(r.delta.contributed*100)+Math.round(r.delta.interest*100));
+ }
 });

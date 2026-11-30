@@ -1,5 +1,5 @@
 import {VERSION,BASE,resources,projects,categoryNames,selectResources,researchPublications,recentResearch} from './content.mjs';
-import {realReturn,reserveCalc,compoundSavings,compareDeposit,annuityLoan,financialGoal} from './calculations.mjs';
+import {realReturn,reserveCalc,compoundSavings,compareDeposit,annuityLoan,financialGoal,compareSavingsScenarios} from './calculations.mjs';
 import {previews} from './previews.mjs';
 import {iconPath} from './brand-icons.mjs';
 const $=id=>document.getElementById(id);
@@ -108,6 +108,12 @@ bindCalc('goal-form','goal-error','goal-result',()=>{
  $('goal-monthly').textContent=rub(r.monthly);$('goal-without').textContent=rub(r.withoutInterest);$('goal-balance').textContent=rub(r.balance);$('goal-contributed').textContent=rub(r.contributed);$('goal-interest').textContent=rub(r.interest);
  const note=r.monthly===0?'При заданных условиях дополнительные взносы не нужны.':'Взнос округлён вверх до копейки. Итог зависит от выбранной ставки.';
  paintChart('goal-chart',[['without',r.withoutInterest],['monthly',r.monthly]],rub,note,r.monthly<r.withoutInterest?'positive':'neutral');
+});
+bindCalc('scenario-form','scenario-error','scenario-result',()=>{
+ const r=compareSavingsScenarios(val('scenario-initial'),val('scenario-months'),val('scenario-monthly-a'),val('scenario-annual-a'),val('scenario-monthly-b'),val('scenario-annual-b'));
+ for(const key of ['a','b','delta'])for(const [metric,value] of Object.entries(r[key]))$('scenario-'+key+'-'+metric).textContent=(key==='delta'&&value>0?'+':'')+rub(value);
+ const note=r.delta.balance===0?'Итоги равны. Сравните собственные средства и проценты.':(r.delta.balance>0?'Итог Б выше. ':'Итог А выше. ')+'Это не оценка выгодности: взносы и проценты различаются.';
+ paintChart('scenario-chart',[['a',r.a.balance],['b',r.b.balance]],rub,note,'neutral');
 });
 const theme=$('theme-toggle');
 function syncTheme(){const dark=document.documentElement.dataset.theme==='dark';theme.setAttribute('aria-pressed',String(dark));theme.textContent=dark?'Светлая тема':'Тёмная тема';theme.setAttribute('aria-label',dark?'Светлая тема':'Тёмная тема');}

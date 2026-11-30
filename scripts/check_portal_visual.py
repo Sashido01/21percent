@@ -301,12 +301,12 @@ def main():
                     record["theme"]=theme
                 if theme=="dark":
                     record["light_dark_changed_pixels_percent"]=difference
-                # A new goal screen has no matching anchor in the pre-feature baseline.
+                # A registered new screen may have no matching anchor in the pre-feature baseline.
                 # All existing screens still require a baseline comparison.
-                new_goal = section == "#goal-title" and base_dir and 'id="goal-title"' not in (base_dir/"index.html").read_text(encoding="utf-8")
-                if new_goal:
+                new_section = section in {"#goal-title", "#scenario-title"} and base_dir and ('id="'+section[1:]+'"') not in (base_dir/"index.html").read_text(encoding="utf-8")
+                if new_section:
                     record["baseline_status"] = "new-section"
-                if base_dir and not new_goal:
+                if base_dir and not new_section:
                     with serve(base_dir) as old_url:
                         previous_path=out/("baseline-"+name+".png")
                         previous=capture(chrome,old_url+route,previous_path,w,h,tmp/("baseline-"+name),section,theme)
