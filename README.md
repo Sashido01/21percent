@@ -26,11 +26,16 @@
 [Исследования](research/README.md) · [Практикум](practice/README.md) · [Эксперименты](projects/README.md) · [Сообщество](events/README.md)
 
 <details>
-<summary>Сигнал / анимация движения между направлениями</summary>
+<summary>PIXEL SIGNAL / Появление знака</summary>
 
-<img src="assets/brand/signal-motion.gif" width="100%" alt="Декоративный сигнал проходит четыре направления клуба.">
+<picture>
+  <source media="(prefers-reduced-motion: no-preference) and (prefers-color-scheme: dark)" srcset="assets/brand/signal-motion.gif">
+  <source media="(prefers-reduced-motion: no-preference) and (prefers-color-scheme: light)" srcset="assets/brand/signal-motion-light.gif">
+  <source media="(prefers-color-scheme: dark)" srcset="assets/brand/logo-dark.svg">
+  <img src="assets/brand/logo-light.svg" width="100%" alt="PIXEL SIGNAL — знак Финансового клуба 21%.">
+</picture>
 
-[Открыть анимацию отдельно](assets/brand/signal-motion.gif)
+[Светлая анимация](assets/brand/signal-motion-light.gif) · [Тёмная анимация](assets/brand/signal-motion.gif)
 
 </details>
 
