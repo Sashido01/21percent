@@ -19,6 +19,8 @@ VIEWS = {
     "tablet-home": ("Главная / планшет", 768, 1024, ""),
     "mobile-home": ("Главная / телефон", 390, 844, ""),
     "mobile-practice": ("Практикум / телефон", 390, 844, "#practice"),
+    "desktop-goal": ("Финансовая цель / компьютер", 1440, 1000, "#goal-title"),
+    "mobile-goal": ("Финансовая цель / телефон", 390, 844, "#goal-title"),
     "narrow-home": ("Главная / узкий экран", 320, 800, ""),
     "desktop-achievements": ("Эмблемы / компьютер", 1440, 1000, "#achievements"),
     "mobile-achievements": ("Эмблемы / телефон", 390, 844, "#achievements"),
