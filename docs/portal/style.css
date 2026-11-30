@@ -31,3 +31,9 @@
 :is(.resource,.project,.research-entry,.lab) :is(h2,h3,p){overflow-wrap:break-word;hyphens:auto}
 :is(.resource,.project,.research-entry,.lab) a{overflow-wrap:anywhere;hyphens:none}
 @media(max-width:520px){.top-inner .nav{gap:4px 10px}.nav a{min-height:44px;display:inline-flex;align-items:center}.card-actions{gap:6px}.lab{padding:14px}.lab input{font-size:16px}.research-entry .button{white-space:normal}}
+
+/* Practice navigation uses the existing button and theme tokens. */
+.practice-index{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr));gap:8px;margin:0 0 16px}
+.practice-index .button{min-width:0;text-align:center;padding:10px 12px;overflow-wrap:anywhere;line-height:1.35}
+.practice-back{align-self:flex-start;margin-top:8px;text-align:center;max-width:100%}
+.practice-index:focus-visible,.lab h3[tabindex]:focus-visible{outline:3px solid var(--signal);outline-offset:4px}
