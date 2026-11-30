@@ -153,3 +153,15 @@ test('Six reference achievement emblems are distinct illustrative assets',()=>{
  assert.equal(svg.size,6);
  assert.equal((gallery.match(/<li>/g)||[]).length,6);
 });
+
+test('Mascot and pattern are local static brand assets',()=>{
+ const html=readFileSync(new URL('../docs/index.html',import.meta.url),'utf8');
+ const css=readFileSync(new URL('../docs/portal/brand.css',import.meta.url),'utf8');
+ for(const name of ['mascot','pixel-pattern']){
+  const svg=readFileSync(new URL('../docs/portal/'+name+'.svg',import.meta.url),'utf8');
+  assert.ok(svg.includes('<title id="title">')&&svg.includes('<desc id="desc">'));
+  assert.ok(!/<script|<foreignObject|https?:\/\/(?!www\.w3\.org\/2000\/svg)/i.test(svg));
+ }
+ assert.ok(html.includes('id="mascot"')&&html.includes('src="portal/mascot.svg"')&&html.includes('Не финансовый советник и не чат-бот.'));
+ assert.ok(css.includes('url("pixel-pattern.svg")'));
+});
