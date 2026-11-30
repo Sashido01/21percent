@@ -27,3 +27,14 @@
 [Галерея пиксельных иконок](../docs/portal/icons/research.svg) — единая система из 14 локальных SVG; каталог и генератор описаны в [DESIGN.md](../docs/DESIGN.md).
 
 Динамическая версия знака на главной странице использует [CSS](../docs/portal/brand-motion.css) и тот же векторный контур. Обе GIF-версии README строятся из того же канонического контура.
+
+## Эмблемы PIXEL SIGNAL
+
+- [Первые инвестиции](../docs/portal/achievements/first-investment.svg).
+- [Стратег портфеля](../docs/portal/achievements/portfolio-strategist.svg).
+- [Участник клуба](../docs/portal/achievements/club-member.svg).
+- [AI-практик](../docs/portal/achievements/ai-practitioner.svg).
+- [Хакатон 21%](../docs/portal/achievements/hackathon.svg).
+- [Лидер инициатив](../docs/portal/achievements/initiative-leader.svg).
+
+Векторные эскизы по шести образцам светлой карты. Одна контрастная графика для обеих тем; правила получения и присвоение наград пока не реализованы.

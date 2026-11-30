@@ -12,7 +12,7 @@
 
 </div>
 
-**PIXEL SIGNAL / Айдентика клуба** — [светлая карта](design/references/pixel-signal/light.png) · [тёмная карта](design/references/pixel-signal/dark.png) · [правила дизайна](docs/DESIGN.md).
+**PIXEL SIGNAL / Айдентика клуба** — [светлая карта](design/references/pixel-signal/light.png) · [тёмная карта](design/references/pixel-signal/dark.png) · [правила дизайна](docs/DESIGN.md) · [эмблемы клуба](https://sashido01.github.io/21percent/#achievements).
 
 ## 01 / Выберите направление
 

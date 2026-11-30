@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 96 96" role="img" aria-labelledby="title desc">
+<title id="title">Участник клуба</title><desc id="desc">Лаймовые столбцы и линия роста. Эскиз эмблемы PIXEL SIGNAL, не присвоенная награда.</desc>
+<defs><linearGradient id="rim" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#B5FF3D"/><stop offset="1" stop-color="#75A91C"/></linearGradient><radialGradient id="field"><stop stop-color="#203252"/><stop offset="1" stop-color="#090F20"/></radialGradient></defs>
+<path d="M48 2 89 25v46L48 94 7 71V25Z" fill="#080C14" stroke="#0B1016" stroke-width="2" stroke-linejoin="round"/>
+<path d="M48 6 85 27v42L48 90 11 69V27Z" fill="url(#field)" stroke="url(#rim)" stroke-width="3" stroke-linejoin="round"/>
+<path d="M48 11 80 29v38L48 85 16 67V29Z" fill="none" stroke="#51627A" stroke-width="1" stroke-linejoin="round"/>
+<g fill="#B5FF3D" opacity=".85"><path d="M26 28h3v3h-3zM70 58h2v2h-2zM20 47h2v2h-2zM47 16h2v2h-2zM63 74h2v2h-2z"/></g>
+<g fill="#F5F7FA" opacity=".8"><path d="M73 33h2v2h-2zM32 19h2v2h-2zM21 63h2v2h-2zM39 79h2v2h-2zM77 46h2v2h-2z"/></g>
+<g stroke="#23300E" stroke-width="2"><path d="M23 60h11v18H23Z" fill="#75A91C"/><path d="M37 53h11v25H37Z" fill="#9EE92D"/><path d="M51 46h11v32H51Z" fill="#B5FF3D"/><path d="M65 36h11v42H65Z" fill="#DAFF90"/></g><path d="M23 46 37 34 47 39 69 20M58 20h11v11" fill="none" stroke="#F5F7FA" stroke-width="3" stroke-linejoin="miter"/><path d="M23 81h54" stroke="#B5FF3D" stroke-width="2"/>
+</svg>

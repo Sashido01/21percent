@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 96 96" role="img" aria-labelledby="title desc">
+<title id="title">Лидер инициатив</title><desc id="desc">Белая ракета и янтарный след на тёмном щите. Эскиз эмблемы PIXEL SIGNAL, не присвоенная награда.</desc>
+<defs><linearGradient id="rim" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#FFC857"/><stop offset="1" stop-color="#A970FF"/></linearGradient><radialGradient id="field"><stop stop-color="#203252"/><stop offset="1" stop-color="#090F20"/></radialGradient></defs>
+<path d="M48 2 89 25v46L48 94 7 71V25Z" fill="#080C14" stroke="#0B1016" stroke-width="2" stroke-linejoin="round"/>
+<path d="M48 6 85 27v42L48 90 11 69V27Z" fill="url(#field)" stroke="url(#rim)" stroke-width="3" stroke-linejoin="round"/>
+<path d="M48 11 80 29v38L48 85 16 67V29Z" fill="none" stroke="#51627A" stroke-width="1" stroke-linejoin="round"/>
+<g fill="#FFC857" opacity=".85"><path d="M26 28h3v3h-3zM70 58h2v2h-2zM20 47h2v2h-2zM47 16h2v2h-2zM63 74h2v2h-2z"/></g>
+<g fill="#F5F7FA" opacity=".8"><path d="M73 33h2v2h-2zM32 19h2v2h-2zM21 63h2v2h-2zM39 79h2v2h-2zM77 46h2v2h-2z"/></g>
+<g transform="rotate(39 49 49)" stroke="#1D2430" stroke-width="2" stroke-linejoin="round"><path d="M39 58 29 71l12-2 2-8M59 58l10 13-12-2-2-8" fill="#A970FF"/><path d="M40 65c-3 9 0 16 9 24 9-8 12-15 9-24Z" fill="#FFC857"/><path d="M45 68c-1 6 1 11 4 15 3-4 5-9 4-15Z" fill="#FFF18A" stroke="none"/><path d="M37 42c0-12 5-22 12-30 7 8 12 18 12 30l-5 22H42Z" fill="#F5F7FA"/><path d="M39 30 49 12 59 30Z" fill="#A970FF"/><circle cx="49" cy="42" r="7" fill="#21D4DB"/><path d="M49 49v14" stroke="#AABBD4"/></g>
+</svg>

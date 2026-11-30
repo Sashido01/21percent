@@ -136,3 +136,20 @@ test('README motion offers both themes and static fallback',()=>{
  assert.ok(block.includes('media="(prefers-color-scheme: dark)" srcset="assets/brand/logo-dark.svg"'));
  assert.ok(block.includes('<img src="assets/brand/logo-light.svg"'));
 });
+
+test('Six reference achievement emblems are distinct illustrative assets',()=>{
+ const page=readFileSync(new URL('../docs/index.html',import.meta.url),'utf8');
+ const gallery=page.match(/<section id="achievements"[\s\S]*?<\/section>/)?.[0];
+ assert.ok(gallery&&gallery.includes('Правила достижений пока не утверждены'));
+ const emblems=[["first-investment","Первые инвестиции"],["portfolio-strategist","Стратег портфеля"],["club-member","Участник клуба"],["ai-practitioner","AI-практик"],["hackathon","Хакатон 21%"],["initiative-leader","Лидер инициатив"]];
+ const svg=new Set();
+ for(const [id,title] of emblems){
+  const path='portal/achievements/'+id+'.svg';
+  const art=readFileSync(new URL('../docs/'+path,import.meta.url),'utf8');
+  assert.ok(art.includes('<title id="title">'+title+'</title>')&&art.includes('viewBox="0 0 96 96"'));
+  assert.ok(art.includes('не присвоенная награда')&&gallery.includes('src="'+path+'"')&&gallery.includes('<strong>'+title+'</strong>'));
+  svg.add(art.replace(/<title[^>]*>.*?<\/title><desc[^>]*>.*?<\/desc>/s,''));
+ }
+ assert.equal(svg.size,6);
+ assert.equal((gallery.match(/<li>/g)||[]).length,6);
+});
