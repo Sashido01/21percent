@@ -1,4 +1,4 @@
-export const VERSION = '0.0.51';
+export const VERSION = '0.0.52';
 export const BASE = 'https://github.com/Sashido01/21percent/blob/main/';
 export const researchPublications = [
   {
@@ -48,6 +48,7 @@ export const resources = [
  {id:'real',icon:'real',category:'practice',title:'Что осталось после инфляции?',description:'Номинальная и реальная доходность, покупательная способность.',path:'practice/01-real-return.md'},
  {id:'reserve',icon:'reserve',category:'practice',title:'Резерв и непредвиденный расход',description:'Ликвидность, обязательные расходы и финансовая устойчивость.',path:'practice/02-reserve.md'},
  {id:'compound',icon:'compound',category:'practice',title:'Как растут накопления?',description:'Сложный процент, ежемесячные взносы и рост капитала.',keywords:'накопления капитализация проценты пополнение',path:'practice/03-compound-interest.md'},
+ {id:'deposit',icon:'compound',category:'practice',title:'Вклад: простые проценты или капитализация?',description:'Сравнение двух способов начисления процентов при одинаковой номинальной ставке.',keywords:'вклад депозиты простые проценты капитализация',path:'practice/04-deposit.md'},
  {id:'event',icon:'community',category:'community',title:'Подготовить встречу',description:'Сценарий, цели, фактические результаты и следующий шаг.',path:'events/TEMPLATE.md'},
  {id:'contribute',icon:'community',category:'community',title:'Как внести вклад',description:'Предложить идею, исследование, учебный кейс или проект.',path:'CONTRIBUTING.md'}
 ];

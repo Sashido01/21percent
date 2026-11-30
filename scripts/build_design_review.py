@@ -102,7 +102,7 @@ img{display:block;width:100%;height:auto;border:1px solid #a4b1c4}code{overflow-
 @media print{aside{position:static}.compare{display:block}}
 </style></head><body><header><p>21% / PIXEL SIGNAL</p><h1>Визуальная сверка</h1>
 <p>Оригиналы и снимки одной версии. Нажмите на изображение, чтобы открыть его в полном размере.</p>
-<p><strong>Статус: ручная приёмка не проведена.</strong> Контрольные суммы подтверждают целостность, а не визуальное соответствие.</p>
+<p><strong>Статус: эмблемы, маскот и паттерн утверждены владельцем 30.11.2026; остальные элементы оцениваются отдельно.</strong> Контрольные суммы подтверждают целостность, а не визуальное соответствие.</p>
 <nav><a href="#light">Светлая тема</a><a href="#dark">Тёмная тема</a><a href="#criteria">Критерии</a><a href="design-review-sha256.txt">Контрольные суммы</a></nav>
 """
     html += f'<p>Коммит: <code>{escape(commit)}</code><br>Браузер: {escape(str(report["browser"]))}</p></header>'
@@ -125,7 +125,7 @@ img{display:block;width:100%;height:auto;border:1px solid #a4b1c4}code{overflow-
         (out / name).write_bytes(data)
         if (out / name).read_bytes() != data:
             raise ValueError(f"Output differs: {name}")
-    print(f"PASS: offline design review, 2 original PNGs and {2*len(VIEWS)} verified screenshots; manual acceptance pending")
+    print(f"PASS: offline design review, 2 original PNGs and {2*len(VIEWS)} verified screenshots; remaining manual acceptance separate")
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
