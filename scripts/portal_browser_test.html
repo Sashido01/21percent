@@ -35,12 +35,12 @@ async function run(){
  const lightColor=w.getComputedStyle(d.body).color;
  $('theme-toggle').click();check(d.documentElement.dataset.theme==='dark'&&$('theme-toggle').getAttribute('aria-pressed')==='true'&&w.getComputedStyle(d.body).color!==lightColor,'dark theme toggle');check(w.localStorage.getItem('21percent.theme')==='dark','dark preference saved');
  $('theme-toggle').click();check(d.documentElement.dataset.theme==='light'&&$('theme-toggle').getAttribute('aria-pressed')==='false','light theme restored');check(w.localStorage.getItem('21percent.theme')==='light','light preference saved');
- check($('resource-grid').children.length===8,'initial library');
+ check($('resource-grid').children.length===9,'initial library');
  check(d.querySelector('.nav a[href="#research"]')&&d.querySelector('.nav a[href="#feed"]')&&d.querySelector('#research-catalog a[href="ruble/"]')&&d.querySelector('#research-feed a[href="ruble/"]')&&!d.querySelector('.featured-research'),'catalog and feed navigation');
  $('search').value='цифровой рубль';$('search').dispatchEvent(new w.Event('input',{bubbles:true}));check($('resource-grid').children.length===1&&$('resource-grid').querySelector('a[href="ruble/"]')&&$('resource-grid').querySelector('a[href="ruble/#question-index"]'),'ruble library search and direct links');$('clear-search').click();
  const read=d.querySelector('.reader-open');read.click();check($('reader').open&&$('reader-body').textContent.length>100,'reader content');$('reader-close').click();check(!$('reader').open,'reader close');
  check(d.querySelectorAll('.project .card-glyph').length===6,'initiative identities');
- const pixelImages=[...d.querySelectorAll('.card-glyph,.lab-icon')];check(pixelImages.length===17,'all card and calculator icons');
+ const pixelImages=[...d.querySelectorAll('.card-glyph,.lab-icon')];check(pixelImages.length===19,'all card and calculator icons');
  await Promise.all(pixelImages.map(img=>img.decode()));
  check(pixelImages.every(img=>img.naturalWidth===64&&img.alt===''&&img.getAttribute('aria-hidden')==='true'&&img.getBoundingClientRect().width>=32),'loaded accessible pixel icons');
  $('theme-toggle').click();check(d.documentElement.dataset.theme==='dark'&&pixelImages.every(img=>img.complete&&img.naturalWidth===64),'pixel icons in dark theme');$('theme-toggle').click();
@@ -53,7 +53,7 @@ async function run(){
  $('search').value='инфляции';$('search').dispatchEvent(new w.Event('input',{bubbles:true}));
  check($('resource-grid').children.length===1&&$('resource-grid').textContent.includes('инфляции'),'search');check(d.querySelector('.resource mark')!==null,'highlight match');
  d.querySelector('[data-filter="research"]').click();check($('resource-grid').textContent.includes('Ничего не найдено'),'filter empty');
- $('clear-search').click();check($('resource-grid').children.length===8&&$('search').value===''&&$('clear-search').hidden,'clear filters');
+ $('clear-search').click();check($('resource-grid').children.length===9&&$('search').value===''&&$('clear-search').hidden,'clear filters');
  check($('real-rate').textContent.includes('3,7'),'real calculator initial');
  check(!$('real-chart').hidden&&parseFloat($('real-chart-nominal-bar').style.width)===100,'real chart initial');
  check(parseFloat($('real-chart-real-bar').style.width)<100&&$('real-chart').dataset.outcome==='positive','real chart proportional');
@@ -73,6 +73,10 @@ async function run(){
  check(d.documentElement.scrollWidth<=frame.clientWidth+2,'desktop overflow');
  frame.width='360';await tick();await tick();check(d.documentElement.scrollWidth<=frame.clientWidth+2,'mobile overflow');
  frame.width='320';await tick();await tick();check(d.documentElement.scrollWidth<=frame.clientWidth+2,'narrow mobile overflow');
+ check(!$('deposit-chart').hidden&&$('deposit-simple').textContent.replace(/\s/g,'').includes('112000')&&parseFloat($('deposit-chart-simple-bar').style.width)<100,'deposit initial');
+ $('deposit-annual').value='0';$('deposit-annual').dispatchEvent(new w.Event('input',{bubbles:true}));check($('deposit-total').textContent===$('deposit-simple').textContent&&parseFloat($('deposit-chart-simple-bar').style.width)===100,'deposit zero rate');
+ $('deposit-months').value='0';$('deposit-months').dispatchEvent(new w.Event('input',{bubbles:true}));check(!$('deposit-error').hidden&&$('deposit-result').hidden&&$('deposit-chart').hidden,'deposit invalid term');
+ $('deposit-months').value='12';$('deposit-annual').value='12';$('deposit-annual').dispatchEvent(new w.Event('input',{bubbles:true}));check($('deposit-error').hidden&&!$('deposit-result').hidden,'deposit restored');
  check($('project-grid').children.length===6,'project catalog');
 
  // Visual geometry and accessibility invariants at five responsive widths.

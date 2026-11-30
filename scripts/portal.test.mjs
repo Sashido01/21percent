@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
 import {syncResearchSections,validateResearchPublications} from './build_research_catalog.mjs';
 import {VERSION,resources,projects,selectResources} from '../docs/portal/content.mjs';
-import {realReturn,reserveCalc,compoundSavings} from '../docs/portal/calculations.mjs';
+import {realReturn,reserveCalc,compoundSavings,compareDeposit} from '../docs/portal/calculations.mjs';
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-7);
 test('real return normal case',()=>{const r=realReturn(100000,12,8);near(r.rate,3.7037037037037);near(r.nominalValue,112000);near(r.realValue,103703.7037037);});
 test('real return loss and zero capital',()=>{near(realReturn(10,-100,0).rate,-100);near(realReturn(0,12,8).realValue,0);near(realReturn(100,0,-20).realValue,125);});
@@ -164,4 +164,13 @@ test('Mascot and pattern are local static brand assets',()=>{
  }
  assert.ok(html.includes('id="mascot"')&&html.includes('src="portal/mascot.svg"')&&html.includes('Не финансовый советник и не чат-бот.'));
  assert.ok(css.includes('url("pixel-pattern.svg")'));
+});
+
+test('Deposit comparison: nominal rate, simple and monthly capitalization',()=>{
+ const r=compareDeposit(100000,12,12);
+ near(r.simple,112000);near(r.capitalized,100000*1.01**12);near(r.extra,r.capitalized-r.simple);
+ near(compareDeposit(100000,12,1).extra,0);near(compareDeposit(100000,0,120).capitalized,100000);near(compareDeposit(0,30,120).capitalized,0);
+ assert.ok(Number.isFinite(compareDeposit(1e8,30,120).capitalized));
+ for(const args of [[-1,12,12],[1e8+1,12,12],[100,31,12],[100,-1,12],[100,12,0],[100,12,121],[100,12,1.5],[NaN,12,12]])assert.throws(()=>compareDeposit(...args),RangeError);
+ assert.equal(selectResources('вклад','practice')[0].id,'deposit');
 });

@@ -1,5 +1,5 @@
 import {VERSION,BASE,resources,projects,categoryNames,selectResources,researchPublications,recentResearch} from './content.mjs';
-import {realReturn,reserveCalc,compoundSavings} from './calculations.mjs';
+import {realReturn,reserveCalc,compoundSavings,compareDeposit} from './calculations.mjs';
 import {previews} from './previews.mjs';
 import {iconPath} from './brand-icons.mjs';
 const $=id=>document.getElementById(id);
@@ -89,6 +89,11 @@ bindCalc('compound-form','compound-error','compound-result',()=>{
  const r=compoundSavings(val('compound-initial'),val('compound-monthly'),val('compound-annual'),val('compound-months'));
  $('compound-total').textContent=rub(r.balance);$('compound-contributed').textContent=rub(r.contributed);$('compound-interest').textContent=rub(r.interest);
  paintChart('compound-chart',[['contributed',r.contributed],['total',r.balance]],rub,'Общая шкала сумм. Начисленные проценты: '+rub(r.interest)+'.',r.interest>.005?'positive':'neutral');
+});
+bindCalc('deposit-form','deposit-error','deposit-result',()=>{
+ const r=compareDeposit(val('deposit-principal'),val('deposit-annual'),val('deposit-months'));
+ $('deposit-total').textContent=rub(r.capitalized);$('deposit-simple').textContent=rub(r.simple);$('deposit-interest').textContent=rub(r.capitalizedInterest);$('deposit-extra').textContent=rub(r.extra);
+ paintChart('deposit-chart',[['simple',r.simple],['capitalized',r.capitalized]],rub,'Общая шкала сумм. Разница: '+rub(r.extra)+'.',r.extra>.005?'positive':'neutral');
 });
 const theme=$('theme-toggle');
 function syncTheme(){const dark=document.documentElement.dataset.theme==='dark';theme.setAttribute('aria-pressed',String(dark));theme.textContent=dark?'Светлая тема':'Тёмная тема';theme.setAttribute('aria-label',dark?'Светлая тема':'Тёмная тема');}

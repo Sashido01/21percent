@@ -20,3 +20,12 @@ export function compoundSavings(initial,monthly,annual,months){
  const contributed=initial+monthly*months;
  return {balance,contributed,interest:Math.max(0,balance-contributed)};
 }
+
+// Nominal annual rate, equal monthly periods, no deposits or withdrawals.
+export function compareDeposit(principal,annual,months){
+ safe(finite(principal,0,1e8)&&finite(annual,0,30)&&Number.isInteger(months)&&finite(months,1,120));
+ const r=annual/1200;
+ const simpleInterest=principal*r*months;
+ const capitalizedInterest=principal*Math.expm1(months*Math.log1p(r));
+ return {simple:principal+simpleInterest,capitalized:principal+capitalizedInterest,simpleInterest,capitalizedInterest,extra:Math.max(0,capitalizedInterest-simpleInterest)};
+}
