@@ -188,7 +188,7 @@ class DevTools:
         self.stream.close()
         self.sock.close()
 
-def capture(chrome,url,dest,w,h,profile,anchor):
+def capture(chrome,url,dest,w,h,profile,anchor,theme=None):
     profile.mkdir(parents=True,exist_ok=True)
     proc=subprocess.Popen([
         chrome,"--headless","--no-sandbox","--disable-dev-shm-usage",
@@ -223,6 +223,10 @@ def capture(chrome,url,dest,w,h,profile,anchor):
         dev.call("Page.enable")
         dev.call("Emulation.setDeviceMetricsOverride",width=w,height=h,deviceScaleFactor=1,mobile=False)
         dev.call("Emulation.setEmulatedMedia",features=[{"name":"prefers-reduced-motion","value":"reduce"}])
+        if theme is not None:
+            ensure(theme in ("light","dark"),"Unknown portal theme")
+            # Reproduce a saved user preference before the site theme script runs.
+            dev.call("Page.addScriptToEvaluateOnNewDocument",source="if(location.origin === "+json.dumps(urlsplit(url).scheme+"://"+urlsplit(url).netloc)+") localStorage.setItem('21percent.theme',"+json.dumps(theme)+");")
         dev.call("Page.navigate",url=url)
         deadline=time.monotonic()+20
         ready=False
@@ -231,6 +235,10 @@ def capture(chrome,url,dest,w,h,profile,anchor):
             if ready: break
             time.sleep(.15)
         ensure(ready,"Portal did not initialize before screenshot")
+        if theme is not None:
+            actual=dev.evaluate("""({theme:document.documentElement.dataset.theme,scheme:getComputedStyle(document.documentElement).colorScheme,ink:getComputedStyle(document.documentElement).getPropertyValue('--ink').trim().toUpperCase(),meta:document.querySelector('meta[name="theme-color"]').content.toUpperCase()})""")
+            ink={"light":"#F5F7FA","dark":"#0B1016"}[theme]
+            ensure(actual=={"theme":theme,"scheme":theme,"ink":ink,"meta":ink},f"Wrong theme: expected {theme}, got {actual}")
         selector=json.dumps(anchor.lstrip("#"))
         location=dev.evaluate("""(async()=>{const id="""+selector+""";const e=id?document.getElementById(id):null;if(id&&!e)throw Error('Missing section');await document.fonts.ready;document.documentElement.style.scrollBehavior='auto';window.scrollTo(0,e?Math.max(0,e.getBoundingClientRect().top+window.scrollY-90):0);await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));return {top:e?e.getBoundingClientRect().top:0,scroll:window.scrollY,viewport:window.innerHeight,visible:e?e.getBoundingClientRect().bottom>0:true};})()""")
         ensure(location["visible"] and -100<=location["top"]<h,f"Wrong section position: {anchor} {location}")
@@ -277,21 +285,36 @@ def main():
                 tar.extractall(baseline,filter="data")
             base_dir=baseline/"docs"
         with serve(ROOT/"docs") as current_url:
-            for name,w,h,anchor in VIEWS:
+            pairs={}
+            count=0
+            views=[(name,w,h,anchor,None if anchor.startswith("ruble/") else "light") for name,w,h,anchor in VIEWS]
+            views.extend((name+"-dark",w,h,anchor,"dark") for name,w,h,anchor in VIEWS if not anchor.startswith("ruble/"))
+            for name,w,h,anchor,theme in views:
                 path=out/(name+".png")
                 route=anchor if anchor.startswith("ruble/") else ""
                 section="" if route else anchor
-                current=capture(chrome,current_url+route,path,w,h,tmp/("profile-"+name),section)
+                current=capture(chrome,current_url+route,path,w,h,tmp/("profile-"+name),section,theme)
+                count+=1
+                if theme=="light":
+                    pairs[name]=current
+                elif theme=="dark":
+                    difference=diff_pct(pairs.pop(name.removesuffix("-dark")),current)
+                    ensure(difference>0,f"Light and dark screenshots identical: {name}")
                 record={"view":name,"width":w,"height":h,"sha256":hashlib.sha256(path.read_bytes()).hexdigest()}
+                if theme is not None:
+                    record["theme"]=theme
+                if theme=="dark":
+                    record["light_dark_changed_pixels_percent"]=difference
                 if base_dir:
                     with serve(base_dir) as old_url:
                         previous_path=out/("baseline-"+name+".png")
-                        previous=capture(chrome,old_url+route,previous_path,w,h,tmp/("baseline-"+name),section)
+                        previous=capture(chrome,old_url+route,previous_path,w,h,tmp/("baseline-"+name),section,theme)
                     record["changed_pixels_percent"]=diff_pct(current,previous)
                 report["views"].append(record)
                 print(name,record,flush=True)
     (out/"report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
-    print(f"PASS: {len(VIEWS)} real Chromium screenshots; dimensions and raster integrity verified")
+    ensure(not pairs,"Missing dark counterparts")
+    print(f"PASS: {count} real Chromium screenshots; theme, dimensions and raster integrity verified")
     if args.baseline:
         print("Visual pixel differences are reported for review, not automatic aesthetic approval.")
 
