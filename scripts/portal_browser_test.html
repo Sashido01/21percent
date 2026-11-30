@@ -100,6 +100,10 @@ async function run(){
   if(d.documentElement.dataset.theme!==theme)$('theme-toggle').click();
   for(const width of [320,390,1440]){frame.width=String(width);await tick();const lab=$('scenario-form').closest('.lab'),rect=lab.getBoundingClientRect();check(rect.width>0&&rect.left>=-1&&rect.right<=frame.clientWidth+2&&lab.scrollWidth<=lab.clientWidth+2&&d.documentElement.scrollWidth<=frame.clientWidth+2,'scenario geometry '+theme+' '+width);}
  }
+ $('search').value='сравнение сценариев';$('search').dispatchEvent(new w.Event('input',{bubbles:true}));check($('resource-grid').children.length===1&&$('resource-grid').textContent.includes('Что важнее'),'scenario search');
+ $('resource-grid').querySelector('.reader-open').click();check($('reader').open&&$('reader-body').querySelectorAll('li').length===2&&$('reader-body').textContent.replace(/\s/g,'').includes('179959,17'),'scenario readable preview');$('reader-close').click();$('clear-search').click();
+ $('scenario-annual-a').value='0';$('scenario-annual-b').value='0';$('scenario-annual-b').dispatchEvent(new w.Event('input',{bubbles:true}));check($('scenario-delta-balance').textContent.replace(/\s/g,'').includes('12000,00')&&$('scenario-delta-interest').textContent.replace(/\s/g,'').includes('0,00'),'scenario zero rates');
+ $('scenario-annual-a').value='10';$('scenario-annual-b').value='6';$('scenario-annual-b').dispatchEvent(new w.Event('input',{bubbles:true}));
  check($('project-grid').children.length===6,'project catalog');
 
  // Visual geometry and accessibility invariants at five responsive widths.
