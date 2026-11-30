@@ -48,6 +48,8 @@ def probe(expect_current):
             ASSETS['portal/icons/'+name+'.svg'] = {'image/svg+xml'}
         for name in ('first-investment', 'portfolio-strategist', 'club-member', 'ai-practitioner', 'hackathon', 'initiative-leader'):
             ASSETS['portal/achievements/'+name+'.svg'] = {'image/svg+xml'}
+        for name in ('mascot.svg', 'pixel-pattern.svg'):
+            ASSETS['portal/'+name] = {'image/svg+xml'}
         ASSETS['portal/previews.mjs'] = ASSETS['portal/app.mjs']
         for name in ('social-preview.png', 'social-preview-dark.png', 'avatar-light.png', 'avatar-dark.png'):
             ASSETS['portal/'+name] = {'image/png'}

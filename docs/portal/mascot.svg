@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 120 120" role="img" aria-labelledby="title desc">
+<title id="title">Робот PIXEL SIGNAL</title><desc id="desc">Белый пиксельный робот с лаймовым экраном, фиолетовыми наушниками, знаком 21% и поднятым большим пальцем.</desc>
+<g shape-rendering="crispEdges">
+<path d="M56 12h5v15h-5z" fill="#1D2430"/><path d="M53 5h11v3h3v8h-3v3H53v-3h-3V8h3z" fill="#1D2430"/><path d="M55 8h7v8h-7z" fill="#B5FF3D"/>
+<path d="M27 27h9v-6h45v6h9v7h6v26h-6v8H27v-8h-6V34h6z" fill="#1D2430"/>
+<path d="M30 30h9v-6h39v6h9v7h6v20h-6v8H30v-8h-6V37h6z" fill="#F5F7FA"/>
+<path d="M32 58h53v7H32z" fill="#A4B1C4"/>
+<path d="M36 31h43v4h5v20h-5v5H36v-5h-5V35h5z" fill="#0B1016"/>
+<path d="M39 44h3v-4h5v4h3v4h-3v-4h-5v4h-3zM65 44h3v-4h5v4h3v4h-3v-4h-5v4h-3zM51 51h3v3h10v-3h3v6H51z" fill="#B5FF3D"/>
+<path d="M19 38h9v21h-9v-3h-4V41h4zM90 38h9v3h4v15h-4v3h-9z" fill="#1D2430"/>
+<path d="M19 41h7v15h-7zM92 41h7v15h-7z" fill="#A970FF"/><path d="M20 44h3v9h-3zM95 44h3v9h-3z" fill="#D8BCFF"/>
+<path d="M46 66h24v4h10v22h-8v6H43v-6h-8V70h11z" fill="#1D2430"/>
+<path d="M46 69h24v4h7v16h-8v6H46v-6h-8V73h8z" fill="#F5F7FA"/>
+<path d="M40 89h35v3H40z" fill="#A4B1C4"/>
+<path d="M33 73h-7v6h-6v14h6v5h12v-8h-6v-8h5z" fill="#1D2430"/><path d="M26 80h6v9h-5v6h-4V83h3z" fill="#A970FF"/><path d="M29 90h7v5h-7z" fill="#F5F7FA"/>
+<path d="M80 76h7v5h6v-8h4V62h7v3h3v10h7v4h3v12h-4v6H98v-4H86v-5h-6z" fill="#1D2430"/>
+<path d="M84 79h5v5h9v-9h3V65h3v13h10v11h-4v5h-10v-4H89v-5h-5z" fill="#F5F7FA"/><path d="M86 81h5v7h-5z" fill="#21D4DB"/><path d="M104 81h10v3h-10zM104 86h9v3h-9z" fill="#A4B1C4"/>
+<path d="M42 96h14v10h-3v4H35v-8h7zM60 96h14v6h7v8H63v-4h-3z" fill="#1D2430"/><path d="M45 99h8v7H38v-2h7zM63 99h8v5h7v2H63z" fill="#F5F7FA"/><path d="M38 107h15v2H38zM63 107h15v2H63z" fill="#B5FF3D"/>
+<path d="M45 77h25v11H45z" fill="#B5FF3D"/>
+<path d="M47 79h5v3h-3v2h3v2h-5v-4h3v-1h-3zM55 79h3v7h-2v-5h-1zM61 79h2v2h-2zM66 84h2v2h-2zM67 79h2l-6 7h-2z" fill="#1D2430"/>
+<path d="M106 47h3v7h-3zM113 53h3v7h-3zM110 64h7v3h-7z" fill="#B5FF3D"/>
+</g></svg>
