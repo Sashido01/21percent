@@ -28,7 +28,7 @@ REQUIRED = {
     "scripts/build_social_preview.mjs", "scripts/check_social_preview.py", "docs/portal/social-preview.png", "docs/portal/social-preview-dark.png", "docs/portal/avatar-light.png", "docs/portal/avatar-dark.png", "scripts/import_design_references.py", "design/references/pixel-signal/SHA256SUMS.txt",
     "design/references/pixel-signal/light.png", "design/references/pixel-signal/dark.png",
     "scripts/repository_maintenance.py", "scripts/test_repository_maintenance.py", ".github/workflows/repository-maintenance.yml",
-    "scripts/check_portal_browser.py", "scripts/check_portal_visual.py", "scripts/portal_browser_test.html",
+    "scripts/check_portal_browser.py", "scripts/check_portal_visual.py", "scripts/build_design_review.py", "scripts/portal_browser_test.html",
     "scripts/build_ruble_offline.mjs", "scripts/check_ruble_offline.py", "docs/ruble/offline.html",
 }
 LINKS = re.compile(r'\]\(([^)\s]+)\)|\b(?:src|href)="([^"]+)"')
