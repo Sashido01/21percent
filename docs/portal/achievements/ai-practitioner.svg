@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 96 96" role="img" aria-labelledby="title desc">
+<title id="title">AI-практик</title><desc id="desc">Микросхема AI с лаймовыми контактами. Эскиз эмблемы PIXEL SIGNAL, не присвоенная награда.</desc>
+<defs><linearGradient id="rim" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#A970FF"/><stop offset="1" stop-color="#7540D2"/></linearGradient><radialGradient id="field"><stop stop-color="#203252"/><stop offset="1" stop-color="#090F20"/></radialGradient></defs>
+<path d="M48 2 89 25v46L48 94 7 71V25Z" fill="#080C14" stroke="#0B1016" stroke-width="2" stroke-linejoin="round"/>
+<path d="M48 6 85 27v42L48 90 11 69V27Z" fill="url(#field)" stroke="url(#rim)" stroke-width="3" stroke-linejoin="round"/>
+<path d="M48 11 80 29v38L48 85 16 67V29Z" fill="none" stroke="#51627A" stroke-width="1" stroke-linejoin="round"/>
+<g fill="#A970FF" opacity=".85"><path d="M26 28h3v3h-3zM70 58h2v2h-2zM20 47h2v2h-2zM47 16h2v2h-2zM63 74h2v2h-2z"/></g>
+<g fill="#F5F7FA" opacity=".8"><path d="M73 33h2v2h-2zM32 19h2v2h-2zM21 63h2v2h-2zM39 79h2v2h-2zM77 46h2v2h-2z"/></g>
+<g fill="#B5FF3D"><path d="M30 19h5v9h-5ZM45 19h5v9h-5ZM60 19h5v9h-5ZM30 70h5v9h-5ZM45 70h5v9h-5ZM60 70h5v9h-5ZM18 32h10v5H18ZM18 46h10v5H18ZM18 60h10v5H18ZM68 32h10v5H68ZM68 46h10v5H68ZM68 60h10v5H68Z"/></g><rect x="28" y="28" width="40" height="42" rx="5" fill="#24342A" stroke="#B5FF3D" stroke-width="3"/><rect x="34" y="34" width="28" height="30" fill="#B5FF3D"/><path d="M39 57V43h10v14M39 50h10M54 43h5M56.5 43v14M54 57h5" fill="none" stroke="#1D2430" stroke-width="2.5" stroke-linejoin="miter"/>
+</svg>
