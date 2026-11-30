@@ -29,3 +29,14 @@ export function compareDeposit(principal,annual,months){
  const capitalizedInterest=principal*Math.expm1(months*Math.log1p(r));
  return {simple:principal+simpleInterest,capitalized:principal+capitalizedInterest,simpleInterest,capitalizedInterest,extra:Math.max(0,capitalizedInterest-simpleInterest)};
 }
+
+// Fixed-rate annuity with payments at the end of equal monthly periods.
+export function annuityLoan(principal,annual,months){
+ safe(finite(principal,1,1e8)&&finite(annual,0,60)&&Number.isInteger(months)&&finite(months,1,360));
+ const i=annual/1200;
+ const payment=i===0?principal/months:principal*(i/-Math.expm1(-months*Math.log1p(i)));
+ const total=i===0?principal:payment*months;
+ const interest=Math.max(0,total-principal);
+ const firstInterest=principal*i;
+ return {payment,total,interest,firstInterest,firstPrincipal:Math.max(0,payment-firstInterest)};
+}

@@ -1,5 +1,5 @@
 import {VERSION,BASE,resources,projects,categoryNames,selectResources,researchPublications,recentResearch} from './content.mjs';
-import {realReturn,reserveCalc,compoundSavings,compareDeposit} from './calculations.mjs';
+import {realReturn,reserveCalc,compoundSavings,compareDeposit,annuityLoan} from './calculations.mjs';
 import {previews} from './previews.mjs';
 import {iconPath} from './brand-icons.mjs';
 const $=id=>document.getElementById(id);
@@ -94,6 +94,11 @@ bindCalc('deposit-form','deposit-error','deposit-result',()=>{
  const r=compareDeposit(val('deposit-principal'),val('deposit-annual'),val('deposit-months'));
  $('deposit-total').textContent=rub(r.capitalized);$('deposit-simple').textContent=rub(r.simple);$('deposit-interest').textContent=rub(r.capitalizedInterest);$('deposit-extra').textContent=rub(r.extra);
  paintChart('deposit-chart',[['simple',r.simple],['capitalized',r.capitalized]],rub,'Общая шкала сумм. Разница: '+rub(r.extra)+'.',r.extra>.005?'positive':'neutral');
+});
+bindCalc('loan-form','loan-error','loan-result',()=>{
+ const r=annuityLoan(val('loan-principal'),val('loan-annual'),val('loan-months'));
+ $('loan-payment').textContent=rub(r.payment);$('loan-total').textContent=rub(r.total);$('loan-interest').textContent=rub(r.interest);$('loan-first-interest').textContent=rub(r.firstInterest);$('loan-first-principal').textContent=rub(r.firstPrincipal);
+ paintChart('loan-chart',[['principal',val('loan-principal')],['total',r.total]],rub,'Общая шкала сумм. Переплата: '+rub(r.interest)+'.',r.interest>.005?'negative':'neutral');
 });
 const theme=$('theme-toggle');
 function syncTheme(){const dark=document.documentElement.dataset.theme==='dark';theme.setAttribute('aria-pressed',String(dark));theme.textContent=dark?'Светлая тема':'Тёмная тема';theme.setAttribute('aria-label',dark?'Светлая тема':'Тёмная тема');}
