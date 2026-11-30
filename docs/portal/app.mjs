@@ -1,5 +1,5 @@
 import {VERSION,BASE,resources,projects,categoryNames,selectResources,researchPublications,recentResearch} from './content.mjs';
-import {realReturn,reserveCalc,compoundSavings,compareDeposit,annuityLoan} from './calculations.mjs';
+import {realReturn,reserveCalc,compoundSavings,compareDeposit,annuityLoan,financialGoal} from './calculations.mjs';
 import {previews} from './previews.mjs';
 import {iconPath} from './brand-icons.mjs';
 const $=id=>document.getElementById(id);
@@ -52,6 +52,9 @@ document.querySelectorAll('[data-filter]').forEach(button=>button.addEventListen
 $('resource-count').textContent=resources.length+' материалов';
 $('project-count').textContent=projects.length+' инициатив';
 $('version').textContent=VERSION;
+const calculatorCount=document.querySelectorAll('#practice .lab form').length;
+const plural=new Intl.PluralRules('ru-RU').select(calculatorCount);
+$('calculator-count').textContent=calculatorCount+' '+(plural==='one'?'калькулятор':plural==='few'?'калькулятора':'калькуляторов');
 $('project-grid').replaceChildren(...projects.map(item=>itemCard(item,true)));
 renderLibrary();
 function publicationCard(item,index){const article=el('article',undefined,'research-entry');const glyph=el('span',String(index+1).padStart(2,'0'),'research-glyph');glyph.setAttribute('aria-hidden','true');article.append(glyph);const copy=el('div');const date=item.date.split('-').reverse().join('.');const meta=el('p',item.category.toUpperCase()+' · ','micro');const time=el('time',date);time.dateTime=item.date;meta.append(time);copy.append(meta,el('h3',item.title),el('p',item.description));const link=el('a','Открыть презентацию ↗','button primary');link.href=item.page;article.append(copy,link);return article;}
@@ -99,6 +102,12 @@ bindCalc('loan-form','loan-error','loan-result',()=>{
  const r=annuityLoan(val('loan-principal'),val('loan-annual'),val('loan-months'));
  $('loan-payment').textContent=rub(r.payment);$('loan-total').textContent=rub(r.total);$('loan-interest').textContent=rub(r.interest);$('loan-first-interest').textContent=rub(r.firstInterest);$('loan-first-principal').textContent=rub(r.firstPrincipal);
  paintChart('loan-chart',[['principal',val('loan-principal')],['total',r.total]],rub,'Общая шкала сумм. Переплата: '+rub(r.interest)+'.',r.interest>.005?'negative':'neutral');
+});
+bindCalc('goal-form','goal-error','goal-result',()=>{
+ const r=financialGoal(val('goal-target'),val('goal-initial'),val('goal-annual'),val('goal-months'));
+ $('goal-monthly').textContent=rub(r.monthly);$('goal-without').textContent=rub(r.withoutInterest);$('goal-balance').textContent=rub(r.balance);$('goal-contributed').textContent=rub(r.contributed);$('goal-interest').textContent=rub(r.interest);
+ const note=r.monthly===0?'При заданных условиях дополнительные взносы не нужны.':'Взнос округлён вверх до копейки. Итог зависит от выбранной ставки.';
+ paintChart('goal-chart',[['without',r.withoutInterest],['monthly',r.monthly]],rub,note,r.monthly<r.withoutInterest?'positive':'neutral');
 });
 const theme=$('theme-toggle');
 function syncTheme(){const dark=document.documentElement.dataset.theme==='dark';theme.setAttribute('aria-pressed',String(dark));theme.textContent=dark?'Светлая тема':'Тёмная тема';theme.setAttribute('aria-label',dark?'Светлая тема':'Тёмная тема');}

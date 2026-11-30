@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
 import {syncResearchSections,validateResearchPublications} from './build_research_catalog.mjs';
 import {VERSION,resources,projects,selectResources} from '../docs/portal/content.mjs';
-import {realReturn,reserveCalc,compoundSavings,compareDeposit,annuityLoan} from '../docs/portal/calculations.mjs';
+import {realReturn,reserveCalc,compoundSavings,compareDeposit,annuityLoan,financialGoal} from '../docs/portal/calculations.mjs';
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-7);
 test('real return normal case',()=>{const r=realReturn(100000,12,8);near(r.rate,3.7037037037037);near(r.nominalValue,112000);near(r.realValue,103703.7037037);});
 test('real return loss and zero capital',()=>{near(realReturn(10,-100,0).rate,-100);near(realReturn(0,12,8).realValue,0);near(realReturn(100,0,-20).realValue,125);});
@@ -186,4 +186,28 @@ test('Annuity loan: payment, total, zero rate and repayment balance',()=>{
  assert.ok(Number.isFinite(annuityLoan(1e8,60,360).total));
  for(const args of [[0,12,12],[1e8+1,12,12],[100,-1,12],[100,61,12],[100,12,0],[100,12,361],[100,12,1.5],[NaN,12,12]])assert.throws(()=>annuityLoan(...args),RangeError);
  assert.equal(selectResources('кредит','practice')[0].id,'loan');
+});
+
+test('Financial goal: reference case, zero rate, achieved goal and cent rounding',()=>{
+ const r=financialGoal(220000,100000,12,12);
+ near(r.monthly,8539.92);near(r.withoutInterest,10000);near(r.balance,220000.0804175035);
+ assert.equal(financialGoal(220000,100000,0,12).monthly,10000);
+ assert.equal(financialGoal(100,100,12,12).monthly,0);
+ assert.equal(financialGoal(100,90,30,12).monthly,0);
+ assert.equal(financialGoal(1,0,0,3).monthly,.34);
+ for(const args of [[0,0,0,12],[100,-1,0,12],[100,0,-1,12],[100,0,31,12],[100,0,0,0],[100,0,0,361],[100,0,0,1.5],[NaN,0,0,12],[100,Infinity,0,12]])assert.throws(()=>financialGoal(...args),RangeError);
+ assert.equal(selectResources('финансовая цель','practice')[0].id,'goal');
+});
+test('Financial goal: independent monthly iteration and minimum cent contribution',()=>{
+ for(const g of [.01,1000,220000,1e8])for(const p of [0,100,100000,1e8])for(const a of [0,1e-12,.01,12,30])for(const n of [1,12,360]){
+  const r=financialGoal(g,p,a,n),i=Math.expm1(Math.log1p(a/100)/12);
+  const simulate=m=>{let b=p;for(let j=0;j<n;j++)b=b*(1+i)+m;return b};
+  const b=simulate(r.monthly),tol=Math.max(1e-7,Math.abs(b)*1e-11);
+  assert.ok(Object.values(r).every(Number.isFinite));assert.ok(r.monthly>=0&&r.monthly<=r.withoutInterest+.00001);
+  assert.ok(b+tol>=g);assert.ok(Math.abs(b-r.balance)<=tol);
+  if(r.monthly>=.01)assert.ok(simulate(r.monthly-.01)<=g+tol);
+ }
+ const home=readFileSync(new URL('../docs/index.html',import.meta.url),'utf8');
+ const count=(home.match(/class="lab" aria-labelledby=/g)||[]).length;
+ assert.ok(home.includes('id="calculator-count">'+count+' калькуляторов'));
 });

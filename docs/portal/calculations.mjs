@@ -40,3 +40,16 @@ export function annuityLoan(principal,annual,months){
  const firstInterest=principal*i;
  return {payment,total,interest,firstInterest,firstPrincipal:Math.max(0,payment-firstInterest)};
 }
+
+// Effective annual rate; contributions at month end, rounded up to kopecks.
+export function financialGoal(goal,initial,annual,months){
+ safe(finite(goal,.01,1e8)&&finite(initial,0,1e8)&&finite(annual,0,30)&&Number.isInteger(months)&&finite(months,1,360));
+ const logMonthly=Math.log1p(annual/100)/12;
+ const growth=Math.expm1(months*logMonthly),rate=Math.expm1(logMonthly);
+ const factor=rate===0?months:growth/rate;
+ const grownInitial=initial*(1+growth);
+ const monthly=Math.ceil(Math.max(0,(goal-grownInitial)/factor)*100)/100;
+ const withoutInterest=Math.ceil(Math.max(0,(goal-initial)/months)*100)/100;
+ const contributed=initial+monthly*months,balance=grownInitial+monthly*factor;
+ return {monthly,withoutInterest,contributed,balance,interest:Math.max(0,balance-contributed)};
+}
