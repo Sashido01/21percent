@@ -22,18 +22,12 @@ import tempfile
 import threading
 import zlib
 
-from build_design_review import build_review
+from build_design_review import VIEWS as PORTAL_VIEWS, build_review
 
 ROOT = Path(__file__).resolve().parents[1]
 VIEWS = [
-    ("desktop-home", 1440, 1000, ""),
-    ("desktop-library", 1440, 1000, "#research"),
-    ("desktop-practice", 1440, 1000, "#practice"),
-    ("desktop-projects", 1440, 1000, "#projects"),
-    ("tablet-home", 768, 1024, ""),
-    ("mobile-home", 390, 844, ""),
-    ("mobile-practice", 390, 844, "#practice"),
-    ("narrow-home", 320, 800, ""),
+    (name,w,h,anchor) for name,(_,w,h,anchor) in PORTAL_VIEWS.items()
+] + [
     ("ruble-opening-desktop", 1440, 900, "ruble/"),
     ("ruble-opening-projector", 896, 500, "ruble/"),
     ("ruble-opening-mobile", 390, 844, "ruble/"),
