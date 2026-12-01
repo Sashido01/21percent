@@ -98,11 +98,15 @@ test('Theme restores before CSS, persists and tolerates blocked storage',async()
   const window={get localStorage(){if(blocked)throw Error('blocked');return {getItem:()=>value,setItem:(key,v)=>{assert.equal(key,'21percent.theme');value=v;}};}};
   runInNewContext(js,{window,document});return {theme:window.clubTheme,document,meta};
  }
- assert.equal(load().document.documentElement.dataset.theme,'light');
+ assert.equal(load().document.documentElement.dataset.theme,'dark');
+ assert.equal(load().meta.content,'#0B1016');
+ assert.match(home,/<html[^>]+data-theme="dark"/);
+ assert.ok(home.includes('<meta name="theme-color" content="#0B1016">'));
  const a=load();a.theme.save('dark');assert.equal(value,'dark');assert.equal(load().document.documentElement.dataset.theme,'dark');assert.equal(load().meta.content,'#0B1016');
  a.theme.save('light');assert.equal(load().document.documentElement.dataset.theme,'light');
- value='invalid';assert.equal(load().document.documentElement.dataset.theme,'light');
- const b=load(true);assert.equal(b.document.documentElement.dataset.theme,'light');b.theme.save('dark');assert.equal(b.document.documentElement.dataset.theme,'dark');
+ for(const bad of ['invalid','',null,'DARK','system']){value=bad;assert.equal(load().document.documentElement.dataset.theme,'dark');assert.equal(load().meta.content,'#0B1016');}
+ const b=load(true);assert.equal(b.document.documentElement.dataset.theme,'dark');b.theme.save('light');assert.equal(b.document.documentElement.dataset.theme,'light');assert.equal(b.meta.content,'#F5F7FA');
+ assert.equal(load(true).document.documentElement.dataset.theme,'dark');
 });
 
 test('Logo motion is isolated, finite and respects reduced motion',()=>{
@@ -121,7 +125,7 @@ test('README provides both theme covers and original design references',()=>{
  assert.ok(picture,'Missing theme-aware cover');
  assert.ok(picture.includes('media="(prefers-color-scheme: dark)" srcset="assets/brand/hero-dark.svg"'));
  assert.ok(picture.includes('media="(prefers-color-scheme: light)" srcset="assets/brand/hero.svg"'));
- assert.ok(picture.includes('<img src="assets/brand/hero.svg"'));
+ assert.ok(picture.includes('<img src="assets/brand/hero-dark.svg"'));
  for(const path of ['assets/brand/hero-dark.svg','assets/brand/hero.svg','design/references/pixel-signal/light.png','design/references/pixel-signal/dark.png']){
   assert.ok(existsSync(new URL('../'+path,import.meta.url)),path);
   assert.ok(readme.includes(path),path);
@@ -136,8 +140,8 @@ test('README motion offers both themes and static fallback',()=>{
   assert.ok(block.includes('media="(prefers-reduced-motion: no-preference) and (prefers-color-scheme: '+theme+')" srcset="assets/brand/'+path+'"'));
   assert.ok(existsSync(new URL('../assets/brand/'+path,import.meta.url)));
  }
- assert.ok(block.includes('media="(prefers-color-scheme: dark)" srcset="assets/brand/logo-dark.svg"'));
- assert.ok(block.includes('<img src="assets/brand/logo-light.svg"'));
+ assert.ok(block.includes('media="(prefers-color-scheme: light)" srcset="assets/brand/logo-light.svg"'));
+ assert.ok(block.includes('<img src="assets/brand/logo-dark.svg"'));
 });
 
 test('Six reference achievement emblems are distinct illustrative assets',()=>{
@@ -165,7 +169,7 @@ test('Mascot and pattern are local static brand assets',()=>{
   assert.ok(svg.includes('<title id="title">')&&svg.includes('<desc id="desc">'));
   assert.ok(!/<script|<foreignObject|https?:\/\/(?!www\.w3\.org\/2000\/svg)/i.test(svg));
  }
- assert.ok(html.includes('id="mascot"')&&html.includes('src="portal/mascot.svg"')&&html.includes('Не финансовый советник и не чат-бот.'));
+ assert.ok(html.includes('id="mascot"')&&html.includes('src="portal/mascot.svg"')&&html.includes('<h2 id="mascot-title">Пикс</h2>')&&html.includes('Пикс (PIX) — герой айдентики PIXEL SIGNAL')&&html.includes('Не финансовый советник.'));
  assert.ok(css.includes('url("pixel-pattern.svg")'));
 });
 
@@ -304,4 +308,14 @@ test('Root lecture contents: first section, approved registry and permanent rout
  assert.equal(syncResearchSections(home),home);
  const ruble=readFileSync(new URL('../docs/ruble/index.html',import.meta.url),'utf8');
  assert.ok(ruble.includes('href="../#research"'));
+});
+
+test('Bot registration uses unified identity and unmodified lecture root',()=>{
+ const doc=readFileSync(new URL('../docs/TELEGRAM.md',import.meta.url),'utf8');
+ const design=readFileSync(new URL('../docs/DESIGN.md',import.meta.url),'utf8');
+ for(const source of [doc,design]){
+  assert.ok(source.includes('Пикс (PIX)')&&source.includes('Пикс 21%')&&source.includes('@Pix21ClubBot'));
+  assert.ok(source.includes('avatar-dark.png'));
+ }
+ assert.ok(doc.includes('доступность не подтверждена')&&doc.includes('https://sashido01.github.io/21percent/'));
 });

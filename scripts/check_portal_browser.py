@@ -71,17 +71,20 @@ with tempfile.TemporaryDirectory() as tmp:
                              + json.dumps(str(expected == 'dark').lower()) +
                              " && document.querySelector('meta[name=theme-color]').content === " +
                              json.dumps('#0B1016' if expected == 'dark' else '#F5F7FA'), "restore " + expected)
+                dev.call("Emulation.setEmulatedMedia", features=[{"name":"prefers-reduced-motion","value":"reduce"},{"name":"prefers-color-scheme","value":"light"}])
+                open_theme("dark")
+                wait_for("localStorage.getItem('21percent.theme') === null && getComputedStyle(document.documentElement).colorScheme === 'dark'", "dark default even with light system")
+                dev.evaluate("document.getElementById('theme-toggle').click(); true")
+                wait_for("localStorage.getItem('21percent.theme') === 'light' && document.documentElement.dataset.theme === 'light'", "save light")
                 open_theme("light")
                 dev.evaluate("document.getElementById('theme-toggle').click(); true")
                 wait_for("localStorage.getItem('21percent.theme') === 'dark' && document.documentElement.dataset.theme === 'dark'", "save dark")
                 open_theme("dark")
-                dev.evaluate("document.getElementById('theme-toggle').click(); true")
-                wait_for("localStorage.getItem('21percent.theme') === 'light' && document.documentElement.dataset.theme === 'light'", "save light")
-                open_theme("light")
                 dev.evaluate("localStorage.setItem('21percent.theme','invalid'); true")
-                open_theme("light")
+                open_theme("dark")
                 dev.evaluate("localStorage.removeItem('21percent.theme'); true")
-                print("PASS: saved light and dark themes after navigation; invalid value fallback", flush=True)
+                open_theme("dark")
+                print("PASS: dark default, saved light and dark themes after navigation; invalid value fallback", flush=True)
                 # Both themes must display all six original-concept emblem sketches on desktop and narrow screens.
                 for theme in ("light", "dark"):
                     dev.evaluate("localStorage.setItem('21percent.theme',"+json.dumps(theme)+"); true")
@@ -95,6 +98,7 @@ with tempfile.TemporaryDirectory() as tmp:
                 print("PASS: six achievement emblems in both themes at 320 and 1440 px",flush=True)
                 # Exercise the actual animation in the normal-motion browser before the reduced-motion regression.
                 dev.call("Emulation.setEmulatedMedia", features=[{"name":"prefers-reduced-motion","value":"no-preference"}])
+                dev.evaluate("localStorage.setItem('21percent.theme','light'); true")
                 open_theme("light")
                 wait_for("!document.getElementById('brand-replay').hidden && document.querySelector('.hero-mark').dataset.brandMotion === 'playing'", "one-shot logo start")
                 wait_for("!document.querySelector('.hero-mark').dataset.brandMotion && getComputedStyle(document.querySelector('.hero-mark .pixel-two')).opacity === '1'", "complete static logo", timeout=8)

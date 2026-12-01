@@ -84,7 +84,7 @@ m=Meta()
 m.feed((ROOT/"docs/index.html").read_text(encoding="utf-8"))
 base="https://sashido01.github.io/21percent/"
 assert m.meta["og:url"] == base
-assert m.meta["og:image"] == m.meta["twitter:image"] == base+"portal/social-preview.png"
+assert m.meta["og:image"] == m.meta["twitter:image"] == base+"portal/social-preview-dark.png"
 assert m.meta["og:image:width"] == "1280" and m.meta["og:image:height"] == "640"
 assert m.meta["og:image:type"] == "image/png" and m.meta["og:image:alt"]
 print("PASS: Open Graph metadata consistent")

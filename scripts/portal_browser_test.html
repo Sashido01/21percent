@@ -32,10 +32,12 @@ async function run(){
  for(let i=0;i<40&&$('library-controls').hidden;i++)await tick();
  check(!$('library-controls').hidden,'app initialized');
  const {resources,projects,practiceCalculators,calculatorHref,calculatorCountLabel,researchPublications,recentResearch,selectResources}=await import('./portal/content.mjs');
- check(d.documentElement.dataset.theme==='light'&&d.querySelectorAll('.pixel-logo').length===3&&!$('theme-toggle').hidden,'pixel identity and light default');
- const lightColor=w.getComputedStyle(d.body).color;
- $('theme-toggle').click();check(d.documentElement.dataset.theme==='dark'&&$('theme-toggle').getAttribute('aria-pressed')==='true'&&w.getComputedStyle(d.body).color!==lightColor,'dark theme toggle');check(w.localStorage.getItem('21percent.theme')==='dark','dark preference saved');
- $('theme-toggle').click();check(d.documentElement.dataset.theme==='light'&&$('theme-toggle').getAttribute('aria-pressed')==='false','light theme restored');check(w.localStorage.getItem('21percent.theme')==='light','light preference saved');
+ check(d.documentElement.dataset.theme==='dark'&&d.querySelectorAll('.pixel-logo').length===3&&!$('theme-toggle').hidden&&w.getComputedStyle(d.documentElement).colorScheme==='dark','pixel identity and dark default');
+ check(w.localStorage.getItem('21percent.theme')===null,'default is not an implicit saved choice');
+ const darkColor=w.getComputedStyle(d.body).color;
+ $('theme-toggle').click();check(d.documentElement.dataset.theme==='light'&&$('theme-toggle').getAttribute('aria-pressed')==='false'&&w.getComputedStyle(d.body).color!==darkColor,'light theme toggle');check(w.localStorage.getItem('21percent.theme')==='light','light preference saved');
+ $('theme-toggle').click();check(d.documentElement.dataset.theme==='dark'&&$('theme-toggle').getAttribute('aria-pressed')==='true','dark theme restored');check(w.localStorage.getItem('21percent.theme')==='dark','dark preference saved');
+ $('theme-toggle').click();check(d.documentElement.dataset.theme==='light','light theme for remaining explicit-theme checks');
  check($('resource-grid').children.length===resources.length,'initial library');
  check($('main').firstElementChild.id==='research'&&$('research-title').tagName==='H1'&&$('research-title').textContent==='Лекции','root lecture contents before hero');
  check(d.querySelector('.nav a[href="#research"]')&&d.querySelector('.nav a[href="#feed"]')&&d.querySelector('#research-catalog a[href="ruble/"]')&&d.querySelector('#research-feed a[href="ruble/"]')&&!d.querySelector('.featured-research'),'catalog and feed navigation');
@@ -153,7 +155,7 @@ async function run(){
  $('search').value='сравнение сценариев';$('search').dispatchEvent(new w.Event('input',{bubbles:true}));const direct=$('resource-grid').querySelector('a[href="#scenario-title"]');check(direct,'practice link in search');direct.click();await tick();check(w.location.hash==='#scenario-title','library opens calculation');$('clear-search').click();
  d.documentElement.style.scrollBehavior=oldScroll;
  const nojs=document.createElement('iframe');nojs.title='Проверка ссылок без JavaScript';nojs.setAttribute('sandbox','allow-same-origin');nojs.hidden=true;const nojsLoaded=new Promise(resolve=>nojs.addEventListener('load',resolve,{once:true}));nojs.src='index.html';document.body.append(nojs);await nojsLoaded;
- const nd=nojs.contentDocument;check(nd.getElementById('library-controls').hidden&&nd.querySelectorAll('#practice-index a').length===practiceCalculators.length,'static practice menu without JavaScript');
+ const nd=nojs.contentDocument;check(nd.documentElement.dataset.theme==='dark'&&nojs.contentWindow.getComputedStyle(nd.documentElement).colorScheme==='dark'&&nd.querySelector('meta[name=theme-color]').content==='#0B1016','static dark default without JavaScript');check(nd.getElementById('library-controls').hidden&&nd.querySelectorAll('#practice-index a').length===practiceCalculators.length,'static practice menu without JavaScript');
  for(const item of practiceCalculators){const hash=calculatorHref(item);check(nd.querySelector('#resource-grid a[href="'+hash+'"]')&&nd.getElementById(hash.slice(1))&&nd.getElementById(hash.slice(1)).closest('.lab').querySelector('a[href="#practice-index"]'),'static practice links '+item.id);}
  for(const doc of [d,nd]){
   check(doc.getElementById('main').firstElementChild.id==='research'&&doc.querySelector('#research-catalog h2')?.textContent==='Цифровой рубль','root lecture contents without reliance on JavaScript');
@@ -199,6 +201,8 @@ async function run(){
  const rd=rr.contentDocument,rw=rr.contentWindow,r=id=>rd.getElementById(id);
  for(let i=0;i<40&&!rd.body.classList.contains('live-ready');i++)await tick();
  check(rd.body.classList.contains('live-ready')&&rd.body.dataset.modelsReady==='true','living canvas and models initialized');
+ check(rw.getComputedStyle(rd.documentElement).colorScheme==='dark','accepted ruble uses dark scheme');
+ check($('mascot-title').textContent==='Пикс'&&d.querySelector('.mascot-art').alt.startsWith('Пикс,'),'mascot identity');
  const mode=()=>r('live-stage').dataset.mode,shown=()=>rd.querySelectorAll('.live-node:not([hidden])').length;
  const next=()=>r('r-next').click();
  check(mode()==='start'&&shown()===0&&r('live-count').textContent.startsWith('01 /')&&r('r-next').textContent==='Начать →'&&r('step-label').textContent.includes('ВСТУПЛЕНИЕ'),'start fully renders with core only');

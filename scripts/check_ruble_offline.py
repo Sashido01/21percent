@@ -71,6 +71,7 @@ with tempfile.TemporaryDirectory() as temp:
               const assert=(ok,msg)=>{if(!ok)throw Error(msg)};
               assert(location.protocol==='file:'&&mode()==='start','local file starts');
               assert(!navigator.onLine,'browser is offline');
+              assert(getComputedStyle(document.documentElement).colorScheme==='dark','offline dark scheme');
               assert(!document.querySelector('script[src],link[rel=stylesheet],img:not([src^="data:"])'),'all assets embedded');
               assert([...document.querySelectorAll('.study-qr-link img')].every(i=>i.complete&&i.naturalWidth===410),'embedded QR codes');
               assert(document.querySelectorAll('[data-faq-item]').length===51,'all questions');
