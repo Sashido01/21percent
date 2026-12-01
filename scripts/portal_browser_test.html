@@ -31,6 +31,9 @@ async function run(){
  const d=frame.contentDocument,w=frame.contentWindow,$=id=>d.getElementById(id);
  for(let i=0;i<40&&$('library-controls').hidden;i++)await tick();
  check(!$('library-controls').hidden,'app initialized');
+ const states=$('maximus-states');states.open=true;const examples=[...states.querySelectorAll('.maximus-state')];check(examples.length===5&&examples.every(e=>e.querySelector('summary')&&e.querySelector('p')),'MAXIMUS state examples');
+ examples[1].querySelector('summary').click();check(examples[1].open,'MAXIMUS thinking preview');examples[2].querySelector('summary').click();check(examples[2].open&&!examples[1].open,'MAXIMUS exclusive state');
+ if(w.matchMedia('(prefers-reduced-motion: reduce)').matches)check(w.getComputedStyle(examples[2]).animationName==='none','MAXIMUS reduced motion');examples[2].open=false;states.open=false;
  const universe=[...d.querySelectorAll('.universe-card')];check(universe.length===6&&universe.filter(c=>c.dataset.state==='planned').every(c=>!c.querySelector('a'))&&!$('ecosystem').textContent.includes('/42'),'ecosystem status and hidden command');
  for(const width of [320,390,1440]){frame.width=String(width);await tick();for(const card of universe){check(card.scrollWidth<=card.clientWidth+2&&card.getBoundingClientRect().right<=d.documentElement.clientWidth+2,'universe geometry '+width+' '+card.dataset.component);}}frame.width='1280';await tick();
  const requests=w.performance.getEntriesByType('resource').map(e=>new URL(e.name).pathname);

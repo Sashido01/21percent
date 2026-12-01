@@ -5,8 +5,9 @@
       "id": "welcome",
       "component": "maximus",
       "trigger": "Приветствие с оригинальной метафорой дисциплины",
-      "status": "planned",
-      "publicMenu": false
+      "status": "implemented-offline",
+      "publicMenu": false,
+      "voiceState": "ready"
     },
     {
       "id": "orbit",
@@ -53,9 +54,16 @@
     {
       "id": "answer-42",
       "component": "42",
-      "trigger": "Секретная команда Telegram; содержание и достижение отдельно",
-      "status": "planned",
-      "publicMenu": false
+      "trigger": "Секретная команда Telegram, ответ без изменения прав доступа",
+      "status": "implemented-offline",
+      "publicMenu": false,
+      "response": "42 — не инвестиционный прогноз. Ты нашёл сигнал: смысл начинается с правильного вопроса.",
+      "achievement": {
+        "id": "question-seeker",
+        "title": "Искатель вопроса",
+        "kind": "symbolic",
+        "persistent": false
+      }
     }
   ]
 }
