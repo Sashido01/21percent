@@ -125,6 +125,21 @@ with tempfile.TemporaryDirectory() as tmp:
                 dev.call("Emulation.setEmulatedMedia", features=[{"name":"prefers-reduced-motion","value":"reduce"}])
                 wait_for("document.documentElement.dataset.motion==='paused' && document.getElementById('universe-motion').disabled && getComputedStyle(document.querySelector('#component-endurance .universe-symbol')).animationName==='none'", "universe system reduced motion")
                 print("PASS: universe animation, manual pause, resume and reduced motion",flush=True)
+                # A missing optional preview must not prevent the portal or original link from working.
+                dev.call("Network.enable")
+                dev.call("Network.setCacheDisabled", cacheDisabled=True)
+                dev.call("Network.setBlockedURLs", urls=["*/portal/previews.mjs"])
+                try:
+                    open_theme("dark")
+                    wait_for("!!document.querySelector('.reader-open')", "library without preview module")
+                    dev.evaluate("window.__readerProbe=document.querySelector('.reader-open'); window.__readerProbe.click(); true")
+                    wait_for("document.getElementById('reader').open && document.getElementById('reader-body').dataset.previewState==='error' && !document.getElementById('reader-body').hasAttribute('aria-busy') && document.getElementById('reader-source').href.startsWith('https://github.com/Sashido01/21percent/blob/main/')", "failed preview keeps original link")
+                    dev.evaluate("document.getElementById('reader-close').click(); true")
+                    wait_for("!document.getElementById('reader').open && document.activeElement===window.__readerProbe", "failed preview focus return")
+                    print("PASS: optional preview network failure, original link and focus return", flush=True)
+                finally:
+                    dev.call("Network.setBlockedURLs", urls=[])
+                    dev.call("Network.setCacheDisabled", cacheDisabled=False)
                 dev.call("Page.navigate", url=url+"browser-test.html")
                 deadline = time.monotonic() + 180
                 result = ""

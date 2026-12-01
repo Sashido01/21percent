@@ -195,6 +195,35 @@ def measure(chrome):
                 dev.evaluate("document.getElementById('attempt-real').reset();document.getElementById('attempt-real').closest('details').open=false")
                 report["portal_heap_after"] = heap(dev)
                 ensure(dev.evaluate("window.__labErrors===0"), "Portal error during interactions")
+                # Measure the deferred first open independently of the established navigation baseline.
+                reader_samples = []
+                dev.call("Network.setCacheDisabled", cacheDisabled=True)
+                try:
+                    for _ in range(NAV_REPEATS):
+                        navigate(dev, proc, url+"index.html")
+                        reader_samples.append(dev.evaluate("""(async()=>{
+                          const body=document.getElementById('reader-body'),dialog=document.getElementById('reader');
+                          const read=document.querySelector('.reader-open'),close=document.getElementById('reader-close');
+                          const entries=()=>performance.getEntriesByType('resource').filter(e=>new URL(e.name).pathname.endsWith('/portal/previews.mjs'));
+                          const open=async()=>{
+                            const start=performance.now();read.click();
+                            while(body.dataset.previewState==='loading'&&performance.now()-start<5000)await new Promise(r=>requestAnimationFrame(r));
+                            if(!dialog.open||body.dataset.previewState!=='ready')throw Error('Preview did not become ready');
+                            const duration=performance.now()-start;
+                            await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+                            close.click();return duration;
+                          };
+                          if(entries().length!==0)throw Error('Preview loaded before opening');
+                          const first=await open(),resources=entries();
+                          if(resources.length!==1||resources[0].transferSize<=0)throw Error('Expected one cold preview request');
+                          const reuse=await open();
+                          if(entries().length!==1)throw Error('Preview requested again');
+                          return {first_ready_ms:first,reuse_ready_ms:reuse,preview_transfer_bytes:resources[0].transferSize};
+                        })()"""))
+                        ensure(dev.evaluate("window.__labErrors===0"), "Preview error during measurement")
+                finally:
+                    dev.call("Network.setCacheDisabled", cacheDisabled=False)
+                report["reader_deferred"] = summarize_records(reader_samples)
                 navigate(dev, proc, url+"ruble/", True)
                 report["ruble_heap_before"] = heap(dev)
                 action = "document.getElementById('show-all').click();"
