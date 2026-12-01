@@ -31,6 +31,8 @@ async function run(){
  const d=frame.contentDocument,w=frame.contentWindow,$=id=>d.getElementById(id);
  for(let i=0;i<40&&$('library-controls').hidden;i++)await tick();
  check(!$('library-controls').hidden,'app initialized');
+ const requests=w.performance.getEntriesByType('resource').map(e=>new URL(e.name).pathname);
+ check(requests.some(p=>p.endsWith('/portal/icon-paths.mjs'))&&!requests.some(p=>p.endsWith('/portal/brand-icons.mjs')),'runtime excludes SVG source geometry');
  const {resources,projects,practiceCalculators,calculatorHref,calculatorCountLabel,researchPublications,recentResearch,selectResources}=await import('./portal/content.mjs');
  check(d.documentElement.dataset.theme==='dark'&&d.querySelectorAll('.pixel-logo').length===3&&!$('theme-toggle').hidden&&w.getComputedStyle(d.documentElement).colorScheme==='dark','pixel identity and dark default');
  check(w.localStorage.getItem('21percent.theme')===null,'default is not an implicit saved choice');

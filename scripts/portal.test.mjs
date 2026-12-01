@@ -347,3 +347,16 @@ test('Community entry and MAXIMUS links are static, scoped and honest',()=>{
  assert.ok(home.includes('запуск Mini App подтверждается отдельно')&&home.includes('Новые исследования и презентации начинаются только после согласования цели'));
  assert.ok(idea.includes('не означает согласование')&&idea.includes('финансовые реквизиты'));
 });
+
+test('Runtime icon paths match approved SVGs without loading source geometry',async()=>{
+ const {iconKeys,iconPath:runtimePath}=await import('../docs/portal/icon-paths.mjs');
+ assert.deepEqual(iconKeys,Object.keys(brandIcons));
+ assert.ok(Object.isFrozen(iconKeys));
+ for(const key of iconKeys)assert.equal(runtimePath(key),iconPath(key));
+ for(const bad of ['../outside','__proto__','constructor','missing',null,1])assert.throws(()=>runtimePath(bad),RangeError);
+ const source=readFileSync(new URL('../docs/portal/icon-paths.mjs',import.meta.url),'utf8');
+ const full=readFileSync(new URL('../docs/portal/brand-icons.mjs',import.meta.url),'utf8');
+ const app=readFileSync(new URL('../docs/portal/app.mjs',import.meta.url),'utf8');
+ assert.ok(Buffer.byteLength(source,'utf8')<Buffer.byteLength(full,'utf8')/10);
+ assert.ok(app.includes("import {iconPath} from './icon-paths.mjs';")&&!app.includes("'./brand-icons.mjs'"));
+});
