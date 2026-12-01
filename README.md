@@ -3,7 +3,7 @@
 <a href="https://sashido01.github.io/21percent/"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/brand/hero-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="assets/brand/hero.svg">
-  <img src="assets/brand/hero.svg" alt="21% — Финансовый клуб Школы 21. Открыть SIGNAL ROOM." width="100%">
+  <img src="assets/brand/hero-dark.svg" alt="21% — Финансовый клуб Школы 21. Открыть SIGNAL ROOM." width="100%">
 </picture></a>
 
 <a href="https://sashido01.github.io/21percent/"><img src="assets/brand/portal-entry.svg" alt="Войти в SIGNAL ROOM — библиотека, калькуляторы и проекты" width="100%"></a>
@@ -13,6 +13,8 @@
 </div>
 
 **PIXEL SIGNAL / Айдентика клуба** — [светлая карта](design/references/pixel-signal/light.png) · [тёмная карта](design/references/pixel-signal/dark.png) · [правила дизайна](docs/DESIGN.md) · [эмблемы клуба](https://sashido01.github.io/21percent/#achievements).
+
+**Пикс (PIX)** — маскот PIXEL SIGNAL, проводник по [лекциям клуба](https://sashido01.github.io/21percent/). Рабочее имя Telegram-бота — «Пикс 21%»; регистрация и привязка описаны в [инструкции](docs/TELEGRAM.md).
 
 ## 01 / Выберите направление
 
@@ -31,8 +33,8 @@
 <picture>
   <source media="(prefers-reduced-motion: no-preference) and (prefers-color-scheme: dark)" srcset="assets/brand/signal-motion.gif">
   <source media="(prefers-reduced-motion: no-preference) and (prefers-color-scheme: light)" srcset="assets/brand/signal-motion-light.gif">
-  <source media="(prefers-color-scheme: dark)" srcset="assets/brand/logo-dark.svg">
-  <img src="assets/brand/logo-light.svg" width="100%" alt="PIXEL SIGNAL — знак Финансового клуба 21%.">
+  <source media="(prefers-color-scheme: light)" srcset="assets/brand/logo-light.svg">
+  <img src="assets/brand/logo-dark.svg" width="100%" alt="PIXEL SIGNAL — знак Финансового клуба 21%.">
 </picture>
 
 [Светлая анимация](assets/brand/signal-motion-light.gif) · [Тёмная анимация](assets/brand/signal-motion.gif)
