@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="ru" data-motion="running">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Черновик исследования личной инфляции — 21%</title><link rel="stylesheet" href="../../../docs/portal/style.css"><link rel="stylesheet" href="../../../docs/portal/research-canvas.css"><link rel="stylesheet" href="preview.css"><script type="module" src="preview.mjs"></script></head>
+<body class="inflation-preview">
+<a class="skip" href="#main">К презентации</a>
+<header class="preview-header"><span class="wordmark">21<span>%</span></span><div><p class="micro">SIGNAL ROOM / ЧЕРНОВИК</p><p id="live-title" aria-live="polite">Личная инфляция</p></div><nav aria-label="Управление исследованием"><button id="show-all" type="button" class="button secondary" aria-pressed="false">Общая картина</button><button id="find-question" type="button" class="button secondary">Найти вопрос</button><button id="live-text" type="button" class="button secondary" aria-pressed="false">Открыть текст</button><button id="motion-toggle" type="button" class="button secondary" aria-pressed="false">Пауза движения</button></nav></header>
+<main id="main" data-research-presentation data-presentation-mode="living-canvas">
+<section id="live-stage" data-mode="start" aria-label="Живое полотно исследования">
+<div id="map-window"><div id="live-world" class="preview-world"><svg id="live-connections" viewBox="0 0 1000 600" preserveAspectRatio="none" aria-hidden="true"><g id="live-edges"></g></svg><button id="live-core" type="button" aria-label="Общая картина"><span>₽</span><strong>ОДНА КОРЗИНА</strong><small>РАЗНЫЕ ВЕСА</small></button><div id="live-nodes"></div></div></div>
+<section id="opening" class="preview-opening"><p class="eyebrow">ИССЛЕДОВАНИЕ / 02</p><h1>Одна инфляция.<br>Почему у вас другой чек?</h1><p>Проверьте, как одинаковые изменения цен превращаются в разные личные результаты.</p><button class="button primary" id="opening-start" type="button">Начать исследование →</button></section>
+<section id="lens" class="preview-lens" hidden aria-labelledby="lens-title"><p id="lens-status" class="micro"></p><h2 id="lens-title" tabindex="-1"></h2><div id="step-links" aria-label="Изученные звенья"></div><div id="lens-visual"></div><div id="lens-model" hidden></div><details id="detail-text"><summary>Подробности, источники и вопросы</summary><div id="detail-body"></div><div id="question-links"></div></details></section>
+<section id="final" class="preview-final" hidden><h2>Вся система</h2><p>Сначала цены, затем веса и количество. Не путайте личный индекс с общим ИПЦ.</p></section>
+</section>
+<div class="preview-controls"><button id="r-prev" type="button" class="button secondary">← Назад</button><span id="progress-label" aria-live="polite"></span><button id="r-next" type="button" class="button primary">Начать →</button></div>
+<dialog id="reading" aria-labelledby="reading-title"><h2 id="reading-title">Текст исследования</h2><div id="reading-body"></div><button id="reading-close" type="button" class="button secondary">Закрыть</button></dialog>
+<dialog id="finder" aria-labelledby="finder-title"><h2 id="finder-title">Вопросы по веткам</h2><label>Поиск <input id="question-search" type="search" autocomplete="off"></label><p id="question-count" aria-live="polite"></p><div id="question-results"></div><button id="finder-close" type="button" class="button secondary">Закрыть</button></dialog>
+<noscript><p>Для интерактивного черновика требуется JavaScript. Исследование ещё не опубликовано.</p></noscript>
+</main></body></html>

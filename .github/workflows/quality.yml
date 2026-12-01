@@ -55,6 +55,8 @@ jobs:
       - name: Portal browser interactions
         run: python3 scripts/check_portal_browser.py
 
+      - name: Inflation draft canvas interactions
+        run: python3 -B scripts/check_inflation_preview.py
       - name: Measure portal lab performance
         run: |
           python3 scripts/measure_portal.py --out visual-qa/performance.json
