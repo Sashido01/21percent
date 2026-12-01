@@ -66,3 +66,7 @@ body{background:radial-gradient(ellipse at 86% 0%,#A970FF12,transparent 46rem),v
 .practice-index .button{min-width:0;text-align:center;padding:10px 12px;overflow-wrap:anywhere;line-height:1.35}
 .practice-back{align-self:flex-start;margin-top:8px;text-align:center;max-width:100%}
 .practice-index:focus-visible,.lab h3[tabindex]:focus-visible{outline:3px solid var(--signal);outline-offset:4px}
+
+/* Reset affects only its own practice form; shared research styles stay unchanged. */
+#practice .calc-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8.5rem),1fr));gap:8px;margin-top:16px}
+#practice .calc-actions .button{width:100%;margin:0;min-width:0;min-height:44px;padding:10px 12px;text-align:center;white-space:normal;line-height:1.35;overflow-wrap:anywhere}

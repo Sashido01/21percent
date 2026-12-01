@@ -73,6 +73,9 @@ function bindCalc(formId,errorId,resultId,calculate){
  form.noValidate=true;
  form.addEventListener('submit',update);
  form.addEventListener('input',update);
+ // The native reset event precedes restoration of the input values.
+ // Recalculate after its default action, without cancelling the reset.
+ form.addEventListener('reset',event=>requestAnimationFrame(()=>{if(!event.defaultPrevented)update();}));
  update();
 }
 bindCalc('real-form','real-error','real-result',()=>{

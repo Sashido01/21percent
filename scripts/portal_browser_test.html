@@ -55,6 +55,11 @@ async function run(){
  check($('resource-grid').children.length===1&&$('resource-grid').textContent.includes('инфляции'),'search');check(d.querySelector('.resource mark')!==null,'highlight match');
  d.querySelector('[data-filter="research"]').click();check($('resource-grid').textContent.includes('Ничего не найдено'),'filter empty');
  $('clear-search').click();check($('resource-grid').children.length===resources.length&&$('search').value===''&&$('clear-search').hidden,'clear filters');
+ const practiceDefaults=new Map(practiceCalculators.map(item=>{
+  const id=item.id,form=$(id+'-form'),result=$(id+'-result'),chart=$(id+'-chart');
+  return [id,{values:[...form.querySelectorAll('input')].map(x=>x.value),result:result.textContent,
+   outcome:chart.dataset.outcome,bars:[...chart.querySelectorAll('[id$="-bar"]')].map(x=>x.style.width)}];
+ }));
  check($('real-rate').textContent.includes('3,7'),'real calculator initial');
  check(!$('real-chart').hidden&&parseFloat($('real-chart-nominal-bar').style.width)===100,'real chart initial');
  check(parseFloat($('real-chart-real-bar').style.width)<100&&$('real-chart').dataset.outcome==='positive','real chart proportional');
@@ -104,6 +109,34 @@ async function run(){
  $('resource-grid').querySelector('.reader-open').click();check($('reader').open&&$('reader-body').querySelectorAll('li').length===2&&$('reader-body').textContent.replace(/\s/g,'').includes('179959,17'),'scenario readable preview');$('reader-close').click();$('clear-search').click();
  $('scenario-annual-a').value='0';$('scenario-annual-b').value='0';$('scenario-annual-b').dispatchEvent(new w.Event('input',{bubbles:true}));check($('scenario-delta-balance').textContent.replace(/\s/g,'').includes('12000,00')&&$('scenario-delta-interest').textContent.replace(/\s/g,'').includes('0,00'),'scenario zero rates');
  $('scenario-annual-a').value='10';$('scenario-annual-b').value='6';$('scenario-annual-b').dispatchEvent(new w.Event('input',{bubbles:true}));
+ // A reset must restore every input and derived result, not only clear the error.
+ for(const item of practiceCalculators){
+  const id=item.id,form=$(id+'-form'),inputs=[...form.querySelectorAll('input')],expected=practiceDefaults.get(id);
+  const control=form.querySelector('button[type="reset"]');
+  check(control&&control.getAttribute('aria-label')?.startsWith('Вернуть пример:'),'reset control '+id);
+  const others=practiceCalculators.filter(x=>x.id!==id).map(x=>[x.id,[...$(x.id+'-form').querySelectorAll('input')].map(n=>n.value).join('|')]);
+  inputs[0].value='';inputs[0].dispatchEvent(new w.Event('input',{bubbles:true}));
+  check(!$(id+'-error').hidden&&$(id+'-result').hidden&&$(id+'-chart').hidden,'reset from invalid '+id);
+  control.click();await tick();
+  check(inputs.every((x,i)=>x.value===expected.values[i])&&$(id+'-error').hidden&&!$(id+'-result').hidden&&!$(id+'-chart').hidden,'reset values and visibility '+id);
+  const chart=$(id+'-chart');
+  check($(id+'-result').textContent===expected.result&&chart.dataset.outcome===expected.outcome&&[...chart.querySelectorAll('[id$="-bar"]')].every((x,i)=>x.style.width===expected.bars[i]),'reset recalculates '+id);
+  check(others.every(([key,values])=>[...$(key+'-form').querySelectorAll('input')].map(n=>n.value).join('|')===values),'reset isolated '+id);
+ }
+ // Also check the native programmatic reset path.
+ $('nominal').value='0';$('nominal').dispatchEvent(new w.Event('input',{bubbles:true}));
+ $('real-form').reset();await tick();check($('real-result').textContent===practiceDefaults.get('real').result,'native form reset recalculates');
+ for(const theme of ['light','dark']){
+  w.clubTheme.apply(theme);
+  for(const width of [320,390,1440]){
+   frame.width=String(width);await tick();
+   for(const item of practiceCalculators){
+    const form=$(item.id+'-form'),group=form.querySelector('.calc-actions'),buttons=[...group.querySelectorAll('button')],bounds=group.getBoundingClientRect();
+    check(buttons.length===2&&buttons.every(n=>n.getBoundingClientRect().height>=44&&contained(n.getBoundingClientRect(),bounds))&&!overlap(buttons[0].getBoundingClientRect(),buttons[1].getBoundingClientRect())&&group.scrollWidth<=group.clientWidth+2,'reset geometry '+item.id+' '+theme+' '+width);
+   }
+  }
+ }
+ w.clubTheme.apply('dark');
  const practiceLinks=[...$('practice-index').querySelectorAll('a')];check(practiceLinks.length===practiceCalculators.length,'practice menu count');
  const oldScroll=d.documentElement.style.scrollBehavior;d.documentElement.style.scrollBehavior='auto';
  for(const item of practiceCalculators){
