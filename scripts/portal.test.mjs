@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
 import {syncResearchSections,validateResearchPublications,validateResearchPages,renderResearchLibraryCard,validateApprovedResearch} from './build_research_catalog.mjs';
 import {syncPracticeIndex,renderPracticeLink,renderPracticeCard} from './build_practice_index.mjs';
+import {practiceExercises,renderPracticeExercise} from './practice_exercises.mjs';
 import {VERSION,resources,projects,selectResources,practiceCalculators,calculatorHref,calculatorCountLabel} from '../docs/portal/content.mjs';
 import {realReturn,reserveCalc,compoundSavings,compareDeposit,annuityLoan,financialGoal,compareSavingsScenarios} from '../docs/portal/calculations.mjs';
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-7);
@@ -378,4 +379,25 @@ test('Universe page and 404 are generated, honest and secret-free',()=>{
  for(const c of r.components.filter(c=>c.public)){assert.ok(u.includes('id="component-'+c.id+'"')&&u.includes(c.origin)&&u.includes(c.philosophy)&&u.includes(c.availability));}
  assert.equal(new Set(r.connections.map(c=>c.from+'>'+c.to)).size,r.connections.length);
  assert.ok(missing.includes('id="matrix-not-found"')&&missing.includes('name="robots" content="noindex"')&&missing.includes(r.portalUrl));
+});
+
+test('MATRIX self-checks cover every calculator and match independent expected answers',()=>{
+ const calculators={real:realReturn,reserve:reserveCalc,compound:compoundSavings,deposit:compareDeposit,loan:annuityLoan,goal:financialGoal,scenario:compareSavingsScenarios};
+ assert.deepEqual(practiceExercises.map(e=>e.id),practiceCalculators.map(e=>e.id));
+ const home=readFileSync(new URL('../docs/index.html',import.meta.url),'utf8');
+ for(const exercise of practiceExercises){
+  const result=calculators[exercise.id](...exercise.args);
+  assert.ok(exercise.answers.length>=2&&exercise.question&&exercise.explanation);
+  for(const [key,label,value,unit] of exercise.answers){
+   const actual=key.split('.').reduce((o,k)=>o[k],result);
+   assert.ok(Number.isFinite(actual),key);
+   assert.ok(Math.abs(actual-value)<.005000001,exercise.id+': '+key);
+   assert.ok(label&&unit);
+  }
+  assert.ok(home.includes(renderPracticeExercise(exercise)));
+ }
+ assert.throws(()=>syncPracticeIndex(home.replace('<!-- practice-exercise:real:start -->','')));
+ const changed=home.replace('Покупательная способность: <strong>96 428,57 ₽','Покупательная способность: <strong>0 ₽');
+ assert.notEqual(changed,home);assert.equal(syncPracticeIndex(changed),home);
+ assert.ok(renderPracticeExercise({...practiceExercises[0],question:'<script>'}).includes('&lt;script&gt;'));
 });

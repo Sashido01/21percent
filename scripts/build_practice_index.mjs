@@ -4,6 +4,7 @@ import {resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {BASE,practiceCalculators,calculatorHref,calculatorCountLabel} from '../docs/portal/content.mjs';
 import {iconPath} from '../docs/portal/brand-icons.mjs';
+import {practiceExercises,renderPracticeExercise} from './practice_exercises.mjs';
 
 const escapeHTML=value=>String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 export function validatePracticeCalculators(items){
@@ -34,6 +35,14 @@ export function syncPracticeIndex(html,items=practiceCalculators){
   if(html.split(start).length!==2||html.split(end).length!==2||html.indexOf(end)<html.indexOf(start))throw Error('Некорректные границы: '+id);
   const i=html.indexOf(start)+start.length,j=html.indexOf(end);
   html=html.slice(0,i)+body+html.slice(j);
+ }
+ if(practiceExercises.length!==items.length||new Set(practiceExercises.map(e=>e.id)).size!==items.length||items.some(item=>!practiceExercises.some(e=>e.id===item.id)))throw Error('Самопроверки не совпадают с реестром калькуляторов');
+ for(const exercise of practiceExercises){
+  const start='<!-- practice-exercise:'+exercise.id+':start -->',end='<!-- practice-exercise:'+exercise.id+':end -->';
+  const lab=labs.find(entry=>entry[1]===exercise.id+'-title')?.[0];
+  if(!lab||!lab.includes(start)||!lab.includes(end)||html.split(start).length!==2||html.split(end).length!==2||html.indexOf(end)<html.indexOf(start))throw Error('Некорректные границы самопроверки: '+exercise.id);
+  const i=html.indexOf(start)+start.length,j=html.indexOf(end);
+  html=html.slice(0,i)+renderPracticeExercise(exercise)+html.slice(j);
  }
  const count=/(<strong id="calculator-count">)[^<]*(<\/strong>)/g;
  if([...html.matchAll(count)].length!==1)throw Error('Некорректный счётчик калькуляторов');
