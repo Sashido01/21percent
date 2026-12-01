@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Exercise the committed recovery instructions in an isolated shallow clone."""
 import json
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -34,8 +35,9 @@ def main():
                     "Clone HEAD mismatch")
             require(git(fresh, "rev-parse", "--is-shallow-repository").strip() == b"true",
                     "Expected shallow clone")
-            require("NORM-01" in (fresh / "PROJECT_STATE.md").read_text(encoding="utf-8"),
-                    "Checkpoint goal missing")
+            checkpoint = (fresh / "PROJECT_STATE.md").read_text(encoding="utf-8")
+            goals = re.findall(r"^## Активная цель ([A-Z][A-Z0-9-]+)\s*$", checkpoint, re.M)
+            require(len(goals) == 1, "Expected one active checkpoint goal")
             require("PROJECT_STATE.md" in (fresh / "AGENTS.md").read_text(encoding="utf-8"),
                     "Recovery instruction missing")
             restored = json.loads(run(fresh, sys.executable, "-B", "scripts/project_state.py"))
@@ -54,7 +56,7 @@ def main():
                     "Resource inventory incomplete")
             require(git(fresh, "status", "--porcelain=v1", "-z") == b"", "Restore changed checkout")
             evidence = {"schema": 1, "status": "PASS", "head": restored["head"],
-                        "version": restored["version"], "goal": "NORM-01",
+                        "version": restored["version"], "goal": goals[0],
                         "clone": "shallow no-local no-tags",
                         "head_blobs": resources["head_blobs"],
                         "head_blob_bytes": resources["head_blob_bytes"],
