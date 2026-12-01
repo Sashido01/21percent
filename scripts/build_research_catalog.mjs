@@ -66,9 +66,10 @@ export function validateResearchPages(items,readPage){
   if(!/\bdata-chapter="\d+"/.test(html)||!/\bdata-faq-item(?:\s|=|>)/.test(html))throw Error('Нет веток или встроенных вопросов: '+item.id);
  }
 }
-export function renderResearchCard(item,index){
+export function renderResearchCard(item,index,heading='h3'){
  const date=item.date.split('-').reverse().join('.');
- return '<article class="research-entry"><span class="research-glyph" aria-hidden="true">'+String(index+1).padStart(2,'0')+'</span><div><p class="micro">'+escapeHTML(item.category.toUpperCase())+' · <time datetime="'+escapeHTML(item.date)+'">'+date+'</time></p><h3>'+escapeHTML(item.title)+'</h3><p>'+escapeHTML(item.description)+'</p></div><a class="button primary" href="'+escapeHTML(item.page)+'">Открыть презентацию ↗</a></article>';
+ if(!['h2','h3'].includes(heading))throw Error('Некорректный заголовок');
+ return '<article class="research-entry"><span class="research-glyph" aria-hidden="true">'+String(index+1).padStart(2,'0')+'</span><div><p class="micro">'+escapeHTML(item.category.toUpperCase())+' · <time datetime="'+escapeHTML(item.date)+'">'+date+'</time></p><'+heading+'>'+escapeHTML(item.title)+'</'+heading+'><p>'+escapeHTML(item.description)+'</p></div><a class="button primary" href="'+escapeHTML(item.page)+'">Открыть презентацию ↗</a></article>';
 }
 export function renderResearchLibraryCard(item){
  const question=item.questionAnchor?'<a href="'+escapeHTML(item.page+item.questionAnchor)+'">Найти вопрос ↗</a>':'';
@@ -76,7 +77,7 @@ export function renderResearchLibraryCard(item){
 }
 export function syncResearchSections(html,items=researchPublications){
  validateResearchPublications(items);
- for(const [id,body] of [['research-feed',recentResearch(3,items).map(renderResearchCard).join('')],['research-catalog',recentResearch(items.length,items).map(renderResearchCard).join('')],['research-library',items.map(renderResearchLibraryCard).join('\n   ')] ]){
+ for(const [id,body] of [['research-feed',recentResearch(3,items).map((item,index)=>renderResearchCard(item,index)).join('')],['research-catalog',recentResearch(items.length,items).map((item,index)=>renderResearchCard(item,index,'h2')).join('')],['research-library',items.map(renderResearchLibraryCard).join('\n   ')] ]){
   const start='<!-- '+id+':start -->',end='<!-- '+id+':end -->';
   if(html.split(start).length!==2||html.split(end).length!==2||html.indexOf(end)<html.indexOf(start))throw Error('Некорректные границы: '+id);
   const i=html.indexOf(start)+start.length,j=html.indexOf(end);

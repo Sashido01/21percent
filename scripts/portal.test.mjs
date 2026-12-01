@@ -295,3 +295,13 @@ test('Owner-approved research scope',()=>{
  assert.throws(()=>validateApprovedResearch(researchPublications,[{id:'ruble',page:'ruble/',approved:'2026-02-30'}]));
  assert.throws(()=>validateApprovedResearch(researchPublications,[approved[0],approved[0]]));
 });
+
+test('Root lecture contents: first section, approved registry and permanent route',()=>{
+ const home=readFileSync(new URL('../docs/index.html',import.meta.url),'utf8');
+ assert.match(home,/<main id="main" class="shell">\s*<section id="research" class="section lecture-index"/);
+ assert.ok(home.includes('<h1 id="research-title">Лекции</h1>'));
+ assert.equal([...home.matchAll(/<h1\b/g)].length,1);
+ assert.equal(syncResearchSections(home),home);
+ const ruble=readFileSync(new URL('../docs/ruble/index.html',import.meta.url),'utf8');
+ assert.ok(ruble.includes('href="../#research"'));
+});

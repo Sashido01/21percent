@@ -70,3 +70,11 @@ body{background:radial-gradient(ellipse at 86% 0%,#A970FF12,transparent 46rem),v
 /* Reset affects only its own practice form; shared research styles stay unchanged. */
 #practice .calc-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8.5rem),1fr));gap:8px;margin-top:16px}
 #practice .calc-actions .button{width:100%;margin:0;min-width:0;min-height:44px;padding:10px 12px;text-align:center;white-space:normal;line-height:1.35;overflow-wrap:anywhere}
+
+/* Root lecture contents: first screen, same registry and approved palette. */
+#research.lecture-index{padding-top:clamp(18px,3vw,40px)}
+.lecture-index .section-head{margin-bottom:14px}
+.lecture-index h1{font-size:clamp(32px,5vw,56px);line-height:1.04;margin:0 0 8px}
+.lecture-index .research-entry h2{font-size:clamp(21px,2.4vw,29px);line-height:1.2;margin:0 0 6px}
+.lecture-index .research-entry .button{min-height:44px}
+.club-hero-title{margin:0 0 20px;line-height:1.02;letter-spacing:-.04em}
