@@ -290,7 +290,7 @@ def main():
             for name,w,h,anchor,theme in views:
                 path=out/(name+".png")
                 route=anchor if anchor.startswith(("ruble/","universe/")) else ""
-                section="" if route else anchor
+                section=("#"+route.split("#",1)[1] if "#" in route else "") if route.startswith("universe/") else ("" if route else anchor)
                 current=capture(chrome,current_url+route,path,w,h,tmp/("profile-"+name),section,theme)
                 count+=1
                 if theme=="light":
@@ -306,7 +306,7 @@ def main():
                 # A registered new screen may have no matching anchor in the pre-feature baseline.
                 # All existing screens still require a baseline comparison.
                 new_section = section in {"#goal-title", "#scenario-title", "#ecosystem"} and base_dir and ('id="'+section[1:]+'"') not in (base_dir/"index.html").read_text(encoding="utf-8")
-                new_route = route == "universe/" and base_dir and not (base_dir/"universe/index.html").is_file()
+                new_route = route.startswith("universe/") and base_dir and not (base_dir/"universe/index.html").is_file()
                 if new_section or new_route:
                     record["baseline_status"] = "new-route" if new_route else "new-section"
                 if base_dir and not new_section and not new_route:
