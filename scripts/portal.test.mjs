@@ -2,7 +2,7 @@ import {brandIcons,iconPath,iconSvg} from '../docs/portal/brand-icons.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
-import {syncResearchSections,validateResearchPublications} from './build_research_catalog.mjs';
+import {syncResearchSections,validateResearchPublications,validateResearchPages,renderResearchLibraryCard} from './build_research_catalog.mjs';
 import {syncPracticeIndex,renderPracticeLink,renderPracticeCard} from './build_practice_index.mjs';
 import {VERSION,resources,projects,selectResources,practiceCalculators,calculatorHref,calculatorCountLabel} from '../docs/portal/content.mjs';
 import {realReturn,reserveCalc,compoundSavings,compareDeposit,annuityLoan,financialGoal,compareSavingsScenarios} from '../docs/portal/calculations.mjs';
@@ -25,7 +25,7 @@ test('Completed research has an independent offline version',()=>{const v=readFi
 test('Research catalog and feed share a single source, even without JavaScript',()=>{
  const home=readFileSync(new URL('../docs/index.html',import.meta.url),'utf8');
  assert.equal(syncResearchSections(home),home);
- const fixture=(id,date)=>({id,page:id+'/',date,title:id+' <&>',description:'Учебный пример "без публикации"',category:'Тест'});
+ const fixture=(id,date)=>({id,page:id+'/',date,title:id+' <&>',description:'Учебный пример "без публикации"',category:'Тест',format:'interactive',sourceChecks:['cbr','habr','reddit'].map(source=>({source,status:'not-found',date:'2026-11-30',query:'Тестовая запись',links:[],note:'Синтетический пример, не публикация'}))});
  const items=[fixture('delta','2026-11-01'),fixture('beta','2026-11-29'),fixture('alpha','2026-11-29'),fixture('gamma','2026-11-20')];
  const snapshot=JSON.stringify(items);
  assert.deepEqual(recentResearch(3,items).map(x=>x.id),['alpha','beta','gamma']);
@@ -37,6 +37,8 @@ test('Research catalog and feed share a single source, even without JavaScript',
  const links=id=>[...section(id).matchAll(/href="([^"]+)"/g)].map(m=>m[1]);
  assert.deepEqual(links('research-feed'),['alpha/','beta/','gamma/']);
  assert.deepEqual(links('research-catalog'),['alpha/','beta/','gamma/','delta/']);
+ assert.deepEqual(links('research-library'),['delta/','beta/','alpha/','gamma/']);
+ assert.ok(section('research-library').includes('alpha &lt;&amp;&gt;'));
  assert.ok(section('research-catalog').includes('alpha &lt;&amp;&gt;')&&section('research-catalog').includes('&quot;без публикации&quot;'));
  assert.ok(!section('research-catalog').includes('<&>'));
  assert.throws(()=>validateResearchPublications([items[0],items[0]]));
@@ -266,4 +268,21 @@ test('Practice index: rejects incomplete or ambiguous markup and escapes text',(
  for(const bad of [home.replace('<!-- practice-links:start -->',''),home.replace('<h3 id="real-title" tabindex="-1">','<h3 id="real-title">'),home.replace('id="loan-form"','id="lost-form"'),home.replace('href="#practice-index"','href="#lost"'),home.replace('id="calculator-count"','id="lost-count"')])assert.throws(()=>syncPracticeIndex(bad));
  assert.ok(renderPracticeLink({...items[0],calculatorLabel:'<img src=x>'}).includes('&lt;img src=x&gt;'));
  assert.ok(!renderPracticeCard({...items[0],title:'<script>'}).includes('<script>'));
+});
+
+test('Research publication gate: source records reject incomplete or unsafe entries',()=>{
+ const first=researchPublications.find(r=>r.id==='ruble');
+ const update=(i,change)=>({...first,sourceChecks:first.sourceChecks.map((x,j)=>j===i?{...x,...change}:x)});
+ const bad=[{...first,format:'article'},{...first,sourceChecks:[]},{...first,sourceChecks:[...first.sourceChecks].reverse()},update(0,{source:'habr'}),update(0,{date:'2026-02-30'}),update(0,{query:' '}),update(0,{status:'unknown'}),update(0,{links:[]}),update(0,{links:['https://cbr.ru.evil.example/']}),update(1,{links:['http://habr.com/']}),update(2,{links:['https://reddit.com@evil.example/']}),update(2,{links:['https://user@reddit.com/']}),update(0,{links:['https://cbr.ru:1234/']}),update(0,{links:[first.sourceChecks[0].links[0],first.sourceChecks[0].links[0]]}),update(1,{status:'limited',links:[],note:' '}),{...first,questionAnchor:'#bad anchor'}];
+ for(const item of bad)assert.throws(()=>validateResearchPublications([item]));
+ assert.doesNotThrow(()=>validateResearchPublications([update(1,{status:'limited',links:[],note:'Доступ ограничен'})]));
+ assert.doesNotThrow(()=>validateResearchPublications([update(1,{status:'not-found',links:[],note:'Нет релевантных материалов'})]));
+});
+test('Research publication gate: actual pages and static library cards',()=>{
+ const read=path=>readFileSync(new URL('../docs/'+path,import.meta.url),'utf8');
+ validateResearchPages(researchPublications,read);
+ const home=read('index.html');
+ for(const item of researchPublications)assert.ok(home.includes(renderResearchLibraryCard(item)));
+ const first=researchPublications.find(r=>r.id==='ruble'),html=read(first.page+'index.html');
+ for(const bad of [html.replace('data-presentation-mode="living-canvas"','data-presentation-mode="article"'),html.replace('id="live-core"','id="lost-core"'),html.replace('id="question-index"','id="lost-questions"'),html.replace('id="live-text"','id="live-text" data-other="x" id="live-text"'),html.replace(/\bdata-faq-item\b/g,'data-other-item'),''])assert.throws(()=>validateResearchPages([first],()=>bad));
 });

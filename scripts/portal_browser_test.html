@@ -31,14 +31,14 @@ async function run(){
  const d=frame.contentDocument,w=frame.contentWindow,$=id=>d.getElementById(id);
  for(let i=0;i<40&&$('library-controls').hidden;i++)await tick();
  check(!$('library-controls').hidden,'app initialized');
- const {resources,projects,practiceCalculators,calculatorHref,calculatorCountLabel}=await import('./portal/content.mjs');
+ const {resources,projects,practiceCalculators,calculatorHref,calculatorCountLabel,researchPublications,recentResearch,selectResources}=await import('./portal/content.mjs');
  check(d.documentElement.dataset.theme==='light'&&d.querySelectorAll('.pixel-logo').length===3&&!$('theme-toggle').hidden,'pixel identity and light default');
  const lightColor=w.getComputedStyle(d.body).color;
  $('theme-toggle').click();check(d.documentElement.dataset.theme==='dark'&&$('theme-toggle').getAttribute('aria-pressed')==='true'&&w.getComputedStyle(d.body).color!==lightColor,'dark theme toggle');check(w.localStorage.getItem('21percent.theme')==='dark','dark preference saved');
  $('theme-toggle').click();check(d.documentElement.dataset.theme==='light'&&$('theme-toggle').getAttribute('aria-pressed')==='false','light theme restored');check(w.localStorage.getItem('21percent.theme')==='light','light preference saved');
  check($('resource-grid').children.length===resources.length,'initial library');
  check(d.querySelector('.nav a[href="#research"]')&&d.querySelector('.nav a[href="#feed"]')&&d.querySelector('#research-catalog a[href="ruble/"]')&&d.querySelector('#research-feed a[href="ruble/"]')&&!d.querySelector('.featured-research'),'catalog and feed navigation');
- $('search').value='цифровой рубль';$('search').dispatchEvent(new w.Event('input',{bubbles:true}));check($('resource-grid').children.length===1&&$('resource-grid').querySelector('a[href="ruble/"]')&&$('resource-grid').querySelector('a[href="ruble/#question-index"]'),'ruble library search and direct links');$('clear-search').click();
+ $('search').value='цифровой рубль';$('search').dispatchEvent(new w.Event('input',{bubbles:true}));check($('resource-grid').children.length===selectResources('цифровой рубль','all').length&&$('resource-grid').querySelector('a[href="ruble/"]')&&$('resource-grid').querySelector('a[href="ruble/#question-index"]'),'ruble library search and direct links');$('clear-search').click();
  const read=d.querySelector('.reader-open');read.click();check($('reader').open&&$('reader-body').textContent.length>100,'reader content');$('reader-close').click();check(!$('reader').open,'reader close');
  check(d.querySelectorAll('.project .card-glyph').length===6,'initiative identities');
  const pixelImages=[...d.querySelectorAll('.card-glyph,.lab-icon')];check(pixelImages.length===resources.length+projects.length+d.querySelectorAll('#practice .lab form').length,'all card and calculator icons');
@@ -120,6 +120,10 @@ async function run(){
  const nojs=document.createElement('iframe');nojs.title='Проверка ссылок без JavaScript';nojs.setAttribute('sandbox','allow-same-origin');nojs.hidden=true;const nojsLoaded=new Promise(resolve=>nojs.addEventListener('load',resolve,{once:true}));nojs.src='index.html';document.body.append(nojs);await nojsLoaded;
  const nd=nojs.contentDocument;check(nd.getElementById('library-controls').hidden&&nd.querySelectorAll('#practice-index a').length===practiceCalculators.length,'static practice menu without JavaScript');
  for(const item of practiceCalculators){const hash=calculatorHref(item);check(nd.querySelector('#resource-grid a[href="'+hash+'"]')&&nd.getElementById(hash.slice(1))&&nd.getElementById(hash.slice(1)).closest('.lab').querySelector('a[href="#practice-index"]'),'static practice links '+item.id);}
+ for(const doc of [d,nd]){
+  for(const [id,limit] of [['research-catalog',researchPublications.length],['research-feed',3]])check([...doc.querySelectorAll('#'+id+' .research-entry a')].map(a=>a.getAttribute('href')).join(',')===recentResearch(limit).map(x=>x.page).join(','),'research order '+id);
+  for(const item of researchPublications){const card=[...doc.querySelectorAll('#resource-grid .resource')].find(x=>x.querySelector('a[href="'+item.page+'"]'));check(card&&(!item.questionAnchor||card.querySelector('a[href="'+item.page+item.questionAnchor+'"]')),'research library links '+item.id);}
+ }
  nojs.remove();
  check($('project-grid').children.length===6,'project catalog');
 
