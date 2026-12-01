@@ -38,6 +38,7 @@ async function run(){
  for(const width of [320,390,1440]){frame.width=String(width);await tick();for(const card of universe){check(card.scrollWidth<=card.clientWidth+2&&card.getBoundingClientRect().right<=d.documentElement.clientWidth+2,'universe geometry '+width+' '+card.dataset.component);}}frame.width='1280';await tick();
  const requests=w.performance.getEntriesByType('resource').map(e=>new URL(e.name).pathname);
  check(requests.some(p=>p.endsWith('/portal/icon-paths.mjs'))&&!requests.some(p=>p.endsWith('/portal/brand-icons.mjs')),'runtime excludes SVG source geometry');
+ check(!requests.some(p=>p.endsWith('/portal/previews.mjs')),'preview module deferred on initial navigation');
  const {resources,projects,practiceCalculators,calculatorHref,calculatorCountLabel,researchPublications,recentResearch,selectResources}=await import('./portal/content.mjs');
  check(d.documentElement.dataset.theme==='dark'&&d.querySelectorAll('.pixel-logo').length===3&&!$('theme-toggle').hidden&&w.getComputedStyle(d.documentElement).colorScheme==='dark','pixel identity and dark default');
  check(w.localStorage.getItem('21percent.theme')===null,'default is not an implicit saved choice');
@@ -82,7 +83,16 @@ async function run(){
  check($('main').firstElementChild.id==='research'&&$('research-title').tagName==='H1'&&$('research-title').textContent==='Лекции','root lecture contents before hero');
  check(d.querySelector('.nav a[href="#research"]')&&d.querySelector('.nav a[href="#feed"]')&&d.querySelector('#research-catalog a[href="ruble/"]')&&d.querySelector('#research-feed a[href="ruble/"]')&&!d.querySelector('.featured-research'),'catalog and feed navigation');
  $('search').value='цифровой рубль';$('search').dispatchEvent(new w.Event('input',{bubbles:true}));check($('resource-grid').children.length===selectResources('цифровой рубль','all').length&&$('resource-grid').querySelector('a[href="ruble/"]')&&$('resource-grid').querySelector('a[href="ruble/#question-index"]'),'ruble library search and direct links');$('clear-search').click();
- const read=d.querySelector('.reader-open');read.click();check($('reader').open&&$('reader-body').textContent.length>100,'reader content');$('reader-close').click();check(!$('reader').open,'reader close');
+ const previewRequests=()=>w.performance.getEntriesByType('resource').filter(e=>new URL(e.name).pathname.endsWith('/portal/previews.mjs'));
+ const readerReady=async()=>{for(let i=0;i<50&&$('reader-body').dataset.previewState==='loading';i++)await tick();check($('reader-body').dataset.previewState==='ready'&&!$('reader-body').hasAttribute('aria-busy'),'preview ready');};
+ const read=d.querySelector('.reader-open'),read2=d.querySelectorAll('.reader-open')[1];
+ check(previewRequests().length===0,'no preview request before first open');
+ read.click();check($('reader').open&&$('reader-body').getAttribute('aria-busy')==='true'&&d.activeElement===$('reader-close'),'reader immediate open and loading state');
+ $('reader-close').click();check(!$('reader').open&&d.activeElement===read,'reader close while loading');
+ read2.click();await readerReady();await tick();
+ check($('reader').open&&$('reader-title').textContent===read2.getAttribute('aria-label').slice('Читать: '.length)&&$('reader-body').textContent.length>100&&previewRequests().length===1,'latest reader wins and shared request');
+ $('reader-close').click();check(!$('reader').open&&d.activeElement===read2,'reader focus after deferred read');
+ read.click();await readerReady();check($('reader-body').textContent.length>100&&previewRequests().length===1,'reader content and cached reuse');$('reader-close').click();check(!$('reader').open,'reader close');
  check(d.querySelectorAll('.project .card-glyph').length===6,'initiative identities');
  const pixelImages=[...d.querySelectorAll('.card-glyph,.lab-icon')];check(pixelImages.length===resources.length+projects.length+d.querySelectorAll('#practice .lab > form').length,'all card and calculator icons');
  await Promise.all(pixelImages.map(img=>img.decode()));
@@ -149,7 +159,7 @@ async function run(){
   for(const width of [320,390,1440]){frame.width=String(width);await tick();const lab=$('scenario-form').closest('.lab'),rect=lab.getBoundingClientRect();check(rect.width>0&&rect.left>=-1&&rect.right<=frame.clientWidth+2&&lab.scrollWidth<=lab.clientWidth+2&&d.documentElement.scrollWidth<=frame.clientWidth+2,'scenario geometry '+theme+' '+width);}
  }
  $('search').value='сравнение сценариев';$('search').dispatchEvent(new w.Event('input',{bubbles:true}));check($('resource-grid').children.length===1&&$('resource-grid').textContent.includes('Что важнее'),'scenario search');
- $('resource-grid').querySelector('.reader-open').click();check($('reader').open&&$('reader-body').querySelectorAll('li').length===2&&$('reader-body').textContent.replace(/\s/g,'').includes('179959,17'),'scenario readable preview');$('reader-close').click();$('clear-search').click();
+ $('resource-grid').querySelector('.reader-open').click();await readerReady();check($('reader').open&&$('reader-body').querySelectorAll('li').length===2&&$('reader-body').textContent.replace(/\s/g,'').includes('179959,17'),'scenario readable preview');$('reader-close').click();$('clear-search').click();
  $('scenario-annual-a').value='0';$('scenario-annual-b').value='0';$('scenario-annual-b').dispatchEvent(new w.Event('input',{bubbles:true}));check($('scenario-delta-balance').textContent.replace(/\s/g,'').includes('12000,00')&&$('scenario-delta-interest').textContent.replace(/\s/g,'').includes('0,00'),'scenario zero rates');
  $('scenario-annual-a').value='10';$('scenario-annual-b').value='6';$('scenario-annual-b').dispatchEvent(new w.Event('input',{bubbles:true}));
  // A reset must restore every input and derived result, not only clear the error.

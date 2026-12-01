@@ -1,7 +1,6 @@
 import {setupThemeToggle} from './theme-controls.mjs';
 import {VERSION,BASE,resources,projects,categoryNames,selectResources,researchPublications,recentResearch,practiceCalculators,calculatorHref,calculatorCountLabel} from './content.mjs';
 import {realReturn,reserveCalc,compoundSavings,compareDeposit,annuityLoan,financialGoal,compareSavingsScenarios,checkExerciseAnswer} from './calculations.mjs';
-import {previews} from './previews.mjs';
 import {iconPath} from './icon-paths.mjs';
 const $=id=>document.getElementById(id);
 const el=(tag,text,cls)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(cls)node.className=cls;return node;};
@@ -16,15 +15,37 @@ function highlight(node,value,query){
  const lower=value.toLocaleLowerCase('ru-RU');let i=0;
  while(i<value.length){let hit=-1,word='';for(const term of words){const pos=lower.indexOf(term.toLocaleLowerCase('ru-RU'),i);if(pos>=0&&(hit<0||pos<hit)){hit=pos;word=term;}}if(hit<0){node.append(document.createTextNode(value.slice(i)));break;}node.append(document.createTextNode(value.slice(i,hit)),el('mark',value.slice(hit,hit+word.length)));i=hit+word.length;}
 }
-const reader=$('reader');let readerTrigger=null;
-function openReader(item,trigger){
- readerTrigger=trigger;trigger.focus({preventScroll:true});$('reader-category').textContent=categoryNames[item.category];$('reader-title').textContent=item.title;$('reader-source').href=BASE+item.path;
- // Treat all source text as text, never inject Markdown or HTML into the DOM.
- const body=$('reader-body');body.replaceChildren();let list=null;
- for(const raw of previews[item.path].split('\n')){const line=raw.trim();if(!line){list=null;continue;}const clean=s=>s.replace(/\*\*([^*]+)\*\*/g,'$1').replace(/\[([^\]]+)\]\([^)]+\)/g,'$1').replace(/\x60([^\x60]+)\x60/g,'$1');if(/^#\s/.test(line))continue;const heading=line.match(/^#{2,6}\s+(.+)/);if(heading){body.append(el('h3',clean(heading[1])));list=null;continue;}const bullet=line.match(/^[-*]\s+(.+)/);const numbered=line.match(/^\d+\.\s+(.+)/);if(bullet||numbered){const tag=bullet?'ul':'ol';if(!list||list.tagName.toLowerCase()!==tag){list=el(tag);body.append(list);}list.append(el('li',clean((bullet||numbered)[1])));continue;}list=null;body.append(el('p',clean(line)));}
- reader.showModal();$('reader-close').focus();
+const reader=$('reader');let readerTrigger=null,readerEpoch=0,previewLoad=null;
+function loadPreviews(){
+ if(!previewLoad)previewLoad=import('./previews.mjs').then(module=>module.previews).catch(error=>{previewLoad=null;throw error;});
+ return previewLoad;
 }
-function restoreReaderFocus(){if(reader.open)return;const trigger=readerTrigger;readerTrigger=null;if(trigger?.isConnected)trigger.focus({preventScroll:true});}
+function openReader(item,trigger){
+ const epoch=++readerEpoch;
+ readerTrigger=trigger;trigger.focus({preventScroll:true});$('reader-category').textContent=categoryNames[item.category];$('reader-title').textContent=item.title;$('reader-source').href=BASE+item.path;
+ const body=$('reader-body');
+ const message=text=>{const p=el('p',text);p.setAttribute('role','status');return p;};
+ body.dataset.previewState='loading';body.setAttribute('aria-busy','true');body.replaceChildren(message('Загрузка материала…'));
+ reader.showModal();$('reader-close').focus();
+ const active=()=>reader.open&&epoch===readerEpoch;
+ loadPreviews().then(previews=>{
+  if(!active())return;
+  if(!previews||!Object.hasOwn(previews,item.path)||typeof previews[item.path]!=='string')throw Error('Missing local preview');
+  // Treat all source text as text, never inject Markdown or HTML into the DOM.
+  body.replaceChildren();let list=null;
+ for(const raw of previews[item.path].split('\n')){const line=raw.trim();if(!line){list=null;continue;}const clean=s=>s.replace(/\*\*([^*]+)\*\*/g,'$1').replace(/\[([^\]]+)\]\([^)]+\)/g,'$1').replace(/\x60([^\x60]+)\x60/g,'$1');if(/^#\s/.test(line))continue;const heading=line.match(/^#{2,6}\s+(.+)/);if(heading){body.append(el('h3',clean(heading[1])));list=null;continue;}const bullet=line.match(/^[-*]\s+(.+)/);const numbered=line.match(/^\d+\.\s+(.+)/);if(bullet||numbered){const tag=bullet?'ul':'ol';if(!list||list.tagName.toLowerCase()!==tag){list=el(tag);body.append(list);}list.append(el('li',clean((bullet||numbered)[1])));continue;}list=null;body.append(el('p',clean(line)));}
+  body.dataset.previewState='ready';body.removeAttribute('aria-busy');
+ }).catch(()=>{
+  if(!active())return;
+  body.replaceChildren(message('Не удалось загрузить материал. Откройте полный оригинал по ссылке ниже.'));
+  body.dataset.previewState='error';body.removeAttribute('aria-busy');
+ });
+}
+function restoreReaderFocus(){
+ if(reader.open)return;
+ readerEpoch++;const body=$('reader-body');body.dataset.previewState='idle';body.removeAttribute('aria-busy');body.replaceChildren();
+ const trigger=readerTrigger;readerTrigger=null;if(trigger?.isConnected)trigger.focus({preventScroll:true});
+}
 $('reader-close').addEventListener('click',()=>{reader.close();restoreReaderFocus()});reader.addEventListener('close',restoreReaderFocus);
 function itemCard(item,isProject=false){
  const card=el('article',undefined,isProject?'project':'resource');const key=isProject?item.id:item.category;
