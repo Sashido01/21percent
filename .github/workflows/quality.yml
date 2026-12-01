@@ -48,6 +48,7 @@ jobs:
 
       - name: Portal calculation and catalog tests
         run: |
+          node scripts/build_brand_icons.mjs --check
           node --test scripts/portal.test.mjs scripts/ruble.test.mjs
           node scripts/build_research_catalog.mjs --check
       - name: Verify offline HTML matches source
