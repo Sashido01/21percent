@@ -128,3 +128,24 @@ body{background:radial-gradient(ellipse at 86% 0%,#A970FF12,transparent 46rem),v
 .oasis-page .oasis-table th:nth-child(2){width:25%}
 .oasis-page .oasis-lab summary{min-height:44px;padding-block:10px;cursor:pointer}
 .oasis-page input[aria-invalid=true]{border-color:var(--brand-error)}
+
+/* Navigation geometry: the accepted research has no portal-header. */
+.portal-header .top-inner{display:grid;grid-template-columns:112px minmax(0,1fr) max-content;grid-template-areas:"logo nav tools";align-items:center;gap:12px;padding-block:8px;min-height:72px}
+.portal-header .wordmark{grid-area:logo;min-height:44px;max-width:100%}
+.portal-header .top-tools{grid-area:tools;margin:0;justify-self:end;min-width:0;gap:10px}
+.portal-header .top-link{display:inline-flex;align-items:center;min-height:44px;white-space:nowrap;margin:0}
+.portal-header .top-inner .nav{grid-area:nav;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;width:auto;min-width:0;order:0}
+.portal-header .nav a{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:3px;min-height:52px;min-width:0;padding:6px 4px;line-height:1.25;font-size:13px;border-radius:6px;white-space:normal;overflow-wrap:anywhere}
+.portal-header .nav-label,.portal-header .nav a small{display:block;max-width:100%;min-width:0;overflow-wrap:anywhere}
+.portal-header .nav a small{font-size:10px;line-height:1.2}
+.portal-header .nav a[aria-current=location]{background:var(--brand-active);text-decoration:none}
+.portal-header .nav a[aria-current=location] .nav-label{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:2px}
+.portal-header :is(.wordmark,.top-link,.nav a):focus-visible{outline:2px solid var(--signal);outline-offset:1px}
+@media(max-width:1199px){
+ :root[data-page=portal]{scroll-padding-top:20px}
+ .portal-header{position:static}
+ .portal-header .top-inner{grid-template-columns:minmax(0,1fr) max-content;grid-template-areas:"logo tools" "nav nav";gap:6px 10px;min-height:0;padding-block:10px}
+}
+@media(max-width:900px){.portal-header .top-inner .nav{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:520px){.portal-header .nav a{font-size:12px;min-height:48px}.portal-header .top-tools{gap:7px}.portal-header .top-link{font-size:12px}}
+@media(max-width:379px){.portal-header .top-inner .nav{grid-template-columns:repeat(2,minmax(0,1fr))}.portal-header .wordmark{width:80px}}
