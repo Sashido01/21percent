@@ -14,7 +14,7 @@
 
 **PIXEL SIGNAL / Айдентика клуба** — [светлая карта](design/references/pixel-signal/light.png) · [тёмная карта](design/references/pixel-signal/dark.png) · [правила дизайна](docs/DESIGN.md) · [эмблемы клуба](https://sashido01.github.io/21percent/#achievements).
 
-**Пикс (PIX)** — маскот PIXEL SIGNAL, проводник по [лекциям клуба](https://sashido01.github.io/21percent/). Рабочее имя Telegram-бота — «Пикс 21%»; регистрация и привязка описаны в [инструкции](docs/TELEGRAM.md).
+**MAXIMUS** — единый персонаж PIXEL SIGNAL, маскот и Telegram-бот финансового клуба 21%. [Лекции клуба](https://sashido01.github.io/21percent/) · [Аватар MAXIMUS](docs/portal/maximus-avatar.png) · [Настройка @MaximusMD_bot](docs/TELEGRAM.md).
 
 ## 01 / Выберите направление
 
