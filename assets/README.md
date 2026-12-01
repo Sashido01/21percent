@@ -1,42 +1,109 @@
-# SIGNAL ROOM / Графика
+# PIXEL SIGNAL / Все графические ассеты
 
-Авторская векторная айдентика публичного репозитория, не официальная символика Школы 21.
+Единый каталог всех отслеживаемых графических файлов клуба. Оригиналы находятся по своим каноническим путям: не переносим их и не дублируем ради каталога. Скачивайте файлы по ссылкам ниже. Авторская графика клуба, не официальная символика Школы 21 или кинофраншиз.
 
-- [Обложка](brand/hero.svg) — терминальный знак и три цветных модуля; статическая композиция.
-- Motion PIXEL SIGNAL — [светлая](brand/signal-motion-light.gif) и [тёмная](brand/signal-motion.gif) версии, 28 кадров по 100 мс, один проход. Воспроизводимый генератор: `node scripts/build_signal_motion.mjs` из корня.
-- [Исследования](brand/research.svg), [практикум](brand/practice.svg), [эксперименты](brand/experiments.svg), [сообщество](brand/community.svg) — навигационные модули.
-- [Карта](brand/atlas.svg) — дополнительная схема четырёх направлений.
-- [Манифест](brand/signature.svg) и [знак](brand/mark.svg) — завершающая панель и аватар.
+## Быстрый просмотр
 
-Все SVG автономны; графика условная и не отображает рыночные данные. См. [визуальную систему](../docs/DESIGN.md) и [правила публикации](../docs/PUBLISHING.md).
+<div align="center">
+<img src="../docs/portal/maximus-avatar.png" alt="MAXIMUS" width="104"> <img src="../docs/portal/ecosystem/arena.svg" alt="ARENA" width="80"> <img src="../docs/portal/ecosystem/matrix.svg" alt="MATRIX" width="80"> <img src="../docs/portal/ecosystem/endurance.svg" alt="ENDURANCE" width="80"> <img src="../docs/portal/ecosystem/zion.svg" alt="ZION" width="80"> <img src="../docs/portal/ecosystem/oasis.svg" alt="OASIS" width="80">
+</div>
 
-- [Portal entry](brand/portal-entry.svg) — вход в интерактивный портал.
+[Тёмная карта PIXEL SIGNAL](../design/references/pixel-signal/dark.png) · [Светлая карта](../design/references/pixel-signal/light.png) · [Аватар MAXIMUS](../docs/portal/maximus-avatar.png) · [Приветственная обложка MAXIMUS](../docs/portal/maximus-welcome.png)
 
-- [Social preview](../docs/portal/social-preview.png) — фирменная обложка 1280×640 для ссылок и настройки GitHub Social preview; воспроизводится `node scripts/build_social_preview.mjs`.
+## Полный перечень
 
-## PIXEL SIGNAL
+<!-- asset-catalog:start -->
+Всего **54 файлов**, 3770902 байт. Контрольные суммы Git blob и размеры — в [catalog.json](catalog.json).
 
-- [Основной знак для светлой темы](brand/logo-light.svg) · [Для тёмной](brand/logo-dark.svg) · [Монохромный](brand/logo-mono.svg).
-- [Аватар тёмный](brand/mark.svg) · [Аватар светлый](brand/mark-light.svg).
-- [Светлая обложка](brand/hero.svg) · [Тёмная обложка](brand/hero-dark.svg).
-- Навигационные карточки, карта, вход и манифест обновлены. Motion-лента обновлена в обеих темах.
-- PNG 1280×640: [светлая социальная обложка](../docs/portal/social-preview.png) · [тёмная социальная обложка](../docs/portal/social-preview-dark.png).
-- PNG 512×512: [светлый аватар](../docs/portal/avatar-light.png) · [тёмный аватар](../docs/portal/avatar-dark.png). Знак внутри безопасной области круглого кадрирования.
-- Все четыре PNG воспроизводятся `node scripts/build_social_preview.mjs`; проверка `node scripts/build_social_preview.mjs --check` и `python scripts/check_social_preview.py`. Знак берётся из `brand/logo-mono.svg` без подмены шрифтом.
+### Утверждённые эталоны
 
-[Галерея пиксельных иконок](../docs/portal/icons/research.svg) — единая система из 14 локальных SVG; каталог и генератор описаны в [DESIGN.md](../docs/DESIGN.md).
+- [dark.png](../design/references/pixel-signal/dark.png) — 1775714 Б
+- [light.png](../design/references/pixel-signal/light.png) — 1739714 Б
 
-Динамическая версия знака на главной странице использует [CSS](../docs/portal/brand-motion.css) и тот же векторный контур. Обе GIF-версии README строятся из того же канонического контура.
+### Основная айдентика
 
-## Эмблемы PIXEL SIGNAL
+- [atlas.svg](../assets/brand/atlas.svg) — 1753 Б
+- [community.svg](../assets/brand/community.svg) — 1274 Б
+- [experiments.svg](../assets/brand/experiments.svg) — 1278 Б
+- [hero-dark.svg](../assets/brand/hero-dark.svg) — 3566 Б
+- [hero.svg](../assets/brand/hero.svg) — 3566 Б
+- [logo-dark.svg](../assets/brand/logo-dark.svg) — 1184 Б
+- [logo-light.svg](../assets/brand/logo-light.svg) — 1186 Б
+- [logo-mono.svg](../assets/brand/logo-mono.svg) — 1147 Б
+- [mark-light.svg](../assets/brand/mark-light.svg) — 1245 Б
+- [mark.svg](../assets/brand/mark.svg) — 1245 Б
+- [portal-entry.svg](../assets/brand/portal-entry.svg) — 1748 Б
+- [practice.svg](../assets/brand/practice.svg) — 1311 Б
+- [research.svg](../assets/brand/research.svg) — 1299 Б
+- [signal-motion-light.gif](../assets/brand/signal-motion-light.gif) — 63966 Б
+- [signal-motion.gif](../assets/brand/signal-motion.gif) — 63966 Б
+- [signature.svg](../assets/brand/signature.svg) — 1595 Б
 
-- [Первые инвестиции](../docs/portal/achievements/first-investment.svg).
-- [Стратег портфеля](../docs/portal/achievements/portfolio-strategist.svg).
-- [Участник клуба](../docs/portal/achievements/club-member.svg).
-- [AI-практик](../docs/portal/achievements/ai-practitioner.svg).
-- [Хакатон 21%](../docs/portal/achievements/hackathon.svg).
-- [Лидер инициатив](../docs/portal/achievements/initiative-leader.svg).
+### Символы экосистемы
 
-Векторные эскизы по шести образцам светлой карты. Одна контрастная графика для обеих тем; правила получения и присвоение наград пока не реализованы.
+- [arena.svg](../docs/portal/ecosystem/arena.svg) — 531 Б
+- [endurance.svg](../docs/portal/ecosystem/endurance.svg) — 661 Б
+- [matrix.svg](../docs/portal/ecosystem/matrix.svg) — 553 Б
+- [oasis.svg](../docs/portal/ecosystem/oasis.svg) — 565 Б
+- [zion.svg](../docs/portal/ecosystem/zion.svg) — 553 Б
 
-[Маскот клуба](../docs/portal/mascot.svg) · [Модульный паттерн](../docs/portal/pixel-pattern.svg). Векторные эскизы по карте PIXEL SIGNAL; ручная приёмка отдельно.
+### MAXIMUS
+
+- [mascot.svg](../docs/portal/mascot.svg) — 2186 Б
+- [maximus-avatar.png](../docs/portal/maximus-avatar.png) — 1602 Б
+- [maximus-welcome.png](../docs/portal/maximus-welcome.png) — 1854 Б
+
+### Эмблемы достижений
+
+- [ai-practitioner.svg](../docs/portal/achievements/ai-practitioner.svg) — 1704 Б
+- [club-member.svg](../docs/portal/achievements/club-member.svg) — 1588 Б
+- [first-investment.svg](../docs/portal/achievements/first-investment.svg) — 1797 Б
+- [hackathon.svg](../docs/portal/achievements/hackathon.svg) — 1586 Б
+- [initiative-leader.svg](../docs/portal/achievements/initiative-leader.svg) — 1735 Б
+- [portfolio-strategist.svg](../docs/portal/achievements/portfolio-strategist.svg) — 1656 Б
+
+### Пиксельные иконки
+
+- [auction.svg](../docs/portal/icons/auction.svg) — 560 Б
+- [cash404.svg](../docs/portal/icons/cash404.svg) — 634 Б
+- [community.svg](../docs/portal/icons/community.svg) — 1197 Б
+- [compound.svg](../docs/portal/icons/compound.svg) — 1035 Б
+- [finplay.svg](../docs/portal/icons/finplay.svg) — 549 Б
+- [invest.svg](../docs/portal/icons/invest.svg) — 939 Б
+- [library.svg](../docs/portal/icons/library.svg) — 588 Б
+- [moneyhub.svg](../docs/portal/icons/moneyhub.svg) — 742 Б
+- [practice.svg](../docs/portal/icons/practice.svg) — 756 Б
+- [projects.svg](../docs/portal/icons/projects.svg) — 477 Б
+- [real.svg](../docs/portal/icons/real.svg) — 608 Б
+- [research.svg](../docs/portal/icons/research.svg) — 610 Б
+- [reserve.svg](../docs/portal/icons/reserve.svg) — 417 Б
+- [tax.svg](../docs/portal/icons/tax.svg) — 584 Б
+
+### Социальные носители
+
+- [avatar-dark.png](../docs/portal/avatar-dark.png) — 3598 Б
+- [avatar-light.png](../docs/portal/avatar-light.png) — 3598 Б
+- [social-preview-dark.png](../docs/portal/social-preview-dark.png) — 30850 Б
+- [social-preview.png](../docs/portal/social-preview.png) — 30922 Б
+
+### Графика принятой лекции
+
+- [research-qr.svg](../docs/ruble/research-qr.svg) — 4248 Б
+
+### Прочая графика
+
+- [club-icon.svg](../docs/portal/club-icon.svg) — 1244 Б
+- [icon.svg](../docs/portal/icon.svg) — 627 Б
+- [pixel-pattern.svg](../docs/portal/pixel-pattern.svg) — 791 Б
+
+<!-- asset-catalog:end -->
+
+## Исходники и воспроизведение
+
+- [Геометрия пиксельных иконок](../docs/portal/brand-icons.mjs) и [генератор](../scripts/build_brand_icons.mjs).
+- [Генератор символов экосистемы](../scripts/build_ecosystem.mjs), [единый реестр](../docs/portal/ecosystem.json).
+- [Генератор GIF](../scripts/build_signal_motion.mjs) и [генератор социальных PNG](../scripts/build_social_preview.mjs).
+- [Бренд-стили](../docs/portal/brand.css), [движение](../docs/portal/brand-motion.css), [источник визуализаций лекции](../docs/portal/research-visuals.mjs).
+- [Эталоны и SHA-256](../design/references/pixel-signal/README.md), [бренд-гайд](../docs/DESIGN.md): происхождение MAXIMUS PNG, условия приёмки, правила использования. Аватар и обложка — сохранённые растровые оригиналы конкретных носителей, не заново сгенерированные замены.
+
+Проверка из корня: `python3 scripts/asset_catalog.py --check`. При согласованном добавлении сначала включите файл в индекс Git, затем `python3 scripts/asset_catalog.py --write` и добавьте изменения каталога. Удаление прежней записи запрещено автоматической генерацией; не удалять исходник без отдельного согласования. Контроль Git blob защищает соответствие байтов, не является визуальной приёмкой. Скриншоты QA, временные сборки, личные данные и снимки BotFather не входят в продуктовый каталог.

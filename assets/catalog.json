@@ -1,0 +1,330 @@
+{
+  "schema": 1,
+  "hash": "git-sha1-blob",
+  "assets": [
+    {
+      "path": "assets/brand/atlas.svg",
+      "group": "brand",
+      "bytes": 1753,
+      "git_blob": "e93895bfca5f6ddae5866c575c745cd2de77f8a1"
+    },
+    {
+      "path": "assets/brand/community.svg",
+      "group": "brand",
+      "bytes": 1274,
+      "git_blob": "03ebd2a16287ec3c6e26e9472d6038e4036aabfc"
+    },
+    {
+      "path": "assets/brand/experiments.svg",
+      "group": "brand",
+      "bytes": 1278,
+      "git_blob": "6f0cb56e059d311cd901cd30a3ffb6f166f85473"
+    },
+    {
+      "path": "assets/brand/hero-dark.svg",
+      "group": "brand",
+      "bytes": 3566,
+      "git_blob": "46ca10fee7234b750a7035505a65ef799f4eab7a"
+    },
+    {
+      "path": "assets/brand/hero.svg",
+      "group": "brand",
+      "bytes": 3566,
+      "git_blob": "971bd8465ab7bea7578e15e56bb8056cad82fd74"
+    },
+    {
+      "path": "assets/brand/logo-dark.svg",
+      "group": "brand",
+      "bytes": 1184,
+      "git_blob": "de14fe17fe320ca5a272b3baa0d305fc068471c6"
+    },
+    {
+      "path": "assets/brand/logo-light.svg",
+      "group": "brand",
+      "bytes": 1186,
+      "git_blob": "0f71860cbaf2c15f9ae3239ed3d30d0eec305add"
+    },
+    {
+      "path": "assets/brand/logo-mono.svg",
+      "group": "brand",
+      "bytes": 1147,
+      "git_blob": "21ccdcc9b3f97dbc329b466ad0146807cbd7174a"
+    },
+    {
+      "path": "assets/brand/mark-light.svg",
+      "group": "brand",
+      "bytes": 1245,
+      "git_blob": "9d93bfba382109d231165405e4310c60666f1847"
+    },
+    {
+      "path": "assets/brand/mark.svg",
+      "group": "brand",
+      "bytes": 1245,
+      "git_blob": "e467314bb49d8235594e883dae01a5edc96d44e2"
+    },
+    {
+      "path": "assets/brand/portal-entry.svg",
+      "group": "brand",
+      "bytes": 1748,
+      "git_blob": "1453f0d581b35a368fa4acddb9c4790b741716bb"
+    },
+    {
+      "path": "assets/brand/practice.svg",
+      "group": "brand",
+      "bytes": 1311,
+      "git_blob": "60c3ef8d5b432e72bff280ac7bf22c804ddf9af2"
+    },
+    {
+      "path": "assets/brand/research.svg",
+      "group": "brand",
+      "bytes": 1299,
+      "git_blob": "87aad3fdb365ab544549fab089927353f98f2985"
+    },
+    {
+      "path": "assets/brand/signal-motion-light.gif",
+      "group": "brand",
+      "bytes": 63966,
+      "git_blob": "dd0c765a722d6a5302f11abcd00db9d05d295336"
+    },
+    {
+      "path": "assets/brand/signal-motion.gif",
+      "group": "brand",
+      "bytes": 63966,
+      "git_blob": "a74a87ae145e153b6804f10f4dd384c493ee61cf"
+    },
+    {
+      "path": "assets/brand/signature.svg",
+      "group": "brand",
+      "bytes": 1595,
+      "git_blob": "3bbed5c6d072e0414f8517a534baf55ac3fc3eb0"
+    },
+    {
+      "path": "design/references/pixel-signal/dark.png",
+      "group": "references",
+      "bytes": 1775714,
+      "git_blob": "1569057440f88f56674e169759392b8b75d58d32"
+    },
+    {
+      "path": "design/references/pixel-signal/light.png",
+      "group": "references",
+      "bytes": 1739714,
+      "git_blob": "07801fd36fe0eb849098fee494df33388741ae0a"
+    },
+    {
+      "path": "docs/portal/achievements/ai-practitioner.svg",
+      "group": "achievements",
+      "bytes": 1704,
+      "git_blob": "c6c5f92d249833dccc9a119916151701b9d57ad3"
+    },
+    {
+      "path": "docs/portal/achievements/club-member.svg",
+      "group": "achievements",
+      "bytes": 1588,
+      "git_blob": "17c8e6c4a8ec9c336c19b46d2bb48e947875c9b2"
+    },
+    {
+      "path": "docs/portal/achievements/first-investment.svg",
+      "group": "achievements",
+      "bytes": 1797,
+      "git_blob": "325513957dfe022e032ff196839ab4c0d3b579c4"
+    },
+    {
+      "path": "docs/portal/achievements/hackathon.svg",
+      "group": "achievements",
+      "bytes": 1586,
+      "git_blob": "4e094187e74ac04f8d233118b0da6609a2b1e696"
+    },
+    {
+      "path": "docs/portal/achievements/initiative-leader.svg",
+      "group": "achievements",
+      "bytes": 1735,
+      "git_blob": "81069de1d4243c779d443f14514aa1f099835117"
+    },
+    {
+      "path": "docs/portal/achievements/portfolio-strategist.svg",
+      "group": "achievements",
+      "bytes": 1656,
+      "git_blob": "2065f824ad6ea72787d416a9726125798ac71c78"
+    },
+    {
+      "path": "docs/portal/avatar-dark.png",
+      "group": "social",
+      "bytes": 3598,
+      "git_blob": "6820e1cacb4b49761ab0f2075060ae4c02c83233"
+    },
+    {
+      "path": "docs/portal/avatar-light.png",
+      "group": "social",
+      "bytes": 3598,
+      "git_blob": "b05424b32aee4ca3d72c60403e441309c96767b2"
+    },
+    {
+      "path": "docs/portal/club-icon.svg",
+      "group": "other",
+      "bytes": 1244,
+      "git_blob": "b6f8a894e3fe39cfc7b236366f25dd9fb7216851"
+    },
+    {
+      "path": "docs/portal/ecosystem/arena.svg",
+      "group": "ecosystem",
+      "bytes": 531,
+      "git_blob": "5d398f4cf3e50fab4bd2fffd1ac8e3d64571e2dc"
+    },
+    {
+      "path": "docs/portal/ecosystem/endurance.svg",
+      "group": "ecosystem",
+      "bytes": 661,
+      "git_blob": "28ecabdd75cf3a1f788ba7032c1cfcf4f2a6eecb"
+    },
+    {
+      "path": "docs/portal/ecosystem/matrix.svg",
+      "group": "ecosystem",
+      "bytes": 553,
+      "git_blob": "3ae80b0391d9097b932b5239424a8691b17ebc22"
+    },
+    {
+      "path": "docs/portal/ecosystem/oasis.svg",
+      "group": "ecosystem",
+      "bytes": 565,
+      "git_blob": "90dbc3a40f641c28c917eddcfe55d46862fc3bfd"
+    },
+    {
+      "path": "docs/portal/ecosystem/zion.svg",
+      "group": "ecosystem",
+      "bytes": 553,
+      "git_blob": "88472a304a5b727722c66bbc66455887ade6468f"
+    },
+    {
+      "path": "docs/portal/icon.svg",
+      "group": "other",
+      "bytes": 627,
+      "git_blob": "3fd73529d1342ed6cdfad1fc649a6d2b1c852ac4"
+    },
+    {
+      "path": "docs/portal/icons/auction.svg",
+      "group": "icons",
+      "bytes": 560,
+      "git_blob": "ad44efb1339ad8d440a491df113c615ae349ca9c"
+    },
+    {
+      "path": "docs/portal/icons/cash404.svg",
+      "group": "icons",
+      "bytes": 634,
+      "git_blob": "6e2d0b34a4f55a7e4ef963925d08eabbce419594"
+    },
+    {
+      "path": "docs/portal/icons/community.svg",
+      "group": "icons",
+      "bytes": 1197,
+      "git_blob": "b442607cd5f590560905b30dfa4e65a56f523f4e"
+    },
+    {
+      "path": "docs/portal/icons/compound.svg",
+      "group": "icons",
+      "bytes": 1035,
+      "git_blob": "a90e3f2998a96f8efeb87567282b8da7acf026bd"
+    },
+    {
+      "path": "docs/portal/icons/finplay.svg",
+      "group": "icons",
+      "bytes": 549,
+      "git_blob": "c6f4a9b2f59c21c43798cfee63293d1b5c8ac674"
+    },
+    {
+      "path": "docs/portal/icons/invest.svg",
+      "group": "icons",
+      "bytes": 939,
+      "git_blob": "d6eb313586f4161f0b7844fd38275c5a75287f7c"
+    },
+    {
+      "path": "docs/portal/icons/library.svg",
+      "group": "icons",
+      "bytes": 588,
+      "git_blob": "36c2a67f0a7da8ed30685612542c6141ae767439"
+    },
+    {
+      "path": "docs/portal/icons/moneyhub.svg",
+      "group": "icons",
+      "bytes": 742,
+      "git_blob": "a889acf8029e094746c30ba527248532f826cf9f"
+    },
+    {
+      "path": "docs/portal/icons/practice.svg",
+      "group": "icons",
+      "bytes": 756,
+      "git_blob": "92c848685c2194d963a27c3a00d60d8389580ee8"
+    },
+    {
+      "path": "docs/portal/icons/projects.svg",
+      "group": "icons",
+      "bytes": 477,
+      "git_blob": "16dc342ea91683118d62d9535500073cf9371e91"
+    },
+    {
+      "path": "docs/portal/icons/real.svg",
+      "group": "icons",
+      "bytes": 608,
+      "git_blob": "391abdc260e107bdae534d06d6b5a6392a59a7fc"
+    },
+    {
+      "path": "docs/portal/icons/research.svg",
+      "group": "icons",
+      "bytes": 610,
+      "git_blob": "cbc2d26fff02b3b764b1f555d58c591fb2a5a356"
+    },
+    {
+      "path": "docs/portal/icons/reserve.svg",
+      "group": "icons",
+      "bytes": 417,
+      "git_blob": "5df23a080480485ea41a86aeccbd5473a8cf7261"
+    },
+    {
+      "path": "docs/portal/icons/tax.svg",
+      "group": "icons",
+      "bytes": 584,
+      "git_blob": "410a9b8f82863e3651eba493d4f5c437c4045297"
+    },
+    {
+      "path": "docs/portal/mascot.svg",
+      "group": "maximus",
+      "bytes": 2186,
+      "git_blob": "b91f87f4f6b065c53f56ddc08ff00eb602d8cdc6"
+    },
+    {
+      "path": "docs/portal/maximus-avatar.png",
+      "group": "maximus",
+      "bytes": 1602,
+      "git_blob": "e3786dee972b1b66202676c8741ff872121dc256"
+    },
+    {
+      "path": "docs/portal/maximus-welcome.png",
+      "group": "maximus",
+      "bytes": 1854,
+      "git_blob": "3f272b67ce3335de0fe517e1f9c2b610a78f81f7"
+    },
+    {
+      "path": "docs/portal/pixel-pattern.svg",
+      "group": "other",
+      "bytes": 791,
+      "git_blob": "5ebec40e17744c392bbbf192dcb60780ac330183"
+    },
+    {
+      "path": "docs/portal/social-preview-dark.png",
+      "group": "social",
+      "bytes": 30850,
+      "git_blob": "09c8b2dbb5cba256777c96258f7fabc09e8b28a2"
+    },
+    {
+      "path": "docs/portal/social-preview.png",
+      "group": "social",
+      "bytes": 30922,
+      "git_blob": "abdfa4101f4a79e054ebec185d0199242e289d3c"
+    },
+    {
+      "path": "docs/ruble/research-qr.svg",
+      "group": "research",
+      "bytes": 4248,
+      "git_blob": "d081b7219a10feffb435275ce2f852fe329e3344"
+    }
+  ]
+}
