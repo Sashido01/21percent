@@ -2,6 +2,7 @@
 """Check the deployed public portal, including module MIME and release consistency."""
 import argparse
 import hashlib
+import json
 from pathlib import Path
 import re
 import time
@@ -71,6 +72,13 @@ def probe(expect_current):
         ASSETS['ruble/questions/index.html'] = {'text/html'}
         ASSETS['ruble/questions/questions.css'] = {'text/css'}
         ASSETS['ruble/questions/questions.mjs'] = ASSETS['portal/app.mjs']
+        # Check every catalogued graphic in the published tree, including new ecosystem symbols.
+        catalog = json.loads((ROOT / 'assets/catalog.json').read_text(encoding='utf-8'))
+        media = {'.svg':'image/svg+xml','.png':'image/png','.gif':'image/gif','.webp':'image/webp','.jpg':'image/jpeg','.jpeg':'image/jpeg','.ico':'image/x-icon','.avif':'image/avif'}
+        for entry in catalog['assets']:
+            path = entry['path']
+            if path.startswith('docs/'):
+                ASSETS[path.removeprefix('docs/')] = {media[Path(path).suffix.lower()]}
     paths = list(ASSETS)
     assets = {path: fetch(path, nonce) for path in paths}
     html = assets[""][0].decode("utf-8")

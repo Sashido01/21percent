@@ -12,7 +12,7 @@
 
 </div>
 
-**PIXEL SIGNAL / Айдентика клуба** — [светлая карта](design/references/pixel-signal/light.png) · [тёмная карта](design/references/pixel-signal/dark.png) · [правила дизайна](docs/DESIGN.md) · [эмблемы клуба](https://sashido01.github.io/21percent/#achievements).
+**PIXEL SIGNAL / Айдентика клуба** — [светлая карта](design/references/pixel-signal/light.png) · [тёмная карта](design/references/pixel-signal/dark.png) · [правила дизайна](docs/DESIGN.md) · [все графические ассеты](assets/README.md) · [эмблемы клуба](https://sashido01.github.io/21percent/#achievements).
 
 **MAXIMUS** — единый персонаж PIXEL SIGNAL, маскот и Telegram-бот финансового клуба 21%. [Лекции клуба](https://sashido01.github.io/21percent/) · [Аватар MAXIMUS](docs/portal/maximus-avatar.png) · [Настройка @MaximusMD_bot](docs/TELEGRAM.md).
 

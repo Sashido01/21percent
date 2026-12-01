@@ -2,6 +2,7 @@
 
 - [О клубе](ABOUT.md)
 - [Стандарты бренда (BRAND GUIDE)](DESIGN.md)
+- [Все графические ассеты и исходники](../assets/README.md)
 - [Архитектура экосистемы](ECOSYSTEM.md)
 - [MAXIMUS: характер и сообщения](MAXIMUS.md)
 - [Каталог пасхалок](EASTER_EGGS.md)
