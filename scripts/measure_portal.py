@@ -1,0 +1,242 @@
+#!/usr/bin/env python3
+"""Repeatable local Chromium lab measurements; not field Core Web Vitals."""
+import argparse
+import json
+import math
+import os
+import platform
+from pathlib import Path
+import shutil
+import statistics
+import subprocess
+import tempfile
+import time
+from urllib.request import urlopen
+
+from browser_diagnostics import browser_process
+from check_portal_visual import DevTools, serve, ensure
+
+ROOT = Path(__file__).resolve().parents[1]
+REPEATS = 20
+NAV_REPEATS = 5
+
+
+def summarize(values):
+    if not values or any(not math.isfinite(x) or x < 0 for x in values):
+        raise ValueError("Invalid samples")
+    ordered = sorted(values)
+    result = {"n": len(values), "min": round(ordered[0], 3),
+              "median": round(statistics.median(ordered), 3),
+              "max": round(ordered[-1], 3)}
+    if len(values) >= 20:
+        result["p95"] = round(ordered[math.ceil(.95 * len(values)) - 1], 3)
+    return result
+
+
+def summarize_records(records):
+    if not records or any(set(row) != set(records[0]) for row in records):
+        raise ValueError("Inconsistent sample records")
+    return {key: summarize([row[key] for row in records]) for key in records[0]}
+
+
+def wait_for(predicate, process, timeout=15):
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline and process.poll() is None:
+        try:
+            result = predicate()
+            if result:
+                return result
+        except (OSError, ValueError, RuntimeError):
+            pass
+        time.sleep(.05)
+    raise RuntimeError("Measurement readiness timeout")
+
+
+def endpoint(profile):
+    try:
+        port = (profile / "DevToolsActivePort").read_text().splitlines()[0]
+        if not port.isdecimal():
+            return None
+        with urlopen(f"http://127.0.0.1:{port}/json/list", timeout=2) as response:
+            return next((x["webSocketDebuggerUrl"] for x in json.load(response)
+                         if x.get("type") == "page" and x.get("webSocketDebuggerUrl")), None)
+    except (OSError, ValueError, IndexError):
+        return None
+
+
+def navigate(dev, proc, url, research=False):
+    ready = ("document.body?.classList.contains('live-ready')" if research else
+             "!document.getElementById('library-controls')?.hidden && "
+             "!!document.querySelector('#resource-grid .reader-open')")
+    dev.call("Page.navigate", url=url)
+    wait_for(lambda: dev.evaluate("location.href===" + json.dumps(url) +
+             " && document.readyState==='complete' && (" + ready + ")"), proc)
+    return dev.evaluate("""(async()=>{
+      await document.fonts.ready;
+      await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+      const n=performance.getEntriesByType('navigation')[0];
+      if(!n||!n.loadEventEnd)throw Error('Missing completed navigation timing');
+      return {dom_content_loaded_ms:n.domContentLoadedEventEnd,
+              load_ms:n.loadEventEnd, ready_sample_ms:performance.now(),
+              transfer_bytes:n.transferSize+performance.getEntriesByType('resource')
+                .reduce((a,r)=>a+r.transferSize,0)};
+    })()""")
+
+
+def interaction(dev, action, verify):
+    # The first duration is synchronous dispatch + DOM update. The second is
+    # a two-animation-frame observation, not real input latency or INP.
+    return dev.evaluate("""(async()=>{
+      const act=(i)=>{""" + action + """};
+      const check=(i)=>{return (""" + verify + """);};
+      const rows=[];
+      for(let i=-2;i<""" + str(REPEATS) + """;i++){
+        const start=performance.now();
+        act(i);
+        if(!check(i))throw Error('Incorrect interaction result');
+        const sync=performance.now()-start;
+        await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+        if(i>=0)rows.push({sync_ms:sync,two_frames_ms:performance.now()-start});
+      }
+      return rows;
+    })()""")
+
+
+def heap(dev):
+    rows = dev.call("Performance.getMetrics")["metrics"]
+    values = {row["name"]: row["value"] for row in rows}
+    return {key: values[key] for key in ("JSHeapUsedSize", "JSHeapTotalSize", "Nodes")
+            if key in values}
+
+
+def measure(chrome):
+    report = {"schema": 1, "commit": subprocess.check_output(
+        ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
+        "version": (ROOT / "VERSION").read_text(encoding="utf-8").strip(),
+        "environment": {"os": platform.system(), "release": platform.release(),
+                        "machine": platform.machine(), "logical_cpus": os.cpu_count(),
+                        "browser": subprocess.check_output([chrome, "--version"], text=True).strip(),
+                        "viewport": [1440, 900], "reduced_motion": True,
+                        "server": "loopback", "profile": "isolated headless"},
+        "method": {"navigation_repeats": NAV_REPEATS, "interaction_repeats": REPEATS,
+                   "interaction_warmups": 2, "p95_min_samples": 20,
+                   "cold_cache": "cache disabled; browser already started",
+                   "warm_cache": "cache enabled; one unmeasured navigation",
+                   "timing_unit": "ms", "transfer_unit": "bytes"},
+        "scenarios": {}}
+    with tempfile.TemporaryDirectory() as tmp, serve(ROOT / "docs") as url:
+        profile = Path(tmp) / "profile"
+        profile.mkdir()
+        start = time.monotonic()
+        with browser_process([chrome, "--headless", "--no-sandbox", "--disable-dev-shm-usage",
+                              "--disable-background-networking", "--no-first-run",
+                              "--remote-debugging-port=0", "--remote-debugging-address=127.0.0.1",
+                              "--user-data-dir=" + str(profile), "--window-size=1440,900",
+                              "about:blank"], "portal-performance") as proc:
+            address = wait_for(lambda: endpoint(profile), proc, 20)
+            report["browser_endpoint_ms"] = round((time.monotonic()-start)*1000, 3)
+            dev = DevTools(address)
+            try:
+                dev.call("Page.enable")
+                dev.call("Network.enable")
+                dev.call("Performance.enable")
+                dev.call("Emulation.setDeviceMetricsOverride", width=1440, height=900,
+                         deviceScaleFactor=1, mobile=False)
+                dev.call("Emulation.setEmulatedMedia",
+                         features=[{"name":"prefers-reduced-motion","value":"reduce"}])
+                dev.call("Page.addScriptToEvaluateOnNewDocument", source="""
+                    window.__labErrors=0;
+                    addEventListener('error',()=>window.__labErrors++,true);
+                    addEventListener('unhandledrejection',()=>window.__labErrors++);
+                """)
+                for page, suffix in (("portal", "index.html"), ("ruble", "ruble/")):
+                    for disabled in (True, False):
+                        dev.call("Network.setCacheDisabled", cacheDisabled=disabled)
+                        if not disabled:
+                            navigate(dev, proc, url+suffix, page=="ruble")
+                        samples = []
+                        for _ in range(NAV_REPEATS):
+                            samples.append(navigate(dev, proc, url+suffix, page=="ruble"))
+                            ensure(dev.evaluate("window.__labErrors===0"), "Page error during navigation")
+                        report["scenarios"][page+("_cache_disabled" if disabled else "_cache_enabled")] = summarize_records(samples)
+                navigate(dev, proc, url+"index.html")
+                report["portal_heap_before"] = heap(dev)
+                action = """const s=document.getElementById('search');
+                    s.value=i%2===0?'цифровой рубль':'';
+                    s.dispatchEvent(new Event('input',{bubbles:true}));"""
+                verify = """document.getElementById('resource-grid').children.length>0 &&
+                    (i%2!==0 || !!document.querySelector('#resource-grid a[href="ruble/"]'))"""
+                report["scenarios"]["library_search"] = summarize_records(interaction(dev, action, verify))
+                for name, field, a, b in (
+                    ("real","nominal",12,13), ("reserve","shock",30000,31000),
+                    ("compound","compound-months",12,360), ("deposit","deposit-months",12,120),
+                    ("loan","loan-months",12,360), ("goal","goal-months",12,360),
+                    ("scenario","scenario-months",12,360)):
+                    action = ("const input=document.getElementById("+json.dumps(field)+");"
+                              "input.value=i%2===0?"+str(a)+":"+str(b)+";"
+                              "input.dispatchEvent(new Event('input',{bubbles:true}));")
+                    verify = ("!document.getElementById("+json.dumps(name+"-result")+").hidden && "
+                              "document.getElementById("+json.dumps(name+"-error")+").hidden")
+                    report["scenarios"]["calculator_"+name] = summarize_records(interaction(dev, action, verify))
+                report["portal_heap_after"] = heap(dev)
+                ensure(dev.evaluate("window.__labErrors===0"), "Portal error during interactions")
+                navigate(dev, proc, url+"ruble/", True)
+                report["ruble_heap_before"] = heap(dev)
+                action = "document.getElementById('show-all').click();"
+                verify = """document.getElementById('live-stage').dataset.mode===
+                    (i%2===0?'overview':'start')"""
+                report["scenarios"]["ruble_overview_toggle"] = summarize_records(interaction(dev, action, verify))
+                # One complete route, verifying every visual step. This is a
+                # single end-to-end observation, not a statistical distribution.
+                report["ruble_full_route"] = dev.evaluate("""(async()=>{
+                  const $=id=>document.getElementById(id);
+                  const start=performance.now();
+                  $('opening-start').click();
+                  let steps=0;
+                  for(let i=0;i<100&&$('live-stage').dataset.mode!=='final';i++){
+                    if($('live-stage').dataset.mode==='focus'){
+                      if(!document.querySelector('.r-chapter:not([hidden]) .research-visual'))
+                        throw Error('Missing visual');
+                      steps++;
+                    }
+                    $('r-next').click();
+                    await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+                  }
+                  return {steps,final:$('live-stage').dataset.mode==='final',
+                          duration_ms:performance.now()-start};
+                })()""")
+                ensure(report["ruble_full_route"]["steps"] == 30 and report["ruble_full_route"]["final"], "Incomplete research route")
+                report["ruble_heap_after"] = heap(dev)
+                ensure(dev.evaluate("window.__labErrors===0"), "Research error during interactions")
+                report["page_errors_observed"] = 0
+            finally:
+                try:
+                    dev.call("Browser.close")
+                except (OSError, RuntimeError, ValueError, EOFError):
+                    pass
+                finally:
+                    dev.close()
+                try:
+                    proc.wait(timeout=8)
+                except subprocess.TimeoutExpired:
+                    pass  # The owning context enforces bounded termination.
+    return report
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--out", type=Path, help="Optional JSON report path")
+    args = parser.parse_args()
+    chrome = next((shutil.which(n) for n in ("google-chrome", "chromium", "chromium-browser")
+                   if shutil.which(n)), None)
+    ensure(chrome, "Chrome or Chromium required")
+    report = measure(chrome)
+    data = json.dumps(report, ensure_ascii=False, sort_keys=True)
+    if args.out:
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        args.out.write_text(data + "\n", encoding="utf-8")
+    print("PORTAL_PERFORMANCE " + data, flush=True)
+
+
+if __name__ == "__main__":
+    main()
