@@ -80,3 +80,29 @@ test('Read-only command preflight permits approved commands but rejects duplicat
  const approved=await checkConfiguration(fakeConfiguration({getMyCommands:publicCommands}).api);assert.equal(approved.status,'PASS');
  const duplicate=await checkConfiguration(fakeConfiguration({getMyCommands:[publicCommands[0],publicCommands[0]]}).api);assert.equal(duplicate.status,'REVIEW');
 });
+
+test('Malformed batch or offset fails closed before any reply',async()=>{
+ const sent=[];const send=async r=>sent.push(r);
+ for(const id of [null,undefined,-1,1.5,'7',NaN,Infinity,Number.MAX_SAFE_INTEGER]){
+  for(const rows of [[update(1,'/start'),update(id,'/42')],[update(id,'/42'),update(1,'/start')]]){
+   await assert.rejects(processBatch(rows,undefined,send),/Invalid update ID/);
+   assert.equal(sent.length,0);
+  }
+ }
+ for(const offset of [null,-1,1.5,'7',NaN,Infinity,Number.MAX_SAFE_INTEGER+1]){
+  await assert.rejects(processBatch([update(1,'/start')],offset,send),/Invalid update offset/);
+  assert.equal(sent.length,0);
+ }
+ const malformed=Array(2);malformed[0]=update(1,'/start');
+ await assert.rejects(processBatch(malformed,undefined,send),/Invalid update ID/);
+ assert.equal(sent.length,0);
+});
+test('Valid boundary IDs and cancellation preserve bounded sequential processing',async()=>{
+ const sent=[];const send=async r=>sent.push(r);
+ const high=Number.MAX_SAFE_INTEGER-1;
+ assert.deepEqual(await processBatch([update(high,'/start')],high,send),{offset:Number.MAX_SAFE_INTEGER,replied:1,ignored:0});
+ assert.deepEqual(await processBatch([update(high,'/start')],Number.MAX_SAFE_INTEGER,send),{offset:Number.MAX_SAFE_INTEGER,replied:0,ignored:1});
+ const controller=new AbortController();controller.abort();
+ assert.deepEqual(await processBatch([update(1,'/start')],0,send,controller.signal),{offset:0,replied:0,ignored:0});
+ assert.equal(sent.length,1);
+});
