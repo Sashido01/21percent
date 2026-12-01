@@ -71,7 +71,7 @@ test('Pixel identity uses one geometry on portal and all logo variants',()=>{
  }
  const favicon=readFileSync(new URL('../docs/portal/club-icon.svg',import.meta.url),'utf8');
  assert.ok(paths.every(p=>favicon.includes('d="'+p+'"')));
- assert.ok(home.includes('href="portal/brand.css"')&&home.includes('href="portal/club-icon.svg"'));
+ assert.ok(home.includes('href="portal/brand.css?v='+readFileSync(new URL('../VERSION',import.meta.url),'utf8').trim()+'"')&&home.includes('href="portal/club-icon.svg"'));
  const ruble=readFileSync(new URL('../docs/ruble/index.html',import.meta.url),'utf8');
  assert.ok(!ruble.includes('brand.css')&&!ruble.includes('club-icon.svg'));
 });
