@@ -13,3 +13,6 @@ __pycache__/
 Thumbs.db
 .idea/
 .vscode/
+
+# Воспроизводимые результаты визуальных проверок
+visual-qa/
