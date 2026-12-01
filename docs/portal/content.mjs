@@ -1,4 +1,4 @@
-export const VERSION = '0.0.72';
+export const VERSION = '0.0.73';
 export const BASE = 'https://github.com/Sashido01/21percent/blob/main/';
 export const researchPublications = [
   {
