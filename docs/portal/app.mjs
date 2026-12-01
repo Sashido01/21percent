@@ -251,8 +251,12 @@ $('core-preview').hidden=false;selectCore('research');
 const sectionLinks=Array.from(document.querySelectorAll('.nav a[href^="#"]'));
 function highlightSection(id){const section=$(id)?.closest('section.section');const activeId=section?.id||id;for(const link of sectionLinks){if(link.hash==='#'+activeId)link.setAttribute('aria-current','location');else link.removeAttribute('aria-current');}}
 function activeSection(){
- const threshold=Math.min(220,window.innerHeight*.35);let current='';
+ const header=document.querySelector('.portal-header');
+ const sticky=header&&getComputedStyle(header).position==='sticky';
+ const threshold=Math.max(sticky?header.getBoundingClientRect().bottom+16:0,Math.min(220,window.innerHeight*.35));let current='';
  for(const link of sectionLinks){const section=document.getElementById(link.hash.slice(1));if(section&&section.getBoundingClientRect().top<=threshold)current=section.id;}
+ const last=$(sectionLinks.at(-1)?.hash.slice(1));
+ if(last&&window.scrollY+window.innerHeight>=document.documentElement.scrollHeight-2&&last.getBoundingClientRect().top<window.innerHeight)current=last.id;
  highlightSection(current);
 }
 for(const link of sectionLinks)link.addEventListener('click',()=>highlightSection(link.hash.slice(1)));

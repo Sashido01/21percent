@@ -456,3 +456,13 @@ test('OASIS virtual portfolio uses fictional periods and cent-accurate results',
  const registry=JSON.parse(readFileSync(new URL('../docs/portal/ecosystem.json',import.meta.url),'utf8'));
  const oasis=registry.components.find(c=>c.id==='oasis');assert.equal(oasis.status,'partial');assert.equal(oasis.href,'oasis/');
 });
+
+test('Portal navigation preserves generated destinations and separates Russian labels from codes',()=>{
+ const home=readFileSync(new URL('../docs/index.html',import.meta.url),'utf8');
+ const block=home.match(/<!-- ecosystem-nav:start -->([\s\S]*?)<!-- ecosystem-nav:end -->/)[1];
+ const links=[...block.matchAll(/<a href="(#[a-z-]+)"><span class="nav-label">([^<]+)<\/span>(?:<small>([^<]+)<\/small>)?<\/a>/g)];
+ assert.deepEqual(links.map(m=>m[1]),["#research","#ecosystem","#feed","#library","#practice","#projects","#community","#mascot"]);
+ assert.deepEqual(links.map(m=>m[3]).filter(Boolean),['ENDURANCE','MATRIX','MAXIMUS']);
+ for(const m of links)assert.ok(home.includes('id="'+m[1].slice(1)+'"'));
+ assert.ok(home.includes('class="top portal-header"')&&home.includes('data-page="portal"'));
+});

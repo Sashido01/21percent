@@ -13,6 +13,8 @@ from import_design_references import EXPECTED, REL, ROOT, validate
 
 VIEWS = {
     "desktop-home": ("Главная / компьютер", 1440, 1000, ""),
+    "desktop-menu-boundary": ("Меню / граница настольной компоновки", 1200, 900, ""),
+    "tablet-menu-boundary": ("Меню / граница компактной компоновки", 1199, 900, ""),
     "desktop-ecosystem": ("Экосистема / компьютер", 1440, 1000, "#ecosystem"),
     "mobile-ecosystem": ("Экосистема / телефон", 390, 844, "#ecosystem"),
     "desktop-universe": ("Вселенная / компьютер", 1440, 1000, "universe/"),
