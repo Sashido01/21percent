@@ -1,7 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {mkdtemp,readdir,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {spawnSync} from 'node:child_process';
 import {replyTo,publicCommands,username,portal} from '../bot/maximus.mjs';
-import {processBatch,runTelegram,makeApi,checkConfiguration} from '../bot/telegram.mjs';
+import {processBatch,runTelegram,runGuardedTelegram,makeApi,checkConfiguration} from '../bot/telegram.mjs';
 function update(id,text,opts={}){
  return {update_id:id,message:{chat:{id:123,type:'private'},from:{is_bot:false},text,entities:[{type:'bot_command',offset:0,length:text.split(/\s/)[0].length}],...opts}};
 }
@@ -105,4 +109,103 @@ test('Valid boundary IDs and cancellation preserve bounded sequential processing
  const controller=new AbortController();controller.abort();
  assert.deepEqual(await processBatch([update(1,'/start')],0,send,controller.signal),{offset:0,replied:0,ignored:0});
  assert.equal(sent.length,1);
+});
+
+async function withGuard(fn){
+ const dir=await mkdtemp(join(tmpdir(),'maximus-guard-'));
+ try{await fn(join(dir,'session.lock'),dir);}
+ finally{await rm(dir,{recursive:true,force:true});}
+}
+function runtimeApi(handler){
+ return async(method,body,signal)=>{
+  if(method==='getMe')return {is_bot:true,username};
+  if(method==='getWebhookInfo')return {url:''};
+  return handler(method,body,signal);
+ };
+}
+test('Guard blocks a second consumer before API access and releases after confirmed stop',async()=>{
+ await withGuard(async(guard,dir)=>{
+  const controller=new AbortController(),logs=[],calls=[];
+  let entered,release;const ready=new Promise(r=>entered=r),wait=new Promise(r=>release=r);
+  const api=runtimeApi(async(method,body)=>{
+   calls.push({method,body});
+   if(method==='getUpdates'){entered();await wait;return [];}
+  });
+  const first=runGuardedTelegram(api,controller.signal,r=>logs.push(r),guard);
+  await ready;
+  await assert.rejects(runGuardedTelegram(async()=>{assert.fail('Second consumer contacted API');},undefined,()=>{},guard),/already active or recovery required/);
+  controller.abort();release();await first;
+  assert.deepEqual(await readdir(dir),[]);
+  assert.equal(logs.at(-1).status,'released');
+ });
+});
+test('Orderly stop after sending acknowledges only completed IDs, not returned rows',async()=>{
+ await withGuard(async(guard,dir)=>{
+  const controller=new AbortController(),calls=[],logs=[];
+  const api=runtimeApi(async(method,body)=>{
+   calls.push({method,body});
+   if(method==='getUpdates')return body.timeout===0?[update(7,'/42')]:[update(5,'/start'),update(6,'/42')];
+   if(method==='sendMessage'){controller.abort();return {message_id:7};}
+  });
+  await runGuardedTelegram(api,controller.signal,r=>logs.push(r),guard);
+  assert.deepEqual(calls.map(c=>c.method),['getUpdates','sendMessage','getUpdates']);
+  assert.equal(calls.at(-1).body.offset,6);assert.equal(calls.at(-1).body.timeout,0);
+  assert.ok(logs.some(r=>r.event==='maximus_acknowledged_on_stop'));
+  assert.deepEqual(await readdir(dir),[]);
+ });
+});
+test('Uncertain send or final acknowledgement retains guard; restart makes no API calls',async()=>{
+ for(const failure of ['sendMessage','ack']){
+  await withGuard(async(guard,dir)=>{
+   const controller=new AbortController(),logs=[];
+   const api=runtimeApi(async(method,body)=>{
+    if(method==='getUpdates'){
+     if(body.timeout===0)throw Error('ack timeout');
+     return [update(5,'/start')];
+    }
+    if(failure==='sendMessage')throw Error('send timeout');
+    controller.abort();return {message_id:1};
+   });
+   await assert.rejects(runGuardedTelegram(api,controller.signal,r=>logs.push(r),guard),/timeout/);
+   assert.deepEqual(await readdir(guard),[]);
+   assert.equal(logs.at(-1).status,'recovery_required');
+   assert.ok(!JSON.stringify(logs).includes('chat_id'));
+   await assert.rejects(runGuardedTelegram(async()=>assert.fail('Replay attempted'),undefined,()=>{},guard),/recovery required/);
+   assert.deepEqual(await readdir(dir),['session.lock']);
+  });
+ }
+});
+test('No persisted offset after empty acknowledged queue; error before first send releases guard',async()=>{
+ await withGuard(async(guard,dir)=>{
+  const offsets=[],controller=new AbortController();let polls=0;
+  const api=runtimeApi(async(method,body)=>{
+   if(method==='sendMessage')return {message_id:1};
+   offsets.push(body.offset);polls++;
+   if(polls===1)return [update(100,'/start')];
+   if(polls===2)return [];
+   controller.abort();return [];
+  });
+  await runGuardedTelegram(api,controller.signal,()=>{},guard);
+  assert.deepEqual(offsets,[undefined,101,undefined]);
+  await assert.rejects(runGuardedTelegram(async()=>{throw Error('network failure');},undefined,()=>{},guard),/network failure/);
+  assert.deepEqual(await readdir(dir),[]);
+ });
+});
+test('Abrupt child process exit leaves guard and prevents automatic replay',async()=>{
+ await withGuard(async(guard,dir)=>{
+  const moduleUrl=new URL('../bot/telegram.mjs',import.meta.url).href;
+  const code=`import {runGuardedTelegram} from ${JSON.stringify(moduleUrl)};
+   const api=async method=>{
+    if(method==='getMe')return {is_bot:true,username:'MaximusMD_bot'};
+    if(method==='getWebhookInfo')return {url:''};
+    if(method==='getUpdates')return [{update_id:5,message:{chat:{id:123,type:'private'},text:'/start',entities:[{type:'bot_command',offset:0,length:6}]}}];
+    if(method==='sendMessage')process.exit(17);
+   };
+   await runGuardedTelegram(api,undefined,()=>{},process.argv[1]);`;
+  const child=spawnSync(process.execPath,['--input-type=module','-e',code,guard],{timeout:10000,encoding:'utf8',windowsHide:true});
+  assert.equal(child.status,17);assert.equal(child.error,undefined);
+  assert.deepEqual(await readdir(guard),[]);
+  await assert.rejects(runGuardedTelegram(async()=>assert.fail('Restart contacted API'),undefined,()=>{},guard),/recovery required/);
+  assert.deepEqual(await readdir(dir),['session.lock']);
+ });
 });
