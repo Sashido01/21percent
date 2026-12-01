@@ -26,6 +26,10 @@ jobs:
           fetch-depth: 0
       - name: Test repository maintenance safeguards
         run: python3 -m unittest discover -s scripts -p test_repository_maintenance.py -v
+      - name: Test project state snapshot
+        run: |
+          python3 -m unittest discover -s scripts -p test_project_state.py -v
+          python3 scripts/project_state.py
       - name: Validate repository
         run: python3 scripts/check_repository.py
 
