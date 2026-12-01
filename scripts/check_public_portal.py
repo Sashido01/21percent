@@ -87,6 +87,7 @@ def probe(expect_current):
         check('href="../#research"' in assets['ruble/index.html'][0].decode('utf-8'), 'Missing return to root lecture contents')
         check(re.search(r'<html[^>]+data-theme="dark"', html) and '<meta name="theme-color" content="#0B1016">' in html, 'Missing static dark default')
         check('<h2 id="mascot-title">MAXIMUS</h2>' in html and '@MaximusMD_bot' in html, 'Missing mascot identity or registered username')
+        check('id="community-idea"' in html and 'href="https://github.com/Sashido01/21percent/issues/new?template=idea.md"' in html and 'href="https://t.me/MaximusMD_bot"' in html, 'Missing community entry links')
         check('property="og:image" content="' + BASE + 'portal/social-preview-dark.png"' in html, 'Missing dark social preview')
         check('id="live-text"' in assets['ruble/index.html'][0].decode('utf-8') and 'data-faq-item' in assets['ruble/index.html'][0].decode('utf-8') and 'data-presentation-mode="living-canvas"' in assets['ruble/index.html'][0].decode('utf-8'), 'Missing single visual-first living map or full content')
         expected = (ROOT / "VERSION").read_text(encoding="utf-8").strip()

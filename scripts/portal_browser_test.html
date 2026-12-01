@@ -141,6 +141,16 @@ async function run(){
   }
  }
  w.clubTheme.apply(resetTheme);frame.width=resetWidth;await tick();
+ const communityLinks=['community-idea','community-discuss','community-rules','maximus-telegram'];
+ const communityTheme=d.documentElement.dataset.theme,communityWidth=frame.width;
+ for(const theme of ['light','dark']){
+  w.clubTheme.apply(theme);
+  for(const width of [320,390,1440]){
+   frame.width=String(width);await tick();
+   for(const id of communityLinks){const link=$(id),r=link.getBoundingClientRect();check(link.tagName==='A'&&link.href.startsWith('https://')&&r.width>0&&r.height>=44&&r.left>=-2&&r.right<=d.documentElement.clientWidth+2,'community entry '+id+' '+theme+' '+width);}
+  }
+ }
+ w.clubTheme.apply(communityTheme);frame.width=communityWidth;await tick();
  const practiceLinks=[...$('practice-index').querySelectorAll('a')];check(practiceLinks.length===practiceCalculators.length,'practice menu count');
  const oldScroll=d.documentElement.style.scrollBehavior;d.documentElement.style.scrollBehavior='auto';
  for(const item of practiceCalculators){
@@ -155,7 +165,7 @@ async function run(){
  $('search').value='сравнение сценариев';$('search').dispatchEvent(new w.Event('input',{bubbles:true}));const direct=$('resource-grid').querySelector('a[href="#scenario-title"]');check(direct,'practice link in search');direct.click();await tick();check(w.location.hash==='#scenario-title','library opens calculation');$('clear-search').click();
  d.documentElement.style.scrollBehavior=oldScroll;
  const nojs=document.createElement('iframe');nojs.title='Проверка ссылок без JavaScript';nojs.setAttribute('sandbox','allow-same-origin');nojs.hidden=true;const nojsLoaded=new Promise(resolve=>nojs.addEventListener('load',resolve,{once:true}));nojs.src='index.html';document.body.append(nojs);await nojsLoaded;
- const nd=nojs.contentDocument;check(nd.documentElement.dataset.theme==='dark'&&nojs.contentWindow.getComputedStyle(nd.documentElement).colorScheme==='dark'&&nd.querySelector('meta[name=theme-color]').content==='#0B1016','static dark default without JavaScript');check(nd.getElementById('library-controls').hidden&&nd.querySelectorAll('#practice-index a').length===practiceCalculators.length,'static practice menu without JavaScript');
+ const nd=nojs.contentDocument;for(const id of communityLinks)check(nd.getElementById(id)?.tagName==='A','static community entry '+id);check(nd.documentElement.dataset.theme==='dark'&&nojs.contentWindow.getComputedStyle(nd.documentElement).colorScheme==='dark'&&nd.querySelector('meta[name=theme-color]').content==='#0B1016','static dark default without JavaScript');check(nd.getElementById('library-controls').hidden&&nd.querySelectorAll('#practice-index a').length===practiceCalculators.length,'static practice menu without JavaScript');
  for(const item of practiceCalculators){const hash=calculatorHref(item);check(nd.querySelector('#resource-grid a[href="'+hash+'"]')&&nd.getElementById(hash.slice(1))&&nd.getElementById(hash.slice(1)).closest('.lab').querySelector('a[href="#practice-index"]'),'static practice links '+item.id);}
  for(const doc of [d,nd]){
   check(doc.getElementById('main').firstElementChild.id==='research'&&doc.querySelector('#research-catalog h2')?.textContent==='Цифровой рубль','root lecture contents without reliance on JavaScript');
