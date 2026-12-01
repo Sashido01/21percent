@@ -68,8 +68,10 @@ def navigate(dev, proc, url, research=False):
     ready = ("document.body?.classList.contains('live-ready')" if research else
              "!document.getElementById('library-controls')?.hidden && "
              "!!document.querySelector('#resource-grid .reader-open')")
+    previous_origin = dev.evaluate("performance.timeOrigin")
     dev.call("Page.navigate", url=url)
     wait_for(lambda: dev.evaluate("location.href===" + json.dumps(url) +
+             " && performance.timeOrigin!==" + json.dumps(previous_origin) +
              " && document.readyState==='complete' && (" + ready + ")"), proc)
     return dev.evaluate("""(async()=>{
       await document.fonts.ready;
