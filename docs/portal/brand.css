@@ -78,3 +78,7 @@ body{background:radial-gradient(ellipse at 86% 0%,#A970FF12,transparent 46rem),v
 .lecture-index .research-entry h2{font-size:clamp(21px,2.4vw,29px);line-height:1.2;margin:0 0 6px}
 .lecture-index .research-entry .button{min-height:44px}
 .club-hero-title{margin:0 0 20px;line-height:1.02;letter-spacing:-.04em}
+
+/* Participation links work without JavaScript and keep the approved theme. */
+.community-actions{display:flex;flex-wrap:wrap;gap:8px}
+.community-actions .button,#maximus-telegram{min-height:44px;white-space:normal;overflow-wrap:anywhere;max-width:100%;text-align:center}

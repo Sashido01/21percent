@@ -338,3 +338,12 @@ test('MAXIMUS avatar preserves the approved mascot and exact raster',async()=>{
   assert.doesNotMatch(s,/(?:Пикс(?: \(PIX\)| 21%|, робот|<\/h2>)|Pix21ClubBot|PixelSignal21Bot)/u,path);
  }
 });
+
+test('Community entry and MAXIMUS links are static, scoped and honest',()=>{
+ const home=readFileSync(new URL('../docs/index.html',import.meta.url),'utf8');
+ const idea=readFileSync(new URL('../.github/ISSUE_TEMPLATE/idea.md',import.meta.url),'utf8');
+ assert.ok(home.includes('id="community-idea"')&&home.includes('https://github.com/Sashido01/21percent/issues/new?template=idea.md'));
+ assert.ok(home.includes('id="maximus-telegram"')&&home.includes('href="https://t.me/MaximusMD_bot"'));
+ assert.ok(home.includes('запуск Mini App подтверждается отдельно')&&home.includes('Новые исследования и презентации начинаются только после согласования цели'));
+ assert.ok(idea.includes('не означает согласование')&&idea.includes('финансовые реквизиты'));
+});
