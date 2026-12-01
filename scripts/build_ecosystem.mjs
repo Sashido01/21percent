@@ -13,8 +13,8 @@ function renderReadme(r){return `<table>\n${validate(r).filter(c=>c.public).map(
 function renderCards(r){return r.components.filter(c=>c.public).map(c=>`<article class="universe-card" data-component="${c.id}" data-state="${c.status}" data-code="${c.code}"${c.navLabel?` data-nav-label="${escapeHtml(c.navLabel)}"`:""} style="--component-accent:${c.accent}"><div class="universe-symbol"><img src="${c.symbol}" width="64" height="64" alt="" aria-hidden="true"></div><div class="universe-copy"><h3>${escapeHtml(c.name)}</h3><p class="micro">${c.code}</p><p class="universe-description">${escapeHtml(c.description)}</p><p class="universe-status"><strong>${statusLabel(c.status)}</strong> · ${escapeHtml(c.availability)}</p>${c.href?`<a class="button secondary" href="${c.href}">${escapeHtml(c.cta)} ↗</a>`:""}</div></article>`).join("\n");}
 function renderNav(r){
  const by=id=>r.components.find(c=>c.id===id);
- const link=(href,label,code)=>`<a href="${href}"><span class="nav-label">${escapeHtml(label)}</span>${code?`<small>${escapeHtml(code)}</small>`:""}</a>`;
- const anchor=id=>{const c=by(id);return link(c.href,c.navLabel,c.code);};
+ const link=(href,label)=>`<a href="${href}"><span class="nav-label">${escapeHtml(label)}</span></a>`;
+ const anchor=id=>{const c=by(id);return link(c.href,c.navLabel);};
  return [anchor("endurance"),link("#ecosystem","Вселенная"),link("#feed","Лента"),link("#library","Библиотека"),anchor("matrix"),link("#projects","Проекты"),link("#community","Сообщество"),anchor("maximus")].join("");
 }
 function renderUniverse(r){const items=r.components.filter(c=>c.public),by=id=>items.find(c=>c.id===id);return `<!doctype html>
@@ -39,7 +39,12 @@ validate(registry);
 function output(path,value){if(check){if(read(path)!==value)throw Error('Неактуальный результат: '+path);}else writeFileSync(new URL(path,root),value,'utf8');}
 if(!check){mkdirSync(new URL('docs/portal/ecosystem/',root),{recursive:true});mkdirSync(new URL('docs/universe/',root),{recursive:true});}
 output('README.md',between(read('README.md'),'ecosystem-readme',renderReadme(registry)));
-output('docs/index.html',between(between(read('docs/index.html'),'ecosystem-cards',renderCards(registry)),'ecosystem-nav',renderNav(registry)));
+const version=read('VERSION').trim();
+if(!/^\d+\.\d+\.\d+$/.test(version))throw Error('Некорректная версия портала');
+const home=between(between(read('docs/index.html'),'ecosystem-cards',renderCards(registry)),'ecosystem-nav',renderNav(registry));
+const stylesheet=/href="portal\/brand\.css(?:\?v=\d+\.\d+\.\d+)?"/g;
+if([...home.matchAll(stylesheet)].length!==1)throw Error('Нет единственной ссылки на стили портала');
+output('docs/index.html',home.replace(stylesheet,'href="portal/brand.css?v='+version+'"'));
 output('docs/universe/index.html',renderUniverse(registry));
 output('docs/404.html',render404(registry,JSON.parse(read('docs/portal/easter-eggs.json'))));
 output('docs/ECOSYSTEM.md',renderDoc(registry));

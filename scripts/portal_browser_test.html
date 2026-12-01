@@ -46,7 +46,13 @@ async function run(){
  $('theme-toggle').click();check(d.documentElement.dataset.theme==='dark'&&$('theme-toggle').getAttribute('aria-pressed')==='true','dark theme restored');check(w.localStorage.getItem('21percent.theme')==='dark','dark preference saved');
  $('theme-toggle').click();check(d.documentElement.dataset.theme==='light','light theme for remaining explicit-theme checks');
  const header=d.querySelector('.portal-header'),headerInner=header.querySelector('.top-inner'),menu=header.querySelector('.nav'),menuLinks=[...menu.querySelectorAll('a')],logo=header.querySelector('.wordmark'),tools=header.querySelector('.top-tools');
- check(menuLinks.length===8,'eight menu links');
+ const expectedMenu=["Лекции","Вселенная","Лента","Библиотека","Практикум","Проекты","Сообщество","Помощник"];
+ check(menuLinks.length===8&&menuLinks.every((a,i)=>a.textContent.trim()===expectedMenu[i]&&!a.querySelector('small')),'eight exact Russian menu labels');
+ const brandStyle=d.querySelector('link[href^="portal/brand.css?v="]');
+ check(brandStyle&&brandStyle.getAttribute('href')==='portal/brand.css?v='+$('version').textContent.trim(),'versioned brand stylesheet');
+ brandStyle.disabled=true;await tick();
+ check(menuLinks.every((a,i)=>a.innerText.trim()===expectedMenu[i]),'menu remains readable without brand stylesheet');
+ brandStyle.disabled=false;await tick();
  for(const theme of ['dark','light']){
   if(d.documentElement.dataset.theme!==theme)$('theme-toggle').click();
   for(const width of [320,360,379,380,390,520,521,760,761,900,901,1050,1051,1199,1200,1280,1440,1920]){
@@ -56,9 +62,9 @@ async function run(){
    check(!overlap(nav,mark)&&!overlap(nav,toolRect)&&!overlap(mark,toolRect),'header regions do not overlap '+theme+' '+width);
    check(menu.scrollWidth<=menu.clientWidth+2&&w.getComputedStyle(header).position===(width>=1200?'sticky':'static'),'menu layout and stickiness '+theme+' '+width);
    for(const [i,a] of menuLinks.entries()){
-    const b=boxes[i],label=a.querySelector('.nav-label'),code=a.querySelector('small');
+    const b=boxes[i],label=a.querySelector('.nav-label');
     check(b.width>=44&&b.height>=44&&contained(b,nav)&&a.scrollWidth<=a.clientWidth+2&&contained(label.getBoundingClientRect(),b),'menu item fit '+theme+' '+width+' '+a.hash);
-    if(code)check(contained(code.getBoundingClientRect(),b)&&code.getBoundingClientRect().top>=label.getBoundingClientRect().bottom+1,'code below Russian label '+theme+' '+width+' '+a.hash);
+    check(a.innerText.trim()===expectedMenu[i],'no joined codes '+theme+' '+width+' '+a.hash);
     for(let j=0;j<i;j++)check(!overlap(b,boxes[j]),'menu item overlap '+theme+' '+width);
    }
    for(const control of tools.children)if(!control.hidden)check(contained(control.getBoundingClientRect(),toolRect)&&control.getBoundingClientRect().height>=44,'header tools fit '+theme+' '+width);
@@ -244,7 +250,7 @@ async function run(){
  $('search').value='сравнение сценариев';$('search').dispatchEvent(new w.Event('input',{bubbles:true}));const direct=$('resource-grid').querySelector('a[href="#scenario-title"]');check(direct,'practice link in search');direct.click();await tick();check(w.location.hash==='#scenario-title','library opens calculation');$('clear-search').click();
  d.documentElement.style.scrollBehavior=oldScroll;
  const nojs=document.createElement('iframe');nojs.title='Проверка ссылок без JavaScript';nojs.setAttribute('sandbox','allow-same-origin');nojs.hidden=true;const nojsLoaded=new Promise(resolve=>nojs.addEventListener('load',resolve,{once:true}));nojs.src='index.html';document.body.append(nojs);await nojsLoaded;
- const nd=nojs.contentDocument;check(nd.querySelectorAll('.portal-header .nav a').length===8&&[...nd.querySelectorAll('.portal-header .nav a')].every(a=>a.querySelector('.nav-label')&&nd.getElementById(a.hash.slice(1))),'all static menu destinations');for(const id of communityLinks)check(nd.getElementById(id)?.tagName==='A','static community entry '+id);check(nd.documentElement.dataset.theme==='dark'&&nojs.contentWindow.getComputedStyle(nd.documentElement).colorScheme==='dark'&&nd.querySelector('meta[name=theme-color]').content==='#0B1016','static dark default without JavaScript');check(nd.getElementById('library-controls').hidden&&nd.querySelectorAll('#practice-index a').length===practiceCalculators.length,'static practice menu without JavaScript');
+ const nd=nojs.contentDocument;check(nd.querySelectorAll('.portal-header .nav a').length===8&&[...nd.querySelectorAll('.portal-header .nav a')].every((a,i)=>a.querySelector('.nav-label')&&a.textContent.trim()===expectedMenu[i]&&!a.querySelector('small')&&nd.getElementById(a.hash.slice(1))),'all static menu destinations');for(const id of communityLinks)check(nd.getElementById(id)?.tagName==='A','static community entry '+id);check(nd.documentElement.dataset.theme==='dark'&&nojs.contentWindow.getComputedStyle(nd.documentElement).colorScheme==='dark'&&nd.querySelector('meta[name=theme-color]').content==='#0B1016','static dark default without JavaScript');check(nd.getElementById('library-controls').hidden&&nd.querySelectorAll('#practice-index a').length===practiceCalculators.length,'static practice menu without JavaScript');
  for(const item of practiceCalculators){const hash=calculatorHref(item);check(nd.querySelector('#resource-grid a[href="'+hash+'"]')&&nd.getElementById(hash.slice(1))&&nd.getElementById(hash.slice(1)).closest('.lab').querySelector('a[href="#practice-index"]'),'static practice links '+item.id);}
  for(const item of practiceCalculators){const exercise=nd.querySelector('[data-exercise="'+item.id+'"]'),details=exercise?.querySelector('.exercise-solution');check(details&&!details.open&&details.querySelectorAll('li').length>=2&&exercise.querySelector('.exercise-load').hidden&&exercise.querySelector('.exercise-attempt').hidden,'static self-check '+item.id);details.querySelector('summary').click();check(details.open,'native self-check without JavaScript '+item.id);details.querySelector('summary').click();}
  for(const doc of [d,nd]){

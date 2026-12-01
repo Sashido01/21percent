@@ -457,12 +457,16 @@ test('OASIS virtual portfolio uses fictional periods and cent-accurate results',
  const oasis=registry.components.find(c=>c.id==='oasis');assert.equal(oasis.status,'partial');assert.equal(oasis.href,'oasis/');
 });
 
-test('Portal navigation preserves generated destinations and separates Russian labels from codes',()=>{
+test('Portal navigation uses only Russian labels even without CSS and versions its stylesheet',()=>{
  const home=readFileSync(new URL('../docs/index.html',import.meta.url),'utf8');
  const block=home.match(/<!-- ecosystem-nav:start -->([\s\S]*?)<!-- ecosystem-nav:end -->/)[1];
- const links=[...block.matchAll(/<a href="(#[a-z-]+)"><span class="nav-label">([^<]+)<\/span>(?:<small>([^<]+)<\/small>)?<\/a>/g)];
- assert.deepEqual(links.map(m=>m[1]),["#research","#ecosystem","#feed","#library","#practice","#projects","#community","#mascot"]);
- assert.deepEqual(links.map(m=>m[3]).filter(Boolean),['ENDURANCE','MATRIX','MAXIMUS']);
+ const links=[...block.matchAll(/<a href="(#[a-z-]+)"><span class="nav-label">([^<]+)<\/span><\/a>/g)];
+ assert.deepEqual(links.map(m=>[m[1],m[2]]),[["#research","Лекции"],["#ecosystem","Вселенная"],["#feed","Лента"],["#library","Библиотека"],["#practice","Практикум"],["#projects","Проекты"],["#community","Сообщество"],["#mascot","Помощник"]]);
+ assert.equal((block.match(/<a\b/g)||[]).length,8);
+ assert.ok(!/<small\b|ENDURANCE|MATRIX|MAXIMUS/.test(block));
+ const version=readFileSync(new URL('../VERSION',import.meta.url),'utf8').trim();
+ assert.ok(home.includes('href="portal/brand.css?v='+version+'"'));
+ for(const code of ['ENDURANCE','MATRIX','MAXIMUS'])assert.ok(home.match(/<!-- ecosystem-cards:start -->([\s\S]*?)<!-- ecosystem-cards:end -->/)[1].includes(code));
  for(const m of links)assert.ok(home.includes('id="'+m[1].slice(1)+'"'));
  assert.ok(home.includes('class="top portal-header"')&&home.includes('data-page="portal"'));
 });
