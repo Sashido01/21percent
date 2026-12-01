@@ -4,9 +4,9 @@ import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
 import {syncResearchSections,validateResearchPublications,validateResearchPages,renderResearchLibraryCard,validateApprovedResearch} from './build_research_catalog.mjs';
 import {syncPracticeIndex,renderPracticeLink,renderPracticeCard} from './build_practice_index.mjs';
-import {practiceExercises,renderPracticeExercise,renderExerciseLoad} from './practice_exercises.mjs';
+import {practiceExercises,renderPracticeExercise,renderExerciseLoad,renderExerciseAttempt} from './practice_exercises.mjs';
 import {VERSION,resources,projects,selectResources,practiceCalculators,calculatorHref,calculatorCountLabel} from '../docs/portal/content.mjs';
-import {realReturn,reserveCalc,compoundSavings,compareDeposit,annuityLoan,financialGoal,compareSavingsScenarios} from '../docs/portal/calculations.mjs';
+import {realReturn,reserveCalc,compoundSavings,compareDeposit,annuityLoan,financialGoal,compareSavingsScenarios,checkExerciseAnswer} from '../docs/portal/calculations.mjs';
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-7);
 test('real return normal case',()=>{const r=realReturn(100000,12,8);near(r.rate,3.7037037037037);near(r.nominalValue,112000);near(r.realValue,103703.7037037);});
 test('real return loss and zero capital',()=>{near(realReturn(10,-100,0).rate,-100);near(realReturn(0,12,8).realValue,0);near(realReturn(100,0,-20).realValue,125);});
@@ -413,4 +413,17 @@ test('MATRIX preset maps finite inputs to its own form and escapes serialized va
  }
  assert.throws(()=>syncPracticeIndex(home.replace('<input id="capital" type="number"','<input id="not-capital" type="number"')));
  assert.ok(renderExerciseLoad({fields:['"><script>'],args:[0]}).includes('&lt;script&gt;'));
+});
+
+test('MATRIX answers are compared exactly in hundredths and invalid values are rejected',()=>{
+ for(const [a,b] of [[0,0],[-0,0],[-3.57,-3.57],[96428.57,96428.57],[1e9,1e9]])assert.equal(checkExerciseAnswer(a,b),true);
+ for(const [a,b] of [[-3.56,-3.57],[0.01,0],[96428.58,96428.57]])assert.equal(checkExerciseAnswer(a,b),false);
+ for(const a of [NaN,Infinity,-Infinity,undefined,null,'0',.001,1e9+1])assert.equal(checkExerciseAnswer(a,0),null);
+ assert.equal(checkExerciseAnswer(0,NaN),null);
+ const home=readFileSync(new URL('../docs/index.html',import.meta.url),'utf8');
+ for(const e of practiceExercises){
+  assert.ok(home.includes(renderExerciseAttempt(e)));
+  assert.ok(e.answers.every(([,label,value,unit])=>label&&unit&&checkExerciseAnswer(value,value)===true));
+ }
+ assert.ok(renderExerciseAttempt({id:'x',answers:[['x','<script>',1,'₽']]}).includes('&lt;script&gt;'));
 });
