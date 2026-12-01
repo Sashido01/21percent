@@ -10,7 +10,7 @@ import subprocess
 ROOT = Path(__file__).resolve().parents[1]
 SUFFIXES = {".svg", ".png", ".gif", ".webp", ".jpg", ".jpeg", ".ico", ".avif"}
 SECTIONS = [
-    ("references", "Утверждённые эталоны"), ("brand", "Основная айдентика"),
+    ("references", "Эталоны и архивы"), ("brand", "Основная айдентика"),
     ("ecosystem", "Символы экосистемы"), ("maximus", "MAXIMUS"),
     ("achievements", "Эмблемы достижений"), ("icons", "Пиксельные иконки"),
     ("social", "Социальные носители"), ("research", "Графика принятой лекции"),

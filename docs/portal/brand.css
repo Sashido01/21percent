@@ -58,7 +58,7 @@ body{background:radial-gradient(ellipse at 86% 0%,#A970FF12,transparent 46rem),v
 /* Mascot and modular pattern; isolated from the accepted research. */
 .mascot-panel{display:grid;grid-template-columns:minmax(0,240px) minmax(0,1fr);align-items:center;gap:24px;padding:24px;border:1px solid var(--subline);border-radius:12px;background:var(--panel) url("pixel-pattern.svg") right bottom/96px 96px no-repeat;color:var(--paper)}
 .mascot-panel>div{min-width:0;padding:0 40px 32px 0}
-.mascot-art{display:block;width:100%;height:auto;max-width:240px;justify-self:center}
+.mascot-art{display:block;width:100%;height:auto;max-width:240px;justify-self:center;border-radius:12px;object-fit:contain}
 @media(max-width:600px){.mascot-panel{grid-template-columns:1fr;gap:12px;padding:16px}.mascot-panel>div{padding-right:0;padding-bottom:48px}.mascot-art{max-width:180px}}
 
 /* Practice navigation uses the existing button and theme tokens. */
@@ -93,7 +93,7 @@ body{background:radial-gradient(ellipse at 86% 0%,#A970FF12,transparent 46rem),v
 .universe-symbol{width:64px;height:64px;display:grid;place-items:center;background:#0B1016;border-radius:9px}.universe-symbol img{max-width:100%;height:auto}.universe-copy h3{margin:0 0 8px;line-height:1.18;font-size:clamp(17px,2vw,22px)}.universe-copy .micro{margin-bottom:5px}.universe-copy p{font-size:14px;margin-bottom:12px}.universe-status{color:var(--muted)}.universe-copy .button{min-height:44px;white-space:normal;text-align:center;padding:9px 12px}.universe-card:focus-within{border-color:var(--signal)}.universe-card[data-state=planned]{border-top-style:dashed}.nav{flex-wrap:wrap;gap:8px 16px}.nav a{white-space:normal}
 @media(max-width:1100px){.universe-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:640px){.universe-grid{grid-template-columns:1fr}.universe-card{padding:14px;gap:12px;grid-template-columns:48px minmax(0,1fr)}.universe-symbol{width:48px;height:48px}.universe-copy .button{width:100%}}@media(prefers-reduced-motion:reduce){.universe-card{transition:none}}
 
-/* Native, opt-in MAXIMUS state previews; the approved mascot remains unchanged. */
+/* Native, opt-in MAXIMUS state previews; the active mascot remains static. */
 .maximus-states{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}.maximus-states summary{cursor:pointer;min-height:44px;display:list-item;padding:9px 5px;font-weight:650}.maximus-state-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:8px}.maximus-state{min-width:0;background:var(--panel2);border:1px solid var(--line);border-left:4px solid var(--state-accent);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}.maximus-state p{margin:0 0 10px;font-size:14px}.maximus-state[open]{background:var(--panel)}:root[data-motion=running] .maximus-state[open]{animation:maximus-signal .36s ease-out 1}@keyframes maximus-signal{from{box-shadow:inset 0 0 0 3px var(--state-accent)}to{box-shadow:inset 0 0 0 0 transparent}}@media(prefers-reduced-motion:reduce){:root[data-motion=running] .maximus-state[open]{animation:none}}
 
 /* Universe detail route: existing assets, no continuous motion. */

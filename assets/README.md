@@ -8,15 +8,19 @@
 <img src="../docs/portal/maximus-avatar.png" alt="MAXIMUS" width="104"> <img src="../docs/portal/ecosystem/arena.svg" alt="ARENA" width="80"> <img src="../docs/portal/ecosystem/matrix.svg" alt="MATRIX" width="80"> <img src="../docs/portal/ecosystem/endurance.svg" alt="ENDURANCE" width="80"> <img src="../docs/portal/ecosystem/zion.svg" alt="ZION" width="80"> <img src="../docs/portal/ecosystem/oasis.svg" alt="OASIS" width="80">
 </div>
 
-[Тёмная карта PIXEL SIGNAL](../design/references/pixel-signal/dark.png) · [Светлая карта](../design/references/pixel-signal/light.png) · [Аватар MAXIMUS](../docs/portal/maximus-avatar.png) · [Приветственная обложка MAXIMUS](../docs/portal/maximus-welcome.png)
+[Тёмная карта PIXEL SIGNAL](../design/references/pixel-signal/dark.png) · [Светлая карта](../design/references/pixel-signal/light.png) · [Карточка MAXIMUS](../docs/portal/maximus-poster.webp) · [Аватар MAXIMUS](../docs/portal/maximus-avatar.png) · [Приветственная обложка MAXIMUS](../docs/portal/maximus-welcome.png) · [Варианты маскота](../design/references/mascots/README.md)
 
 ## Полный перечень
 
 <!-- asset-catalog:start -->
-Всего **54 файлов**, 3770902 байт. Контрольные суммы Git blob и размеры — в [catalog.json](catalog.json).
+Всего **60 файлов**, 4269723 байт. Контрольные суммы Git blob и размеры — в [catalog.json](catalog.json).
 
-### Утверждённые эталоны
+### Эталоны и архивы
 
+- [legacy-avatar.png](../design/references/mascots/legacy-avatar.png) — 1602 Б
+- [legacy-welcome.png](../design/references/mascots/legacy-welcome.png) — 1854 Б
+- [raccoon.webp](../design/references/mascots/raccoon.webp) — 51824 Б
+- [squirrel.webp](../design/references/mascots/squirrel.webp) — 76210 Б
 - [dark.png](../design/references/pixel-signal/dark.png) — 1775714 Б
 - [light.png](../design/references/pixel-signal/light.png) — 1739714 Б
 
@@ -50,8 +54,10 @@
 ### MAXIMUS
 
 - [mascot.svg](../docs/portal/mascot.svg) — 2186 Б
-- [maximus-avatar.png](../docs/portal/maximus-avatar.png) — 1602 Б
-- [maximus-welcome.png](../docs/portal/maximus-welcome.png) — 1854 Б
+- [maximus-avatar.png](../docs/portal/maximus-avatar.png) — 176061 Б
+- [maximus-icon.webp](../docs/portal/maximus-icon.webp) — 3348 Б
+- [maximus-poster.webp](../docs/portal/maximus-poster.webp) — 48010 Б
+- [maximus-welcome.png](../docs/portal/maximus-welcome.png) — 143368 Б
 
 ### Эмблемы достижений
 
@@ -104,6 +110,6 @@
 - [Генератор символов экосистемы](../scripts/build_ecosystem.mjs), [единый реестр](../docs/portal/ecosystem.json).
 - [Генератор GIF](../scripts/build_signal_motion.mjs) и [генератор социальных PNG](../scripts/build_social_preview.mjs).
 - [Бренд-стили](../docs/portal/brand.css), [движение](../docs/portal/brand-motion.css), [источник визуализаций лекции](../docs/portal/research-visuals.mjs).
-- [Эталоны и SHA-256](../design/references/pixel-signal/README.md), [бренд-гайд](../docs/DESIGN.md): происхождение MAXIMUS PNG, условия приёмки, правила использования. Аватар и обложка — сохранённые растровые оригиналы конкретных носителей, не заново сгенерированные замены.
+- [Эталоны и SHA-256](../design/references/pixel-signal/README.md), [бренд-гайд](../docs/DESIGN.md): происхождение MAXIMUS PNG, условия приёмки, правила использования. [Генератор носителей MAXIMUS](../scripts/build_maximus_assets.py) воспроизводит утверждённые растровые экспорты из исходной карточки; прежние носители и альтернативы сохранены в архиве.
 
 Проверка из корня: `python3 scripts/asset_catalog.py --check`. При согласованном добавлении сначала включите файл в индекс Git, затем `python3 scripts/asset_catalog.py --write` и добавьте изменения каталога. Удаление прежней записи запрещено автоматической генерацией; не удалять исходник без отдельного согласования. Контроль Git blob защищает соответствие байтов, не является визуальной приёмкой. Скриншоты QA, временные сборки, личные данные и снимки BotFather не входят в продуктовый каталог.

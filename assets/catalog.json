@@ -99,6 +99,30 @@
       "git_blob": "3bbed5c6d072e0414f8517a534baf55ac3fc3eb0"
     },
     {
+      "path": "design/references/mascots/legacy-avatar.png",
+      "group": "references",
+      "bytes": 1602,
+      "git_blob": "e3786dee972b1b66202676c8741ff872121dc256"
+    },
+    {
+      "path": "design/references/mascots/legacy-welcome.png",
+      "group": "references",
+      "bytes": 1854,
+      "git_blob": "3f272b67ce3335de0fe517e1f9c2b610a78f81f7"
+    },
+    {
+      "path": "design/references/mascots/raccoon.webp",
+      "group": "references",
+      "bytes": 51824,
+      "git_blob": "a0ea85adc9377e91650c31f009dec6b79f79d169"
+    },
+    {
+      "path": "design/references/mascots/squirrel.webp",
+      "group": "references",
+      "bytes": 76210,
+      "git_blob": "a58a8e7a9e540b5e37d8108de487eb13205204f4"
+    },
+    {
       "path": "design/references/pixel-signal/dark.png",
       "group": "references",
       "bytes": 1775714,
@@ -293,14 +317,26 @@
     {
       "path": "docs/portal/maximus-avatar.png",
       "group": "maximus",
-      "bytes": 1602,
-      "git_blob": "e3786dee972b1b66202676c8741ff872121dc256"
+      "bytes": 176061,
+      "git_blob": "b95ddd9dcc688a5f7f83960e20bcb9d88253d2ad"
+    },
+    {
+      "path": "docs/portal/maximus-icon.webp",
+      "group": "maximus",
+      "bytes": 3348,
+      "git_blob": "bb3b07d2ec36d3223f3db17b625be9ff11b676d0"
+    },
+    {
+      "path": "docs/portal/maximus-poster.webp",
+      "group": "maximus",
+      "bytes": 48010,
+      "git_blob": "83af49f1c04cdecc44be8955decfb2e6b27c3a02"
     },
     {
       "path": "docs/portal/maximus-welcome.png",
       "group": "maximus",
-      "bytes": 1854,
-      "git_blob": "3f272b67ce3335de0fe517e1f9c2b610a78f81f7"
+      "bytes": 143368,
+      "git_blob": "033703fe002640d8047ab320100bbfb682fd5373"
     },
     {
       "path": "docs/portal/pixel-pattern.svg",

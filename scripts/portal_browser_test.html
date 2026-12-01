@@ -352,7 +352,7 @@ async function run(){
  for(let i=0;i<40&&!rd.body.classList.contains('live-ready');i++)await tick();
  check(rd.body.classList.contains('live-ready')&&rd.body.dataset.modelsReady==='true','living canvas and models initialized');
  check(rw.getComputedStyle(rd.documentElement).colorScheme==='dark','accepted ruble uses dark scheme');
- check($('mascot-title').textContent==='MAXIMUS'&&d.querySelector('.mascot-art').alt.startsWith('MAXIMUS,'),'mascot identity');
+ const mascot=d.querySelector('.mascot-art');mascot.scrollIntoView({block:'center',behavior:'instant'});await mascot.decode();check($('mascot-title').textContent==='MAXIMUS'&&mascot.alt.startsWith('MAXIMUS,')&&mascot.naturalWidth===704&&mascot.naturalHeight===883&&mascot.loading==='lazy'&&mascot.getAttribute('src')==='portal/maximus-poster.webp','mascot identity and original image');
  const mode=()=>r('live-stage').dataset.mode,shown=()=>rd.querySelectorAll('.live-node:not([hidden])').length;
  const next=()=>r('r-next').click();
  check(mode()==='start'&&shown()===0&&r('live-count').textContent.startsWith('01 /')&&r('r-next').textContent==='Начать →'&&r('step-label').textContent.includes('ВСТУПЛЕНИЕ'),'start fully renders with core only');
