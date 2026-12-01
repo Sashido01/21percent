@@ -63,12 +63,49 @@ function paintChart(id,items,format,note,outcome){
  for(const [key,value] of items){$(id+'-'+key+'-value').textContent=format(value);$(id+'-'+key+'-bar').style.width=(100*Math.max(0,value)/max)+'%';}
  const chart=$(id);chart.dataset.outcome=outcome;$(id+'-note').textContent=note;
 }
+// Use native number constraints; expose the reason and the affected field in Russian.
+function fieldIssue(field){
+ const v=field.validity;
+ if(v.valid)return '';
+ if(v.badInput)return 'Введите число.';
+ if(v.valueMissing)return 'Заполните поле.';
+ if(v.rangeUnderflow)return 'Минимум '+field.min+'.';
+ if(v.rangeOverflow)return 'Максимум '+field.max+'.';
+ if(v.stepMismatch)return field.step==='1'?'Введите целое число.':field.step==='0.01'?'Укажите не более двух знаков после запятой.':'Допустимый шаг: '+field.step+'.';
+ return 'Проверьте значение.';
+}
+function markField(field,invalid,errorId){
+ // Preserve unrelated descriptions, including any subsequently added hints.
+ const ids=(field.getAttribute('aria-describedby')||'').split(/\s+/).filter(id=>id&&id!==errorId);
+ if(invalid){field.setAttribute('aria-invalid','true');ids.push(errorId);}
+ else field.removeAttribute('aria-invalid');
+ if(ids.length)field.setAttribute('aria-describedby',ids.join(' '));
+ else field.removeAttribute('aria-describedby');
+}
 function bindCalc(formId,errorId,resultId,calculate){
  const form=$(formId),err=$(errorId),result=$(resultId),chart=$(resultId.replace('-result','-chart'));
+ const fields=[...form.querySelectorAll('input')];
+ const labels=fields.map(field=>field.labels?.[0]?.textContent.trim()||'Поле');
  function update(event){
   if(event)event.preventDefault();
-  try{if(!form.checkValidity())throw new RangeError('Проверьте заполнение полей и допустимые диапазоны.');calculate();err.hidden=true;result.hidden=false;chart.hidden=false;}
-  catch(e){result.hidden=true;chart.hidden=true;err.textContent=e instanceof RangeError?e.message:'Не удалось выполнить расчёт.';err.hidden=false;}
+  const invalid=[],messages=[];
+  for(const [i,field] of fields.entries()){
+   const issue=fieldIssue(field),bad=Boolean(issue);
+   if(bad!==field.hasAttribute('aria-invalid'))markField(field,bad,errorId);
+   if(bad){invalid.push(field);messages.push(labels[i]+': '+issue);}
+  }
+  try{
+   if(messages.length)throw new RangeError(messages.join(' '));
+   calculate();err.hidden=true;result.hidden=false;chart.hidden=false;
+  }
+  catch(e){
+   result.hidden=true;chart.hidden=true;
+   const message=e instanceof RangeError?e.message:'Не удалось выполнить расчёт.';
+   if(err.textContent!==message)err.textContent=message;
+   err.hidden=false;
+   // Do not steal focus while typing; only focus a field on explicit submission.
+   if(event?.type==='submit'&&invalid.length)invalid[0].focus();
+  }
  }
  form.noValidate=true;
  form.addEventListener('submit',update);

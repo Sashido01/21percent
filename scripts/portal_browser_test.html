@@ -118,13 +118,29 @@ async function run(){
   const control=form.querySelector('button[type="reset"]');
   check(control&&control.getAttribute('aria-label')?.startsWith('Вернуть пример:'),'reset control '+id);
   const others=practiceCalculators.filter(x=>x.id!==id).map(x=>[x.id,[...$(x.id+'-form').querySelectorAll('input')].map(n=>n.value).join('|')]);
-  inputs[0].value='';inputs[0].dispatchEvent(new w.Event('input',{bubbles:true}));
-  check(!$(id+'-error').hidden&&$(id+'-result').hidden&&$(id+'-chart').hidden,'reset from invalid '+id);
+  // Native constraints, accessible association, no focus stealing while typing.
+  inputs[1].focus();inputs[0].value='';inputs[0].dispatchEvent(new w.Event('input',{bubbles:true}));
+  const error=$(id+'-error'),label=inputs[0].labels[0].textContent.trim();
+  check(!error.hidden&&error.textContent.includes(label+': Заполните поле.')&&$(id+'-result').hidden&&$(id+'-chart').hidden,'reset from invalid '+id);
+  check(inputs[0].getAttribute('aria-invalid')==='true'&&inputs[0].getAttribute('aria-describedby')===error.id&&d.activeElement===inputs[1],'invalid field and typing focus '+id);
+  inputs[0].value=String(Number(inputs[0].max)+1);inputs[0].dispatchEvent(new w.Event('input',{bubbles:true}));
+  check(error.textContent.includes(label+': Максимум '+inputs[0].max+'.'),'upper bound reason '+id);
+  inputs[1].value='';inputs[1].dispatchEvent(new w.Event('input',{bubbles:true}));
+  check(error.textContent.includes(inputs[1].labels[0].textContent.trim()+': Заполните поле.')&&inputs[1].getAttribute('aria-invalid')==='true','multiple invalid fields '+id);
+  form.requestSubmit();
+  check(d.activeElement===inputs[0],'explicit submit focuses first invalid '+id);
   control.click();await tick();
+  check(inputs.every(x=>!x.hasAttribute('aria-invalid')&&!x.hasAttribute('aria-describedby')),'reset clears accessible errors '+id);
   check(inputs.every((x,i)=>x.value===expected.values[i])&&$(id+'-error').hidden&&!$(id+'-result').hidden&&!$(id+'-chart').hidden,'reset values and visibility '+id);
   const chart=$(id+'-chart');
   check($(id+'-result').textContent===expected.result&&chart.dataset.outcome===expected.outcome&&[...chart.querySelectorAll('[id$="-bar"]')].every((x,i)=>x.style.width===expected.bars[i]),'reset recalculates '+id);
   check(others.every(([key,values])=>[...$(key+'-form').querySelectorAll('input')].map(n=>n.value).join('|')===values),'reset isolated '+id);
+ }
+ // Validate the distinct lower-bound and precision messages and their removal.
+ for(const [id,value,expected] of [['loan-principal','0','Минимум 1.'],['loan-months','1.5','Введите целое число.'],['goal-target','1.001','Укажите не более двух знаков после запятой.']]){
+  const field=$(id),before=field.value,form=field.form;field.value=value;field.dispatchEvent(new w.Event('input',{bubbles:true}));
+  const error=$(form.id.replace('-form','-error'));check(error.textContent.includes(expected)&&field.getAttribute('aria-invalid')==='true','specific reason '+id);
+  field.value=before;field.dispatchEvent(new w.Event('input',{bubbles:true}));check(error.hidden&&!field.hasAttribute('aria-invalid')&&!field.hasAttribute('aria-describedby'),'corrected field '+id);
  }
  // Also check the native programmatic reset path.
  $('nominal').value='0';$('nominal').dispatchEvent(new w.Event('input',{bubbles:true}));
