@@ -17,12 +17,16 @@ export function makeApi(token,fetcher=fetch){
  };
 }
 export async function processBatch(updates,offset,send,signal){
- if(!Array.isArray(updates)||updates.length>20)throw Error('Invalid update batch');
+ if(!Array.isArray(updates)||updates.length>20)throw new BotFailure('Invalid update batch');
+ if(offset!==undefined&&(!Number.isSafeInteger(offset)||offset<0))throw new BotFailure('Invalid update offset');
+ // Validate every ID before sorting or sending. A malformed tail must not cause partial delivery.
+ for(const u of updates){
+  if(!Number.isSafeInteger(u?.update_id)||u.update_id<0||u.update_id>=Number.MAX_SAFE_INTEGER)throw new BotFailure('Invalid update ID');
+ }
  let replied=0,ignored=0;
- const ordered=[...updates].sort((a,b)=>a?.update_id-b?.update_id);
+ const ordered=[...updates].sort((a,b)=>a.update_id-b.update_id);
  for(const u of ordered){
   if(signal?.aborted)break;
-  if(!Number.isSafeInteger(u?.update_id)||u.update_id<0||u.update_id>=Number.MAX_SAFE_INTEGER)throw Error('Invalid update ID');
   if(offset!==undefined&&u.update_id<offset){ignored++;continue;}
   const reply=replyTo(u);
   if(reply){await send(reply);replied++;}else ignored++;
