@@ -33,7 +33,9 @@ jobs:
       - name: Test browser diagnostic safeguards
         run: python3 -m unittest discover -s scripts -p test_browser_diagnostics.py -v
       - name: Test performance summary
-        run: python3 -m unittest discover -s scripts -p test_measure_portal.py -v
+        run: |
+          python3 -m unittest discover -s scripts -p test_measure_portal.py -v
+          python3 -m unittest discover -s scripts -p test_compare_portal_performance.py -v
       - name: Validate repository
         run: python3 scripts/check_repository.py
 
@@ -50,7 +52,9 @@ jobs:
         run: python3 scripts/check_portal_browser.py
 
       - name: Measure portal lab performance
-        run: python3 scripts/measure_portal.py --out visual-qa/performance.json
+        run: |
+          python3 scripts/measure_portal.py --out visual-qa/performance.json
+          python3 scripts/compare_portal_performance.py visual-qa/performance.json --out visual-qa/performance-comparison.json
 
       - name: Verify library previews match original sources
         run: node scripts/build_portal_previews.mjs --check
