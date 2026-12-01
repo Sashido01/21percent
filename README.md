@@ -55,7 +55,7 @@
 </table>
 <!-- ecosystem-readme:end -->
 
-[Архитектура экосистемы](docs/ECOSYSTEM.md) · [Характер MAXIMUS](docs/MAXIMUS.md) · [Правила бренда](docs/DESIGN.md)
+[Открыть интерактивную вселенную](https://sashido01.github.io/21percent/universe/) · [Архитектура экосистемы](docs/ECOSYSTEM.md) · [Характер MAXIMUS](docs/MAXIMUS.md) · [Правила бренда](docs/DESIGN.md)
 
 <details>
 <summary>PIXEL SIGNAL / Появление знака</summary>

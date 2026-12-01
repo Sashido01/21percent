@@ -28,16 +28,32 @@ with tempfile.TemporaryDirectory() as temp:
         dev = None
         try:
             target = None
-            deadline = time.monotonic() + 20
+            started = time.monotonic()
+            deadline = started + 30
+            polls = 0
+            ready_port = False
+            last_state = "port-file-not-ready"
             while time.monotonic() < deadline and process.poll() is None:
+                polls += 1
                 try:
-                    port = (profile / "DevToolsActivePort").read_text().splitlines()[0]
-                    with urlopen(f"http://127.0.0.1:{port}/json/list", timeout=2) as response:
-                        target = next((x for x in json.load(response) if x.get("type") == "page"), None)
-                    if target:
-                        break
-                except (OSError, ValueError, IndexError):
-                    time.sleep(.1)
+                    lines = (profile / "DevToolsActivePort").read_text().splitlines()
+                    if lines and lines[0].isdigit() and 0 < int(lines[0]) < 65536:
+                        ready_port = True
+                        with urlopen(f"http://127.0.0.1:{lines[0]}/json/list", timeout=2) as response:
+                            target = next((x for x in json.load(response) if x.get("type") == "page" and x.get("webSocketDebuggerUrl")), None)
+                        last_state = "page-ready" if target else "no-page-target"
+                        if target:
+                            break
+                    else:
+                        last_state = "port-file-not-ready"
+                except (OSError, ValueError, IndexError) as exc:
+                    last_state = type(exc).__name__
+                # Also wait after a successful HTTP response with an empty target list.
+                time.sleep(.1)
+            print(json.dumps({"event":"ruble_devtools_ready","status":"PASS" if target else "FAIL",
+                              "polls":polls,"port_ready":ready_port,"last_state":last_state,
+                              "elapsed_ms":round((time.monotonic()-started)*1000),
+                              "process_returncode":process.poll()}), flush=True)
             ensure(target, "DevTools unavailable")
             dev = DevTools(target["webSocketDebuggerUrl"])
             dev.call("Page.enable")

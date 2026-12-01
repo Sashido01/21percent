@@ -8,6 +8,7 @@ import re
 import time
 from urllib.parse import urljoin, urlsplit
 from urllib.request import Request, urlopen
+from urllib.error import HTTPError
 
 ROOT = Path(__file__).resolve().parents[1]
 BASE = "https://sashido01.github.io/21percent/"
@@ -45,6 +46,12 @@ def probe(expect_current):
         ASSETS['portal/club-icon.svg'] = {'image/svg+xml'}
         ASSETS['portal/brand-icons.mjs'] = ASSETS['portal/app.mjs']
         ASSETS['portal/icon-paths.mjs'] = ASSETS['portal/app.mjs']
+        ASSETS['portal/theme-controls.mjs'] = ASSETS['portal/app.mjs']
+        ASSETS['portal/universe.mjs'] = ASSETS['portal/app.mjs']
+        for name in ('ecosystem.json','maximus.json','easter-eggs.json'):
+            ASSETS['portal/'+name] = {'application/json'}
+        ASSETS['universe/'] = {'text/html'}
+        ASSETS['404.html'] = {'text/html'}
         ASSETS['portal/theme.js'] = ASSETS['portal/app.mjs']
         for name in ('research', 'practice', 'community', 'projects', 'library', 'invest', 'finplay', 'cash404', 'auction', 'moneyhub', 'tax', 'real', 'reserve', 'compound'):
             ASSETS['portal/icons/'+name+'.svg'] = {'image/svg+xml'}
@@ -99,6 +106,16 @@ def probe(expect_current):
         check('id="community-idea"' in html and 'href="https://github.com/Sashido01/21percent/issues/new?template=idea.md"' in html and 'href="https://t.me/MaximusMD_bot"' in html, 'Missing community entry links')
         check('property="og:image" content="' + BASE + 'portal/social-preview-dark.png"' in html, 'Missing dark social preview')
         check('id="live-text"' in assets['ruble/index.html'][0].decode('utf-8') and 'data-faq-item' in assets['ruble/index.html'][0].decode('utf-8') and 'data-presentation-mode="living-canvas"' in assets['ruble/index.html'][0].decode('utf-8'), 'Missing single visual-first living map or full content')
+        check('href="universe/"' in html and 'id="constellation"' in assets['universe/'][0].decode('utf-8'), 'Missing universe route')
+        missing = BASE + 'qa-missing-' + str(nonce)
+        try:
+            with urlopen(Request(missing, headers={'User-Agent':'21percent-public-portal-qa'}), timeout=12) as response:
+                raise ValueError('Missing route returned HTTP '+str(response.status))
+        except HTTPError as exc:
+            try:
+                check(exc.code == 404 and b'id="matrix-not-found"' in exc.read(100000), 'Custom 404 not served')
+            finally:
+                exc.close()
         expected = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
         ruble_version = (ROOT / "research/ruble-version.txt").read_text(encoding="utf-8").strip()
         check(re.fullmatch(r"\d+\.\d+\.\d+", ruble_version), "Invalid research version")

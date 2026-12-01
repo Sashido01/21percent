@@ -229,7 +229,7 @@ def capture(chrome,url,dest,w,h,profile,anchor,theme=None):
             deadline=time.monotonic()+20
             ready=False
             while time.monotonic()<deadline:
-                ready=dev.evaluate("document.readyState==='complete' && (document.body.classList.contains('live-ready') || (() => {const grid=document.getElementById('resource-grid'),status=document.getElementById('search-status'),controls=document.getElementById('library-controls');const n=grid?.children.length||0;return n>0 && !!grid.querySelector('.reader-open') && !!controls && !controls.hidden && status?.textContent.trim()==='Материалов найдено: '+n+' из '+n;})())")
+                ready=dev.evaluate("document.readyState==='complete' && (document.body.classList.contains('live-ready') || document.body.dataset.universeReady==='true' || (() => {const grid=document.getElementById('resource-grid'),status=document.getElementById('search-status'),controls=document.getElementById('library-controls');const n=grid?.children.length||0;return n>0 && !!grid.querySelector('.reader-open') && !!controls && !controls.hidden && status?.textContent.trim()==='Материалов найдено: '+n+' из '+n;})())")
                 if ready: break
                 time.sleep(.15)
             ensure(ready,"Portal did not initialize before screenshot")
@@ -289,8 +289,8 @@ def main():
             views.extend((name+"-dark",w,h,anchor,"dark") for name,w,h,anchor in VIEWS if not anchor.startswith("ruble/"))
             for name,w,h,anchor,theme in views:
                 path=out/(name+".png")
-                route=anchor if anchor.startswith("ruble/") else ""
-                section="" if route else anchor
+                route=anchor if anchor.startswith(("ruble/","universe/")) else ""
+                section=("#"+route.split("#",1)[1] if "#" in route else "") if route.startswith("universe/") else ("" if route else anchor)
                 current=capture(chrome,current_url+route,path,w,h,tmp/("profile-"+name),section,theme)
                 count+=1
                 if theme=="light":
@@ -305,10 +305,11 @@ def main():
                     record["light_dark_changed_pixels_percent"]=difference
                 # A registered new screen may have no matching anchor in the pre-feature baseline.
                 # All existing screens still require a baseline comparison.
-                new_section = section in {"#goal-title", "#scenario-title"} and base_dir and ('id="'+section[1:]+'"') not in (base_dir/"index.html").read_text(encoding="utf-8")
-                if new_section:
-                    record["baseline_status"] = "new-section"
-                if base_dir and not new_section:
+                new_section = section in {"#goal-title", "#scenario-title", "#ecosystem"} and base_dir and ('id="'+section[1:]+'"') not in (base_dir/"index.html").read_text(encoding="utf-8")
+                new_route = route.startswith("universe/") and base_dir and not (base_dir/"universe/index.html").is_file()
+                if new_section or new_route:
+                    record["baseline_status"] = "new-route" if new_route else "new-section"
+                if base_dir and not new_section and not new_route:
                     with serve(base_dir) as old_url:
                         previous_path=out/("baseline-"+name+".png")
                         previous=capture(chrome,old_url+route,previous_path,w,h,tmp/("baseline-"+name),section,theme)

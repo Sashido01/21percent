@@ -49,3 +49,5 @@ python3 scripts/check_repository.py
 `node scripts/build_ecosystem.mjs --check` сверяет реестр, README, карточки портала, оригинальные символы и архитектурную документацию. `node scripts/build_ecosystem.mjs` обновляет производные материалы. Новые имена и состояния менять в реестре после согласования владельцем, не в отдельных карточках.
 
 `node scripts/build_maximus.mjs --check` сверяет речевые шаблоны и пять статических интерактивных примеров из JSON. `node --test scripts/maximus.test.mjs` проверяет обработчик и имитацию Telegram API без сети. Реальный запуск не входит в CI.
+
+- [Интерактивная вселенная клуба](universe/index.html): карта, детали и связи; генерируется тем же скриптом `build_ecosystem.mjs`.

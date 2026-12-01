@@ -40,9 +40,10 @@
     {
       "id": "not-found",
       "component": "matrix",
-      "trigger": "Оригинальная отсылка к сбою цифровой системы на 404",
-      "status": "planned",
-      "publicMenu": false
+      "trigger": "Ошибка маршрута 404, безопасный возврат",
+      "status": "implemented-offline",
+      "publicMenu": false,
+      "response": "В цифровой системе потерялся маршрут, но не твои знания. Вернись к содержанию клуба и выбери направление."
     },
     {
       "id": "achievement",

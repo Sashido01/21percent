@@ -112,6 +112,19 @@ with tempfile.TemporaryDirectory() as tmp:
                 wait_for("document.getElementById('brand-replay').hidden && !document.querySelector('.hero-mark').dataset.brandMotion && getComputedStyle(document.querySelector('.hero-mark .pixel-two')).opacity === '1'", "reduced motion restores static mark")
                 dev.evaluate("localStorage.removeItem('21percent.theme'); true")
                 print("PASS: one-shot logo, dark replay, pause and reduced-motion fallback", flush=True)
+                # Exercise the new route with normal motion, then a user pause and a system override.
+                dev.call("Emulation.setEmulatedMedia", features=[{"name":"prefers-reduced-motion","value":"no-preference"}])
+                dev.call("Page.navigate", url=url+"universe/")
+                wait_for("document.body?.dataset.universeReady==='true' && document.documentElement.dataset.motion==='running'", "universe normal motion")
+                dev.evaluate("document.getElementById('component-endurance').open=true; true")
+                wait_for("getComputedStyle(document.querySelector('#component-endurance .universe-symbol')).animationName==='universe-orbit'", "universe component animation")
+                dev.evaluate("document.getElementById('universe-motion').click(); true")
+                wait_for("document.documentElement.dataset.motion==='paused' && getComputedStyle(document.querySelector('#component-endurance .universe-symbol')).animationName==='none'", "universe manual pause")
+                dev.evaluate("document.getElementById('universe-motion').click(); true")
+                wait_for("document.documentElement.dataset.motion==='running'", "universe resume")
+                dev.call("Emulation.setEmulatedMedia", features=[{"name":"prefers-reduced-motion","value":"reduce"}])
+                wait_for("document.documentElement.dataset.motion==='paused' && document.getElementById('universe-motion').disabled && getComputedStyle(document.querySelector('#component-endurance .universe-symbol')).animationName==='none'", "universe system reduced motion")
+                print("PASS: universe animation, manual pause, resume and reduced motion",flush=True)
                 dev.call("Page.navigate", url=url+"browser-test.html")
                 deadline = time.monotonic() + 180
                 result = ""

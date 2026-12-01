@@ -1,3 +1,4 @@
+import {setupThemeToggle} from './theme-controls.mjs';
 import {VERSION,BASE,resources,projects,categoryNames,selectResources,researchPublications,recentResearch,practiceCalculators,calculatorHref,calculatorCountLabel} from './content.mjs';
 import {realReturn,reserveCalc,compoundSavings,compareDeposit,annuityLoan,financialGoal,compareSavingsScenarios} from './calculations.mjs';
 import {previews} from './previews.mjs';
@@ -153,12 +154,7 @@ bindCalc('scenario-form','scenario-error','scenario-result',()=>{
  const note=r.delta.balance===0?'Итоги равны. Сравните собственные средства и проценты.':(r.delta.balance>0?'Итог Б выше. ':'Итог А выше. ')+'Это не оценка выгодности: взносы и проценты различаются.';
  paintChart('scenario-chart',[['a',r.a.balance],['b',r.b.balance]],rub,note,'neutral');
 });
-const theme=$('theme-toggle');
-function syncTheme(){const dark=document.documentElement.dataset.theme==='dark';theme.setAttribute('aria-pressed',String(dark));theme.textContent=dark?'Светлая тема':'Тёмная тема';theme.setAttribute('aria-label',dark?'Светлая тема':'Тёмная тема');}
-theme.hidden=false;
-theme.addEventListener('click',()=>{window.clubTheme.save(document.documentElement.dataset.theme==='dark'?'light':'dark');syncTheme();});
-window.addEventListener('storage',event=>{if(event.key===window.clubTheme.key||event.key===null){window.clubTheme.apply(window.clubTheme.read());syncTheme();}});
-syncTheme();
+setupThemeToggle($('theme-toggle'));
 const motion=$('motion-toggle'),preference=window.matchMedia('(prefers-reduced-motion: reduce)');
 const brandMark=document.querySelector('.hero-mark'),brandReplay=$('brand-replay');
 function stopLogo(){delete brandMark.dataset.brandMotion;}
@@ -185,7 +181,11 @@ preference.addEventListener('change',event=>motionState(event.matches));
 playLogo();
 
 // Enhance the four native links only after JavaScript initializes.
-const coreModules=[{"id":"research","name":"Лекции","label":"RESEARCH / 01","desc":"Согласованные презентации, первоисточники и проверяемые финансовые материалы.","cta":"Открыть лекции"},{"id":"practice","name":"Практикум","label":"PRACTICE / 02","desc":"Сценарии, расчёты и финансовые решения на конкретных числах.","cta":"Перейти к расчётам"},{"id":"projects","name":"Эксперименты","label":"EXPERIMENTS / 03","desc":"Игровые форматы, исследования и совместные технологические проекты.","cta":"Посмотреть инициативы"},{"id":"community","name":"Сообщество","label":"COMMUNITY / 04","desc":"Встречи, открытые обсуждения и совместная работа участников.","cta":"Присоединиться"}];
+function coreFromRegistry(id,component){
+ const card=document.querySelector('.universe-card[data-component="'+component+'"]');
+ return {id,name:card.dataset.navLabel,label:card.dataset.code,desc:card.querySelector('.universe-description').textContent,cta:card.querySelector('a').textContent.replace(/\s*↗$/,'')};
+}
+const coreModules=[coreFromRegistry('research','endurance'),coreFromRegistry('practice','matrix'),{"id":"projects","name":"Эксперименты","label":"EXPERIMENTS / 03","desc":"Игровые форматы и совместные технологические проекты.","cta":"Посмотреть инициативы"},{"id":"community","name":"Сообщество","label":"COMMUNITY / 04","desc":"Открытые обсуждения и совместная работа участников.","cta":"Присоединиться"}];
 const coreButtons=[];
 function selectCore(id){
  const module=coreModules.find(item=>item.id===id);if(!module)return;
