@@ -8,7 +8,7 @@
 
 <a href="https://sashido01.github.io/21percent/"><img src="assets/brand/portal-entry.svg" alt="Войти в SIGNAL ROOM — библиотека, калькуляторы и проекты" width="100%"></a>
 
-**[Открыть интерактивный портал ↗](https://sashido01.github.io/21percent/)** · [Исследования](research/README.md) · [О клубе](docs/ABOUT.md) · [Как участвовать](CONTRIBUTING.md)
+**[Открыть содержание лекций и портал ↗](https://sashido01.github.io/21percent/)** · [Исследования](research/README.md) · [О клубе](docs/ABOUT.md) · [Как участвовать](CONTRIBUTING.md)
 
 </div>
 

@@ -55,9 +55,9 @@ $('version').textContent=VERSION;
 $('calculator-count').textContent=calculatorCountLabel(practiceCalculators.length);
 $('project-grid').replaceChildren(...projects.map(item=>itemCard(item,true)));
 renderLibrary();
-function publicationCard(item,index){const article=el('article',undefined,'research-entry');const glyph=el('span',String(index+1).padStart(2,'0'),'research-glyph');glyph.setAttribute('aria-hidden','true');article.append(glyph);const copy=el('div');const date=item.date.split('-').reverse().join('.');const meta=el('p',item.category.toUpperCase()+' · ','micro');const time=el('time',date);time.dateTime=item.date;meta.append(time);copy.append(meta,el('h3',item.title),el('p',item.description));const link=el('a','Открыть презентацию ↗','button primary');link.href=item.page;article.append(copy,link);return article;}
-$('research-catalog').replaceChildren(...recentResearch(researchPublications.length).map(publicationCard));
-$('research-feed').replaceChildren(...recentResearch(3).map(publicationCard));
+function publicationCard(item,index,heading="h3"){const article=el('article',undefined,'research-entry');const glyph=el('span',String(index+1).padStart(2,'0'),'research-glyph');glyph.setAttribute('aria-hidden','true');article.append(glyph);const copy=el('div');const date=item.date.split('-').reverse().join('.');const meta=el('p',item.category.toUpperCase()+' · ','micro');const time=el('time',date);time.dateTime=item.date;meta.append(time);copy.append(meta,el(heading,item.title),el('p',item.description));const link=el('a','Открыть презентацию ↗','button primary');link.href=item.page;article.append(copy,link);return article;}
+$('research-catalog').replaceChildren(...recentResearch(researchPublications.length).map((item,index)=>publicationCard(item,index,'h2')));
+$('research-feed').replaceChildren(...recentResearch(3).map((item,index)=>publicationCard(item,index)));
 function paintChart(id,items,format,note,outcome){
  const max=Math.max(1e-12,...items.map(item=>item[1]));
  for(const [key,value] of items){$(id+'-'+key+'-value').textContent=format(value);$(id+'-'+key+'-bar').style.width=(100*Math.max(0,value)/max)+'%';}
@@ -73,6 +73,9 @@ function bindCalc(formId,errorId,resultId,calculate){
  form.noValidate=true;
  form.addEventListener('submit',update);
  form.addEventListener('input',update);
+ // The native reset event precedes restoration of the input values.
+ // Recalculate after its default action, without cancelling the reset.
+ form.addEventListener('reset',event=>requestAnimationFrame(()=>{if(!event.defaultPrevented)update();}));
  update();
 }
 bindCalc('real-form','real-error','real-result',()=>{
@@ -145,7 +148,7 @@ preference.addEventListener('change',event=>motionState(event.matches));
 playLogo();
 
 // Enhance the four native links only after JavaScript initializes.
-const coreModules=[{"id":"research","name":"Исследования","label":"RESEARCH / 01","desc":"Факты, первоисточники и проверяемые финансовые гипотезы.","cta":"Открыть исследования"},{"id":"practice","name":"Практикум","label":"PRACTICE / 02","desc":"Сценарии, расчёты и финансовые решения на конкретных числах.","cta":"Перейти к расчётам"},{"id":"projects","name":"Эксперименты","label":"EXPERIMENTS / 03","desc":"Игровые форматы, исследования и совместные технологические проекты.","cta":"Посмотреть инициативы"},{"id":"community","name":"Сообщество","label":"COMMUNITY / 04","desc":"Встречи, открытые обсуждения и совместная работа участников.","cta":"Присоединиться"}];
+const coreModules=[{"id":"research","name":"Лекции","label":"RESEARCH / 01","desc":"Согласованные презентации, первоисточники и проверяемые финансовые материалы.","cta":"Открыть лекции"},{"id":"practice","name":"Практикум","label":"PRACTICE / 02","desc":"Сценарии, расчёты и финансовые решения на конкретных числах.","cta":"Перейти к расчётам"},{"id":"projects","name":"Эксперименты","label":"EXPERIMENTS / 03","desc":"Игровые форматы, исследования и совместные технологические проекты.","cta":"Посмотреть инициативы"},{"id":"community","name":"Сообщество","label":"COMMUNITY / 04","desc":"Встречи, открытые обсуждения и совместная работа участников.","cta":"Присоединиться"}];
 const coreButtons=[];
 function selectCore(id){
  const module=coreModules.find(item=>item.id===id);if(!module)return;

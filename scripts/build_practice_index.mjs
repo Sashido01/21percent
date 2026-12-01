@@ -27,7 +27,7 @@ export function syncPracticeIndex(html,items=practiceCalculators){
  if(labs.length!==items.length)throw Error('Количество калькуляторов не совпадает с реестром');
  for(let i=0;i<items.length;i++){
   const id=items[i].id,lab=labs[i];
-  if(lab[1]!==id+'-title'||!lab[0].includes('<h3 id="'+id+'-title" tabindex="-1">')||!lab[0].includes('<form id="'+id+'-form"')||!lab[0].includes('href="#practice-index"'))throw Error('Некорректная разметка калькулятора '+id);
+  if(lab[1]!==id+'-title'||!lab[0].includes('<h3 id="'+id+'-title" tabindex="-1">')||!lab[0].includes('<form id="'+id+'-form"')||!lab[0].includes('href="#practice-index"')||!lab[0].includes('type="reset" aria-label="Вернуть пример:'))throw Error('Некорректная разметка калькулятора '+id);
  }
  for(const [id,body] of [['practice-links',items.map(renderPracticeLink).join('')],['practice-cards',items.map(renderPracticeCard).join('\n   ')] ]){
   const start='<!-- '+id+':start -->',end='<!-- '+id+':end -->';

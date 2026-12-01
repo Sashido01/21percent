@@ -83,6 +83,8 @@ def probe(expect_current):
           "Inconsistent deployed versions")
     if expect_current:
         check('id="research-catalog"' in html and 'id="research-feed"' in html and 'href="ruble/"' in html, 'Missing catalog/feed navigation')
+        check(re.search(r'<main id="main" class="shell">\s*<section id="research" class="section lecture-index"', html) and '<h1 id="research-title">Лекции</h1>' in html, 'Missing root lecture contents')
+        check('href="../#research"' in assets['ruble/index.html'][0].decode('utf-8'), 'Missing return to root lecture contents')
         check('id="live-text"' in assets['ruble/index.html'][0].decode('utf-8') and 'data-faq-item' in assets['ruble/index.html'][0].decode('utf-8') and 'data-presentation-mode="living-canvas"' in assets['ruble/index.html'][0].decode('utf-8'), 'Missing single visual-first living map or full content')
         expected = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
         ruble_version = (ROOT / "research/ruble-version.txt").read_text(encoding="utf-8").strip()
