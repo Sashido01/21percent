@@ -232,6 +232,13 @@ def measure(chrome):
                     (i%2===0?'0':'100') && !document.getElementById('oasis-result').hidden &&
                     document.getElementById('oasis-final').textContent===document.getElementById('oasis-hold-final').textContent"""
                 report["oasis_simulation"] = summarize_records(interaction(dev, action, verify))
+                dev.evaluate("document.getElementById('oasis-exposure').value='50'")
+                action = """const field=document.getElementById('oasis-scenario');
+                    field.value=i%2===0?'growth':'decline';
+                    field.dispatchEvent(new Event('change',{bubbles:true}));"""
+                verify = """document.getElementById('oasis-result').dataset.scenario===
+                    (i%2===0?'growth':'decline') && document.getElementById('oasis-delta').textContent.includes('-')"""
+                report["oasis_scenario_switch"] = summarize_records(interaction(dev, action, verify))
                 report["oasis_heap_after"] = heap(dev)
                 ensure(dev.evaluate("window.__labErrors===0"), "OASIS error during interactions")
                 report["page_errors_observed"] = 0

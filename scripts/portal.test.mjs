@@ -495,3 +495,27 @@ test('OASIS compares identical starting weights with and without rebalancing',as
  const page=readFileSync(new URL('../docs/oasis/index.html',import.meta.url),'utf8');
  assert.ok(page.includes('id="oasis-hold-final">104 000,00 ₽')&&page.includes('id="oasis-delta">+1 875,00 ₽'));
 });
+
+test('OASIS three paths preserve cent accuracy and demonstrate different strategy outcomes',async()=>{
+ const {SCENARIOS,comparePortfolioStrategies,INITIAL_CENTS}=await import('../docs/portal/oasis-model.mjs');
+ assert.deepEqual(SCENARIOS.map(s=>s.id),['swing','growth','decline']);
+ const expected={swing:[10587500,10400000,187500],growth:[11576250,11655000,-78750],decline:[8573750,8645000,-71250]};
+ for(const s of SCENARIOS){
+  const c=comparePortfolioStrategies(50,s.id);
+  assert.deepEqual([c.rebalanced.balance,c.hold.balance,c.delta],expected[s.id]);
+  for(let exposure=0;exposure<=100;exposure++){
+   const r=comparePortfolioStrategies(exposure,s.id);
+   let reb=BigInt(INITIAL_CENTS),risk=reb*BigInt(exposure)/100n;const cash=reb-risk;
+   for(const [i,m] of s.moves.entries()){
+    reb=(reb*BigInt(10000+exposure*m)+5000n)/10000n;
+    risk=(risk*BigInt(100+m)+50n)/100n;
+    assert.equal(r.rebalanced.rows[i+1].balance,Number(reb));
+    assert.equal(r.hold.rows[i+1].balance,Number(cash+risk));
+   }
+   if(exposure===0||exposure===100)assert.deepEqual(r.rebalanced,r.hold);
+  }
+ }
+ for(const id of ['','unknown','__proto__',null,42])assert.throws(()=>comparePortfolioStrategies(50,id),RangeError);
+ const page=readFileSync(new URL('../docs/oasis/index.html',import.meta.url),'utf8');
+ for(const s of SCENARIOS)assert.ok(page.includes('value="'+s.id+'">'+s.label));
+});
