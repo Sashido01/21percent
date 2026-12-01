@@ -155,3 +155,8 @@ body{background:radial-gradient(ellipse at 86% 0%,#A970FF12,transparent 46rem),v
 .oasis-page .oasis-table th:first-child{width:20%}
 .oasis-page .oasis-table th:nth-child(2){width:18%}
 @media(max-width:520px){.oasis-page .oasis-table{font-size:12px;line-height:1.35}.oasis-page .oasis-table :is(td,th){padding:8px 2px}}
+
+.oasis-page .oasis-fields{grid-template-columns:1fr}
+.oasis-page .oasis-fields select{display:block;width:100%;min-width:0;min-height:44px;padding:8px 10px;background:var(--panel);color:var(--paper);border:1px solid var(--control-line);border-radius:7px;font:inherit}
+.oasis-page .oasis-fields select:focus-visible{outline:2px solid var(--signal);outline-offset:2px}
+.oasis-page .oasis-path-label{color:var(--muted);margin:0 0 8px;overflow-wrap:anywhere}

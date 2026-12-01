@@ -292,10 +292,15 @@ async function run(){
  check(o('oasis-result').hidden&&!o('oasis-error').hidden&&od.activeElement===o('oasis-exposure'),'OASIS invalid input focus');
  o('oasis-form').reset();await tick();check(o('oasis-exposure').value==='50'&&!o('oasis-result').hidden&&o('oasis-error').hidden&&normalize(o('oasis-final').textContent).includes('105875,00'),'OASIS reset');
  check(normalize(o('oasis-hold-final').textContent).includes('104000,00')&&normalize(o('oasis-delta').textContent).includes('+1875,00'),'OASIS comparison reset');
+ for(const [id,final,hold,delta,move] of [['growth','115762,50','116550,00','-787,50','+10%'],['decline','85737,50','86450,00','-712,50','−10%']]){
+  o('oasis-scenario').value=id;o('oasis-scenario').dispatchEvent(new ow.Event('change',{bubbles:true}));
+  check(o('oasis-result').dataset.scenario===id&&o('oasis-exposure').value==='50'&&normalize(o('oasis-final').textContent).includes(final)&&normalize(o('oasis-hold-final').textContent).includes(hold)&&normalize(o('oasis-delta').textContent).replace('−','-').includes(delta)&&o('oasis-move-1').textContent===move,'OASIS scenario '+id);
+ }
+ o('oasis-form').reset();await tick();check(o('oasis-scenario').value==='swing'&&o('oasis-result').dataset.scenario==='swing'&&normalize(o('oasis-final').textContent).includes('105875,00'),'OASIS scenario reset');
  const ot=od.documentElement.dataset.theme;o('theme-toggle').click();check(od.documentElement.dataset.theme!==ot,'OASIS theme toggle');o('theme-toggle').click();
  for(const theme of ['dark','light']){
   ow.clubTheme.apply(theme);
-  for(const width of [320,390,768,1024,1440]){oframe.width=String(width);await tick();check(od.documentElement.scrollWidth<=od.documentElement.clientWidth+2&&od.querySelector('.oasis-table').scrollWidth<=od.querySelector('.oasis-table').clientWidth+2&&[...o('oasis-form').querySelectorAll('button')].every(b=>b.getBoundingClientRect().height>=44),'OASIS responsive '+theme+' '+width);}
+  for(const width of [320,390,768,1024,1440]){oframe.width=String(width);await tick();check(od.documentElement.scrollWidth<=od.documentElement.clientWidth+2&&od.querySelector('.oasis-table').scrollWidth<=od.querySelector('.oasis-table').clientWidth+2&&contained(o('oasis-scenario').getBoundingClientRect(),o('oasis-form').getBoundingClientRect())&&[...o('oasis-form').querySelectorAll('button')].every(b=>b.getBoundingClientRect().height>=44),'OASIS responsive '+theme+' '+width);}
  }
  check(d.querySelector('.universe-card[data-component="oasis"] a[href="oasis/"]')&&od.querySelector('a[href="../#ecosystem"]'),'OASIS navigation');
  oframe.remove();
