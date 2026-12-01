@@ -1,6 +1,6 @@
 import {setupThemeToggle} from './theme-controls.mjs';
 import {VERSION,BASE,resources,projects,categoryNames,selectResources,researchPublications,recentResearch,practiceCalculators,calculatorHref,calculatorCountLabel} from './content.mjs';
-import {realReturn,reserveCalc,compoundSavings,compareDeposit,annuityLoan,financialGoal,compareSavingsScenarios} from './calculations.mjs';
+import {realReturn,reserveCalc,compoundSavings,compareDeposit,annuityLoan,financialGoal,compareSavingsScenarios,checkExerciseAnswer} from './calculations.mjs';
 import {previews} from './previews.mjs';
 import {iconPath} from './icon-paths.mjs';
 const $=id=>document.getElementById(id);
@@ -176,6 +176,31 @@ bindCalc('scenario-form','scenario-error','scenario-result',()=>{
  const note=r.delta.balance===0?'Итоги равны. Сравните собственные средства и проценты.':(r.delta.balance>0?'Итог Б выше. ':'Итог А выше. ')+'Это не оценка выгодности: взносы и проценты различаются.';
  paintChart('scenario-chart',[['a',r.a.balance],['b',r.b.balance]],rub,note,'neutral');
 });
+// The answer form is independent of the financial calculator and has no storage or network.
+for(const attempt of document.querySelectorAll('#practice .exercise-attempt')){
+ const form=attempt.querySelector('form'),fields=[...form.querySelectorAll('input[data-expected]')],status=form.querySelector('[role="status"]');
+ const expected=fields.map(field=>Number(field.dataset.expected));
+ if(fields.length<2||fields.length>3||!status||fields.some((field,i)=>!field.dataset.expected||checkExerciseAnswer(expected[i],expected[i])!==true))continue;
+ const report=(state,message='')=>{status.dataset.state=state;status.textContent=message;};
+ const clear=()=>{for(const field of fields)markField(field,false,status.id);report('ready');};
+ form.noValidate=true;
+ form.addEventListener('input',clear);
+ form.addEventListener('reset',clear);
+ form.addEventListener('submit',event=>{
+  event.preventDefault();
+  const invalid=[],wrong=[];
+  for(const [i,field] of fields.entries()){
+   const match=field.validity.valid?checkExerciseAnswer(field.valueAsNumber,expected[i]):null;
+   markField(field,match===null,status.id);
+   if(match===null)invalid.push(field);
+   else if(!match)wrong.push(field.labels[0].textContent.trim());
+  }
+  if(invalid.length){report('invalid','Заполните все поля допустимыми числами с точностью до двух знаков после запятой.');invalid[0].focus();return;}
+  if(wrong.length)report('retry','Верно: '+(fields.length-wrong.length)+' из '+fields.length+'. Проверьте: '+wrong.join('; ')+'.');
+  else report('correct','Верно: '+fields.length+' из '+fields.length+'. Все ответы совпали.');
+ });
+ attempt.hidden=false;
+}
 setupThemeToggle($('theme-toggle'));
 const motion=$('motion-toggle'),preference=window.matchMedia('(prefers-reduced-motion: reduce)');
 const brandMark=document.querySelector('.hero-mark'),brandReplay=$('brand-replay');

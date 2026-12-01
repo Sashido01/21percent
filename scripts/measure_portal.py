@@ -180,6 +180,17 @@ def measure(chrome):
                     verify = ("!document.getElementById("+json.dumps(name+"-result")+").hidden && "
                               "document.getElementById("+json.dumps(name+"-error")+").hidden")
                     report["scenarios"]["calculator_"+name] = summarize_records(interaction(dev, action, verify))
+                # New scenario has no historical baseline; keep schema-1 comparison unchanged.
+                action = """const form=document.getElementById('attempt-real');
+                    form.closest('details').open=true;
+                    const fields=[...form.querySelectorAll('input')];
+                    for(const field of fields)field.value=field.dataset.expected;
+                    if(i%2!==0)fields[0].value='0';
+                    form.requestSubmit();"""
+                verify = """document.getElementById('attempt-real-status').dataset.state===
+                    (i%2===0?'correct':'retry')"""
+                report["matrix_self_check"] = summarize_records(interaction(dev, action, verify))
+                dev.evaluate("document.getElementById('attempt-real').reset();document.getElementById('attempt-real').closest('details').open=false")
                 report["portal_heap_after"] = heap(dev)
                 ensure(dev.evaluate("window.__labErrors===0"), "Portal error during interactions")
                 navigate(dev, proc, url+"ruble/", True)

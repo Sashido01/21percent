@@ -74,3 +74,10 @@ export function compareSavingsScenarios(initial,months,monthlyA,annualA,monthlyB
  const rubles=x=>Object.fromEntries(Object.entries(x).map(([k,v])=>[k,v/100]));
  return {a:rubles(a),b:rubles(b),delta:rubles(delta)};
 }
+
+// Compare rounded educational answers, not forecasts or user profiles.
+export function checkExerciseAnswer(value,expected){
+ const cents=n=>typeof n==='number'&&Number.isFinite(n)&&Math.abs(n)<=1e9&&n===Math.round(n*100)/100?Math.round(n*100):null;
+ const actual=cents(value),target=cents(expected);
+ return actual===null||target===null?null:actual===target;
+}
