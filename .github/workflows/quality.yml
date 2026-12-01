@@ -30,6 +30,8 @@ jobs:
         run: |
           python3 -m unittest discover -s scripts -p test_project_state.py -v
           python3 scripts/project_state.py
+      - name: Test browser diagnostic safeguards
+        run: python3 -m unittest discover -s scripts -p test_browser_diagnostics.py -v
       - name: Validate repository
         run: python3 scripts/check_repository.py
 

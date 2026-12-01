@@ -7,6 +7,8 @@ import socket
 import time
 from urllib.parse import urlsplit
 from urllib.request import urlopen
+
+from browser_diagnostics import browser_process
 from contextlib import contextmanager
 import functools
 import hashlib
@@ -186,74 +188,74 @@ class DevTools:
 
 def capture(chrome,url,dest,w,h,profile,anchor,theme=None):
     profile.mkdir(parents=True,exist_ok=True)
-    proc=subprocess.Popen([
+    with browser_process([
         chrome,"--headless","--no-sandbox","--disable-dev-shm-usage",
         "--disable-background-networking","--no-first-run","--hide-scrollbars",
         "--remote-debugging-port=0","--remote-debugging-address=127.0.0.1",
         "--user-data-dir="+str(profile),"--window-size="+str(w)+","+str(h),
         "about:blank",
-    ],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
-    dev=None
-    try:
-        portfile=profile/"DevToolsActivePort"
-        deadline=time.monotonic()+20
-        target=None
-        while time.monotonic()<deadline and proc.poll() is None:
-            try:
-                # Chrome can create the port file before writing its contents.
-                lines=portfile.read_text().splitlines()
-                if not lines or not lines[0].isdigit():
-                    time.sleep(.1)
-                    continue
-                port=int(lines[0])
-                with urlopen(f"http://127.0.0.1:{port}/json/list",timeout=2) as response:
-                    targets=json.load(response)
-                target=next((x for x in targets if x.get("type")=="page" and x.get("webSocketDebuggerUrl")),None)
-                if target:
-                    break
-            except (OSError, ValueError):
-                pass
-            time.sleep(.1)
-        ensure(target is not None,"Chrome DevTools endpoint did not become ready")
-        dev=DevTools(target["webSocketDebuggerUrl"])
-        dev.call("Page.enable")
-        dev.call("Emulation.setDeviceMetricsOverride",width=w,height=h,deviceScaleFactor=1,mobile=False)
-        dev.call("Emulation.setEmulatedMedia",features=[{"name":"prefers-reduced-motion","value":"reduce"}])
-        if theme is not None:
-            ensure(theme in ("light","dark"),"Unknown portal theme")
-            # Reproduce a saved user preference before the site theme script runs.
-            dev.call("Page.addScriptToEvaluateOnNewDocument",source="if(location.origin === "+json.dumps(urlsplit(url).scheme+"://"+urlsplit(url).netloc)+") localStorage.setItem('21percent.theme',"+json.dumps(theme)+");")
-        dev.call("Page.navigate",url=url)
-        deadline=time.monotonic()+20
-        ready=False
-        while time.monotonic()<deadline:
-            ready=dev.evaluate("document.readyState==='complete' && (document.body.classList.contains('live-ready') || (() => {const grid=document.getElementById('resource-grid'),status=document.getElementById('search-status'),controls=document.getElementById('library-controls');const n=grid?.children.length||0;return n>0 && !!grid.querySelector('.reader-open') && !!controls && !controls.hidden && status?.textContent.trim()==='Материалов найдено: '+n+' из '+n;})())")
-            if ready: break
-            time.sleep(.15)
-        ensure(ready,"Portal did not initialize before screenshot")
-        if theme is not None:
-            actual=dev.evaluate("""({theme:document.documentElement.dataset.theme,scheme:getComputedStyle(document.documentElement).colorScheme,ink:getComputedStyle(document.documentElement).getPropertyValue('--ink').trim().toUpperCase(),meta:document.querySelector('meta[name="theme-color"]').content.toUpperCase()})""")
-            ink={"light":"#F5F7FA","dark":"#0B1016"}[theme]
-            ensure(actual=={"theme":theme,"scheme":theme,"ink":ink,"meta":ink},f"Wrong theme: expected {theme}, got {actual}")
-        selector=json.dumps(anchor.lstrip("#"))
-        location=dev.evaluate("""(async()=>{const id="""+selector+""";const e=id?document.getElementById(id):null;if(id&&!e)throw Error('Missing section');await document.fonts.ready;document.documentElement.style.scrollBehavior='auto';window.scrollTo(0,e?Math.max(0,e.getBoundingClientRect().top+window.scrollY-90):0);await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));return {top:e?e.getBoundingClientRect().top:0,scroll:window.scrollY,viewport:window.innerHeight,visible:e?e.getBoundingClientRect().bottom>0:true};})()""")
-        ensure(location["visible"] and -100<=location["top"]<h,f"Wrong section position: {anchor} {location}")
-        time.sleep(.25)
-        shot=dev.call("Page.captureScreenshot",format="png",fromSurface=True,captureBeyondViewport=False)
-        dest.write_bytes(base64.b64decode(shot["data"],validate=True))
-        image=read_png(dest)
-        ensure(image[:2]==(w,h),f"Unexpected screenshot dimensions: {dest.name} {image[:2]}")
-        sample={image[2][i:i+3] for i in range(0,len(image[2]),3*31)}
-        ensure(len(sample)>20,f"Blank or nearly uniform screenshot: {dest.name}")
-        print(f"Captured {dest.name}: {location}",flush=True)
-        return image
-    finally:
-        if dev: dev.close()
-        proc.terminate()
-        try: proc.wait(timeout=8)
-        except subprocess.TimeoutExpired:
-            proc.kill()
-            proc.wait()
+    ], label="visual:"+dest.stem) as proc:
+        dev=None
+        try:
+            portfile=profile/"DevToolsActivePort"
+            deadline=time.monotonic()+20
+            target=None
+            while time.monotonic()<deadline and proc.poll() is None:
+                try:
+                    # Chrome can create the port file before writing its contents.
+                    lines=portfile.read_text().splitlines()
+                    if not lines or not lines[0].isdigit():
+                        time.sleep(.1)
+                        continue
+                    port=int(lines[0])
+                    with urlopen(f"http://127.0.0.1:{port}/json/list",timeout=2) as response:
+                        targets=json.load(response)
+                    target=next((x for x in targets if x.get("type")=="page" and x.get("webSocketDebuggerUrl")),None)
+                    if target:
+                        break
+                except (OSError, ValueError):
+                    pass
+                time.sleep(.1)
+            ensure(target is not None,"Chrome DevTools endpoint did not become ready")
+            dev=DevTools(target["webSocketDebuggerUrl"])
+            dev.call("Page.enable")
+            dev.call("Emulation.setDeviceMetricsOverride",width=w,height=h,deviceScaleFactor=1,mobile=False)
+            dev.call("Emulation.setEmulatedMedia",features=[{"name":"prefers-reduced-motion","value":"reduce"}])
+            if theme is not None:
+                ensure(theme in ("light","dark"),"Unknown portal theme")
+                # Reproduce a saved user preference before the site theme script runs.
+                dev.call("Page.addScriptToEvaluateOnNewDocument",source="if(location.origin === "+json.dumps(urlsplit(url).scheme+"://"+urlsplit(url).netloc)+") localStorage.setItem('21percent.theme',"+json.dumps(theme)+");")
+            dev.call("Page.navigate",url=url)
+            deadline=time.monotonic()+20
+            ready=False
+            while time.monotonic()<deadline:
+                ready=dev.evaluate("document.readyState==='complete' && (document.body.classList.contains('live-ready') || (() => {const grid=document.getElementById('resource-grid'),status=document.getElementById('search-status'),controls=document.getElementById('library-controls');const n=grid?.children.length||0;return n>0 && !!grid.querySelector('.reader-open') && !!controls && !controls.hidden && status?.textContent.trim()==='Материалов найдено: '+n+' из '+n;})())")
+                if ready: break
+                time.sleep(.15)
+            ensure(ready,"Portal did not initialize before screenshot")
+            if theme is not None:
+                actual=dev.evaluate("""({theme:document.documentElement.dataset.theme,scheme:getComputedStyle(document.documentElement).colorScheme,ink:getComputedStyle(document.documentElement).getPropertyValue('--ink').trim().toUpperCase(),meta:document.querySelector('meta[name="theme-color"]').content.toUpperCase()})""")
+                ink={"light":"#F5F7FA","dark":"#0B1016"}[theme]
+                ensure(actual=={"theme":theme,"scheme":theme,"ink":ink,"meta":ink},f"Wrong theme: expected {theme}, got {actual}")
+            selector=json.dumps(anchor.lstrip("#"))
+            location=dev.evaluate("""(async()=>{const id="""+selector+""";const e=id?document.getElementById(id):null;if(id&&!e)throw Error('Missing section');await document.fonts.ready;document.documentElement.style.scrollBehavior='auto';window.scrollTo(0,e?Math.max(0,e.getBoundingClientRect().top+window.scrollY-90):0);await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));return {top:e?e.getBoundingClientRect().top:0,scroll:window.scrollY,viewport:window.innerHeight,visible:e?e.getBoundingClientRect().bottom>0:true};})()""")
+            ensure(location["visible"] and -100<=location["top"]<h,f"Wrong section position: {anchor} {location}")
+            time.sleep(.25)
+            shot=dev.call("Page.captureScreenshot",format="png",fromSurface=True,captureBeyondViewport=False)
+            dest.write_bytes(base64.b64decode(shot["data"],validate=True))
+            image=read_png(dest)
+            ensure(image[:2]==(w,h),f"Unexpected screenshot dimensions: {dest.name} {image[:2]}")
+            sample={image[2][i:i+3] for i in range(0,len(image[2]),3*31)}
+            ensure(len(sample)>20,f"Blank or nearly uniform screenshot: {dest.name}")
+            print(f"Captured {dest.name}: {location}",flush=True)
+            return image
+        finally:
+            if dev: dev.close()
+            proc.terminate()
+            try: proc.wait(timeout=8)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait()
 
 def main():
     parser=argparse.ArgumentParser()

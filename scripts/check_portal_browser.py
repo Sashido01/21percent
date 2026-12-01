@@ -8,6 +8,8 @@ import tempfile
 import time
 from urllib.request import urlopen
 
+from browser_diagnostics import browser_process
+
 from check_portal_visual import DevTools, serve
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -22,109 +24,109 @@ with tempfile.TemporaryDirectory() as tmp:
     shutil.copytree(ROOT / "docs", site)
     shutil.copy2(ROOT / "scripts/portal_browser_test.html", site / "browser-test.html")
     with serve(site) as url:
-        proc = subprocess.Popen([
+        with browser_process([
             chrome, "--headless", "--no-sandbox", "--disable-dev-shm-usage",
             "--disable-background-networking", "--no-first-run",
             "--remote-debugging-port=0", "--remote-debugging-address=127.0.0.1",
             "--user-data-dir=" + str(profile), "--window-size=1600,1100", "about:blank",
-        ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        dev = None
-        try:
-            target = None
-            deadline = time.monotonic() + 20
-            while time.monotonic() < deadline and proc.poll() is None:
-                try:
-                    lines = (profile / "DevToolsActivePort").read_text().splitlines()
-                    if lines and lines[0].isdigit():
-                        with urlopen(f"http://127.0.0.1:{lines[0]}/json/list", timeout=2) as response:
-                            target = next((x for x in json.load(response) if x.get("type") == "page" and x.get("webSocketDebuggerUrl")), None)
-                        if target:
-                            break
-                except (OSError, ValueError):
-                    pass
-                time.sleep(.1)
-            if not target:
-                raise RuntimeError("Browser DevTools endpoint unavailable")
-            dev = DevTools(target["webSocketDebuggerUrl"])
-            dev.call("Page.enable")
-            dev.call("Emulation.setEmulatedMedia", features=[{"name":"prefers-reduced-motion","value":"reduce"}])
-            def wait_for(expression, description, timeout=15):
-                deadline = time.monotonic() + timeout
+        ], label="portal-interactions") as proc:
+            dev = None
+            try:
+                target = None
+                deadline = time.monotonic() + 20
                 while time.monotonic() < deadline and proc.poll() is None:
                     try:
-                        if dev.evaluate(expression):
-                            return
-                    except (RuntimeError, ValueError):
-                        pass  # The execution context can change during navigation.
+                        lines = (profile / "DevToolsActivePort").read_text().splitlines()
+                        if lines and lines[0].isdigit():
+                            with urlopen(f"http://127.0.0.1:{lines[0]}/json/list", timeout=2) as response:
+                                target = next((x for x in json.load(response) if x.get("type") == "page" and x.get("webSocketDebuggerUrl")), None)
+                            if target:
+                                break
+                    except (OSError, ValueError):
+                        pass
                     time.sleep(.1)
-                raise RuntimeError("Browser check failed: " + description)
+                if not target:
+                    raise RuntimeError("Browser DevTools endpoint unavailable")
+                dev = DevTools(target["webSocketDebuggerUrl"])
+                dev.call("Page.enable")
+                dev.call("Emulation.setEmulatedMedia", features=[{"name":"prefers-reduced-motion","value":"reduce"}])
+                def wait_for(expression, description, timeout=15):
+                    deadline = time.monotonic() + timeout
+                    while time.monotonic() < deadline and proc.poll() is None:
+                        try:
+                            if dev.evaluate(expression):
+                                return
+                        except (RuntimeError, ValueError):
+                            pass  # The execution context can change during navigation.
+                        time.sleep(.1)
+                    raise RuntimeError("Browser check failed: " + description)
 
-            def open_theme(expected):
-                target_url = url + "index.html?theme-probe=" + str(time.monotonic_ns())
-                dev.call("Page.navigate", url=target_url)
-                wait_for("location.href === " + json.dumps(target_url) +
-                         " && document.readyState === 'complete' && document.documentElement.dataset.theme === "
-                         + json.dumps(expected) + " && document.getElementById('theme-toggle')?.hidden === false && "
-                         "document.getElementById('theme-toggle').getAttribute('aria-pressed') === "
-                         + json.dumps(str(expected == 'dark').lower()) +
-                         " && document.querySelector('meta[name=theme-color]').content === " +
-                         json.dumps('#0B1016' if expected == 'dark' else '#F5F7FA'), "restore " + expected)
-            open_theme("light")
-            dev.evaluate("document.getElementById('theme-toggle').click(); true")
-            wait_for("localStorage.getItem('21percent.theme') === 'dark' && document.documentElement.dataset.theme === 'dark'", "save dark")
-            open_theme("dark")
-            dev.evaluate("document.getElementById('theme-toggle').click(); true")
-            wait_for("localStorage.getItem('21percent.theme') === 'light' && document.documentElement.dataset.theme === 'light'", "save light")
-            open_theme("light")
-            dev.evaluate("localStorage.setItem('21percent.theme','invalid'); true")
-            open_theme("light")
-            dev.evaluate("localStorage.removeItem('21percent.theme'); true")
-            print("PASS: saved light and dark themes after navigation; invalid value fallback", flush=True)
-            # Both themes must display all six original-concept emblem sketches on desktop and narrow screens.
-            for theme in ("light", "dark"):
-                dev.evaluate("localStorage.setItem('21percent.theme',"+json.dumps(theme)+"); true")
-                open_theme(theme)
-                for width,height in ((1440,1000),(320,800)):
-                    dev.call("Emulation.setDeviceMetricsOverride",width=width,height=height,deviceScaleFactor=1,mobile=False)
-                    wait_for("""(() => {const a=document.querySelectorAll('.achievement-grid li');return innerWidth==="""+str(width)+""" && a.length===6 && [...a].every(x=>{const i=x.querySelector('img'),r=x.getBoundingClientRect();return i.complete&&i.naturalWidth===192&&r.width>0&&r.left>=-1&&r.right<=innerWidth+1&&x.scrollWidth<=x.clientWidth+1})})()""", "achievement gallery "+theme+" "+str(width))
-                    wait_for("""(() => {const a=document.querySelector('.mascot-art'),p=document.querySelector('.mascot-panel');if(!a||!p)return false;const r=p.getBoundingClientRect();return a.complete&&a.naturalWidth===240&&r.left>=-1&&r.right<=innerWidth+1&&p.scrollWidth<=p.clientWidth+1&&getComputedStyle(p).backgroundImage.includes('pixel-pattern.svg')})()""","mascot and pattern "+theme+" "+str(width))
-            dev.call("Emulation.clearDeviceMetricsOverride")
-            dev.evaluate("localStorage.removeItem('21percent.theme'); true")
-            print("PASS: six achievement emblems in both themes at 320 and 1440 px",flush=True)
-            # Exercise the actual animation in the normal-motion browser before the reduced-motion regression.
-            dev.call("Emulation.setEmulatedMedia", features=[{"name":"prefers-reduced-motion","value":"no-preference"}])
-            open_theme("light")
-            wait_for("!document.getElementById('brand-replay').hidden && document.querySelector('.hero-mark').dataset.brandMotion === 'playing'", "one-shot logo start")
-            wait_for("!document.querySelector('.hero-mark').dataset.brandMotion && getComputedStyle(document.querySelector('.hero-mark .pixel-two')).opacity === '1'", "complete static logo", timeout=8)
-            dev.evaluate("document.getElementById('theme-toggle').click(); document.getElementById('brand-replay').click(); true")
-            wait_for("document.documentElement.dataset.theme === 'dark' && document.querySelector('.hero-mark').dataset.brandMotion === 'playing' && getComputedStyle(document.querySelector('.hero-mark .pixel-cursor')).animationName === 'brand-cursor'", "dark theme replay")
-            dev.evaluate("document.getElementById('motion-toggle').click(); true")
-            wait_for("document.documentElement.dataset.motion === 'paused' && !document.querySelector('.hero-mark').dataset.brandMotion && getComputedStyle(document.querySelector('.hero-mark .pixel-two')).opacity === '1' && document.getElementById('brand-replay').disabled", "pause restores complete mark")
-            dev.evaluate("document.getElementById('motion-toggle').click(); document.getElementById('brand-replay').click(); true")
-            wait_for("document.querySelector('.hero-mark').dataset.brandMotion === 'playing'", "manual replay")
-            dev.call("Emulation.setEmulatedMedia", features=[{"name":"prefers-reduced-motion","value":"reduce"}])
-            wait_for("document.getElementById('brand-replay').hidden && !document.querySelector('.hero-mark').dataset.brandMotion && getComputedStyle(document.querySelector('.hero-mark .pixel-two')).opacity === '1'", "reduced motion restores static mark")
-            dev.evaluate("localStorage.removeItem('21percent.theme'); true")
-            print("PASS: one-shot logo, dark replay, pause and reduced-motion fallback", flush=True)
-            dev.call("Page.navigate", url=url+"browser-test.html")
-            deadline = time.monotonic() + 180
-            result = ""
-            while time.monotonic() < deadline and proc.poll() is None:
-                result = dev.evaluate("document.getElementById('out')?.textContent || ''")
-                if result and (result.startswith("PASS:") or result.startswith("FAIL:")):
-                    break
-                time.sleep(.25)
-            if result != marker:
-                print(result or "Browser test did not finish")
-                raise SystemExit("Portal browser test failed")
-            print(marker)
-        finally:
-            if dev:
-                dev.close()
-            if proc.poll() is None:
-                proc.terminate()
-                try:
-                    proc.wait(timeout=8)
-                except subprocess.TimeoutExpired:
-                    proc.kill()
-                    proc.wait()
+                def open_theme(expected):
+                    target_url = url + "index.html?theme-probe=" + str(time.monotonic_ns())
+                    dev.call("Page.navigate", url=target_url)
+                    wait_for("location.href === " + json.dumps(target_url) +
+                             " && document.readyState === 'complete' && document.documentElement.dataset.theme === "
+                             + json.dumps(expected) + " && document.getElementById('theme-toggle')?.hidden === false && "
+                             "document.getElementById('theme-toggle').getAttribute('aria-pressed') === "
+                             + json.dumps(str(expected == 'dark').lower()) +
+                             " && document.querySelector('meta[name=theme-color]').content === " +
+                             json.dumps('#0B1016' if expected == 'dark' else '#F5F7FA'), "restore " + expected)
+                open_theme("light")
+                dev.evaluate("document.getElementById('theme-toggle').click(); true")
+                wait_for("localStorage.getItem('21percent.theme') === 'dark' && document.documentElement.dataset.theme === 'dark'", "save dark")
+                open_theme("dark")
+                dev.evaluate("document.getElementById('theme-toggle').click(); true")
+                wait_for("localStorage.getItem('21percent.theme') === 'light' && document.documentElement.dataset.theme === 'light'", "save light")
+                open_theme("light")
+                dev.evaluate("localStorage.setItem('21percent.theme','invalid'); true")
+                open_theme("light")
+                dev.evaluate("localStorage.removeItem('21percent.theme'); true")
+                print("PASS: saved light and dark themes after navigation; invalid value fallback", flush=True)
+                # Both themes must display all six original-concept emblem sketches on desktop and narrow screens.
+                for theme in ("light", "dark"):
+                    dev.evaluate("localStorage.setItem('21percent.theme',"+json.dumps(theme)+"); true")
+                    open_theme(theme)
+                    for width,height in ((1440,1000),(320,800)):
+                        dev.call("Emulation.setDeviceMetricsOverride",width=width,height=height,deviceScaleFactor=1,mobile=False)
+                        wait_for("""(() => {const a=document.querySelectorAll('.achievement-grid li');return innerWidth==="""+str(width)+""" && a.length===6 && [...a].every(x=>{const i=x.querySelector('img'),r=x.getBoundingClientRect();return i.complete&&i.naturalWidth===192&&r.width>0&&r.left>=-1&&r.right<=innerWidth+1&&x.scrollWidth<=x.clientWidth+1})})()""", "achievement gallery "+theme+" "+str(width))
+                        wait_for("""(() => {const a=document.querySelector('.mascot-art'),p=document.querySelector('.mascot-panel');if(!a||!p)return false;const r=p.getBoundingClientRect();return a.complete&&a.naturalWidth===240&&r.left>=-1&&r.right<=innerWidth+1&&p.scrollWidth<=p.clientWidth+1&&getComputedStyle(p).backgroundImage.includes('pixel-pattern.svg')})()""","mascot and pattern "+theme+" "+str(width))
+                dev.call("Emulation.clearDeviceMetricsOverride")
+                dev.evaluate("localStorage.removeItem('21percent.theme'); true")
+                print("PASS: six achievement emblems in both themes at 320 and 1440 px",flush=True)
+                # Exercise the actual animation in the normal-motion browser before the reduced-motion regression.
+                dev.call("Emulation.setEmulatedMedia", features=[{"name":"prefers-reduced-motion","value":"no-preference"}])
+                open_theme("light")
+                wait_for("!document.getElementById('brand-replay').hidden && document.querySelector('.hero-mark').dataset.brandMotion === 'playing'", "one-shot logo start")
+                wait_for("!document.querySelector('.hero-mark').dataset.brandMotion && getComputedStyle(document.querySelector('.hero-mark .pixel-two')).opacity === '1'", "complete static logo", timeout=8)
+                dev.evaluate("document.getElementById('theme-toggle').click(); document.getElementById('brand-replay').click(); true")
+                wait_for("document.documentElement.dataset.theme === 'dark' && document.querySelector('.hero-mark').dataset.brandMotion === 'playing' && getComputedStyle(document.querySelector('.hero-mark .pixel-cursor')).animationName === 'brand-cursor'", "dark theme replay")
+                dev.evaluate("document.getElementById('motion-toggle').click(); true")
+                wait_for("document.documentElement.dataset.motion === 'paused' && !document.querySelector('.hero-mark').dataset.brandMotion && getComputedStyle(document.querySelector('.hero-mark .pixel-two')).opacity === '1' && document.getElementById('brand-replay').disabled", "pause restores complete mark")
+                dev.evaluate("document.getElementById('motion-toggle').click(); document.getElementById('brand-replay').click(); true")
+                wait_for("document.querySelector('.hero-mark').dataset.brandMotion === 'playing'", "manual replay")
+                dev.call("Emulation.setEmulatedMedia", features=[{"name":"prefers-reduced-motion","value":"reduce"}])
+                wait_for("document.getElementById('brand-replay').hidden && !document.querySelector('.hero-mark').dataset.brandMotion && getComputedStyle(document.querySelector('.hero-mark .pixel-two')).opacity === '1'", "reduced motion restores static mark")
+                dev.evaluate("localStorage.removeItem('21percent.theme'); true")
+                print("PASS: one-shot logo, dark replay, pause and reduced-motion fallback", flush=True)
+                dev.call("Page.navigate", url=url+"browser-test.html")
+                deadline = time.monotonic() + 180
+                result = ""
+                while time.monotonic() < deadline and proc.poll() is None:
+                    result = dev.evaluate("document.getElementById('out')?.textContent || ''")
+                    if result and (result.startswith("PASS:") or result.startswith("FAIL:")):
+                        break
+                    time.sleep(.25)
+                if result != marker:
+                    print(result or "Browser test did not finish")
+                    raise SystemExit("Portal browser test failed")
+                print(marker)
+            finally:
+                if dev:
+                    dev.close()
+                if proc.poll() is None:
+                    proc.terminate()
+                    try:
+                        proc.wait(timeout=8)
+                    except subprocess.TimeoutExpired:
+                        proc.kill()
+                        proc.wait()
