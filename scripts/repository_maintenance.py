@@ -37,6 +37,9 @@ MANAGED = re.compile(r"(?:feature|design|qa|fix|docs|chore|release)/[A-Za-z0-9][
 # Explicitly reviewed duplicate, not a general rule for closed PRs.
 SUPERSEDED = {19: ("feature/unified-visual-research", "98ff4ee772b45231f2382ee5e5a828b6ec55012a", 18)}
 
+# Owner explicitly cancelled this closed PR on 01.12.2026; exact immutable head only.
+CANCELLED_HEADS = {66: "ad1423049f71391ade5a6a0ad83abbd0fbbbce70"}
+
 def git(*args):
     return subprocess.check_output(["git", *args], text=True, timeout=90).strip()
 
@@ -134,6 +137,21 @@ def superseded_branch(branch, pr, open_heads, main_trees, closed_prs, tree_of, q
     except (subprocess.CalledProcessError, KeyError, RuntimeError, HTTPError, URLError):
         return None
     return f"reviewed duplicate PR #{pr['number']} replaced by verified PR #{replacement}"
+
+def cancelled_branch(branch, pr, open_heads):
+    """Owner-approved cancellation, not a general permission to delete closed PRs."""
+    sha = CANCELLED_HEADS.get(pr.get("number"))
+    name = branch.get("name", "")
+    if (not sha or not SHA.fullmatch(sha) or branch.get("commit", {}).get("sha") != sha
+            or name == DEFAULT or not MANAGED.fullmatch(name) or branch.get("protected")
+            or name in open_heads or pr.get("state") != "closed" or pr.get("merged_at")):
+        return None
+    head, base = pr.get("head") or {}, pr.get("base") or {}
+    if (head.get("repo") or {}).get("full_name") != REPO or (base.get("repo") or {}).get("full_name") != REPO:
+        return None
+    if head.get("ref") != name or head.get("sha") != sha or base.get("ref") != DEFAULT:
+        return None
+    return f"owner cancelled PR #{pr['number']}"
 
 def verified_commit_tree(sha):
     """Read immutable Git object metadata, including squash heads no longer on branches."""
@@ -252,6 +270,8 @@ def main():
                       lambda c: git("merge-base",c,tip)))), None)
         if not reason:
             reason = next((r for p in candidates if (r := superseded_branch(branch,p,open_heads,main_trees,closed,verified_commit_tree,quality_passed))), None)
+        if not reason:
+            reason = next((r for p in candidates if (r := cancelled_branch(branch,p,open_heads))), None)
         if not reason:
             lines.append(f"KEEP branch {name}: no safe integration or replacement proof")
             continue
