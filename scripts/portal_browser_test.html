@@ -199,7 +199,17 @@ async function run(){
  check(nojs.contentWindow.location.pathname.endsWith('/ruble/')&&nojs.contentDocument.querySelector('a[href="../#research"]'),'lecture opens at existing route and has contents link');
  const toContents=new Promise(resolve=>nojs.addEventListener('load',resolve,{once:true}));nojs.contentDocument.querySelector('a[href="../#research"]').click();await toContents;
  check(nojs.contentWindow.location.hash==='#research'&&nojs.contentDocument.querySelector('#research-catalog a[href="ruble/"]'),'return to root contents');
+ const staticUniverse=new Promise(resolve=>nojs.addEventListener('load',resolve,{once:true}));nojs.src='universe/';await staticUniverse;
+ check(nojs.contentDocument.querySelectorAll('.universe-detail').length===6&&nojs.contentDocument.documentElement.dataset.theme==='dark'&&!nojs.contentDocument.body.textContent.includes('/42'),'universe without JavaScript');nojs.contentDocument.querySelector('.universe-detail summary').click();check(nojs.contentDocument.querySelector('.universe-detail').open,'native details without JavaScript');
  nojs.remove();
+ const uf=document.createElement('iframe');uf.title='Universe test';uf.width='1440';uf.height='900';const universeLoaded=new Promise(resolve=>uf.addEventListener('load',resolve,{once:true}));uf.src='universe/#component-endurance';document.body.append(uf);await universeLoaded;
+ const ud=uf.contentDocument,uw=uf.contentWindow;for(let i=0;i<30&&ud.body.dataset.universeReady!=='true';i++)await tick();
+ check(ud.body.dataset.universeReady==='true'&&ud.getElementById('component-endurance').open,'universe direct link');
+ const target=ud.querySelector('a[href="#component-matrix"]');target.click();check(ud.getElementById('component-matrix').open,'universe interactive node');
+ check(ud.querySelectorAll('.constellation-node').length===6&&ud.querySelectorAll('.connection-list article').length===6,'universe relations');
+ for(const theme of ['light','dark']){uw.clubTheme.apply(theme);for(const width of [320,390,768,1024,1440]){uf.width=String(width);await tick();check(ud.documentElement.scrollWidth<=ud.documentElement.clientWidth+2,'universe overflow '+theme+' '+width);for(const n of ud.querySelectorAll('.constellation-node,.universe-detail'))check(n.scrollWidth<=n.clientWidth+2,'universe detail fit '+theme+' '+width);}}
+ if(uw.matchMedia('(prefers-reduced-motion: reduce)').matches)check(ud.documentElement.dataset.motion==='paused'&&uw.getComputedStyle(ud.querySelector('#component-matrix .universe-symbol')).animationName==='none','universe reduced motion');
+ const back=ud.querySelector('a[href="../#research"]'),backLoaded=new Promise(resolve=>uf.addEventListener('load',resolve,{once:true}));back.click();await backLoaded;check(uf.contentWindow.location.hash==='#research','universe returns to root lectures');uf.remove();
  check($('project-grid').children.length===6,'project catalog');
 
  // Visual geometry and accessibility invariants at five responsive widths.

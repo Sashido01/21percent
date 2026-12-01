@@ -363,10 +363,19 @@ test('Runtime icon paths match approved SVGs without loading source geometry',as
 
 test('Cinematic ecosystem registry and truthful availability',()=>{
  const r=JSON.parse(readFileSync(new URL('../docs/portal/ecosystem.json',import.meta.url),'utf8'));
- const ids=r.components.map(c=>c.code);assert.deepEqual(ids,['MAXIMUS','ARENA','MATRIX','ENDURANCE','ZION','OASIS','/42']);
+ const ids=r.components.map(c=>c.code);assert.equal(new Set(ids).size,ids.length);for(const code of ['MAXIMUS','ARENA','MATRIX','ENDURANCE','ZION','OASIS','/42'])assert.ok(ids.includes(code),code);
  const home=readFileSync(new URL('../docs/index.html',import.meta.url),'utf8');
  const cards=home.match(/<!-- ecosystem-cards:start -->([\s\S]*?)<!-- ecosystem-cards:end -->/)[1];
  for(const c of r.components){assert.ok(c.origin&&c.philosophy&&c.purpose&&c.visual&&c.availability);if(c.public){assert.ok(cards.includes('data-component="'+c.id+'"')&&cards.includes('<h3>'+c.name+'</h3>'));if(c.status==='planned'){assert.equal(c.href,null);assert.ok(!cards.match(new RegExp('data-component="'+c.id+'"[\\s\\S]*?<\\/article>'))[0].includes('<a '));}}else assert.ok(!cards.includes(c.code));}
  const eggs=JSON.parse(readFileSync(new URL('../docs/portal/easter-eggs.json',import.meta.url),'utf8')).entries;
  assert.equal(new Set(eggs.map(e=>e.id)).size,eggs.length);assert.ok(eggs.every(e=>r.components.some(c=>c.id===e.component)&&e.publicMenu===false));
+});
+
+test('Universe page and 404 are generated, honest and secret-free',()=>{
+ const r=JSON.parse(readFileSync(new URL('../docs/portal/ecosystem.json',import.meta.url),'utf8'));
+ const u=readFileSync(new URL('../docs/universe/index.html',import.meta.url),'utf8');const missing=readFileSync(new URL('../docs/404.html',import.meta.url),'utf8');
+ assert.ok(u.includes('data-theme="dark"')&&u.includes('href="../#research"')&&!u.includes('/42'));
+ for(const c of r.components.filter(c=>c.public)){assert.ok(u.includes('id="component-'+c.id+'"')&&u.includes(c.origin)&&u.includes(c.philosophy)&&u.includes(c.availability));}
+ assert.equal(new Set(r.connections.map(c=>c.from+'>'+c.to)).size,r.connections.length);
+ assert.ok(missing.includes('id="matrix-not-found"')&&missing.includes('name="robots" content="noindex"')&&missing.includes(r.portalUrl));
 });

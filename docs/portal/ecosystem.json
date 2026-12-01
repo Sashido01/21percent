@@ -20,7 +20,8 @@
       "cta": "Познакомиться с MAXIMUS",
       "symbol": "portal/mascot.svg",
       "bot": "@MaximusMD_bot",
-      "public": true
+      "public": true,
+      "navLabel": "Помощник"
     },
     {
       "id": "arena",
@@ -54,7 +55,8 @@
       "href": "#practice",
       "cta": "Открыть практикум",
       "symbol": "portal/ecosystem/matrix.svg",
-      "public": true
+      "public": true,
+      "navLabel": "Практикум"
     },
     {
       "id": "endurance",
@@ -71,7 +73,8 @@
       "href": "#research",
       "cta": "Открыть лекции",
       "symbol": "portal/ecosystem/endurance.svg",
-      "public": true
+      "public": true,
+      "navLabel": "Лекции"
     },
     {
       "id": "zion",
@@ -125,5 +128,37 @@
       "public": false
     }
   ],
-  "portalUrl": "https://sashido01.github.io/21percent/"
+  "portalUrl": "https://sashido01.github.io/21percent/",
+  "connections": [
+    {
+      "from": "maximus",
+      "to": "matrix",
+      "text": "Помощник направляет к учебным задачам и объяснениям."
+    },
+    {
+      "from": "maximus",
+      "to": "endurance",
+      "text": "Помощник направляет к проверенным источникам и лекциям."
+    },
+    {
+      "from": "endurance",
+      "to": "matrix",
+      "text": "Согласованные исследования дают материал для обучения."
+    },
+    {
+      "from": "matrix",
+      "to": "oasis",
+      "text": "В будущем знания можно проверять на виртуальном капитале."
+    },
+    {
+      "from": "oasis",
+      "to": "arena",
+      "text": "В будущем результаты симуляции можно сравнивать по единым правилам."
+    },
+    {
+      "from": "zion",
+      "to": "maximus",
+      "text": "Будущее закрытое сообщество задаёт вопросы и делится опытом."
+    }
+  ]
 }

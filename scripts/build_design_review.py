@@ -13,6 +13,10 @@ from import_design_references import EXPECTED, REL, ROOT, validate
 
 VIEWS = {
     "desktop-home": ("Главная / компьютер", 1440, 1000, ""),
+    "desktop-ecosystem": ("Экосистема / компьютер", 1440, 1000, "#ecosystem"),
+    "mobile-ecosystem": ("Экосистема / телефон", 390, 844, "#ecosystem"),
+    "desktop-universe": ("Вселенная / компьютер", 1440, 1000, "universe/"),
+    "mobile-universe": ("Вселенная / телефон", 390, 844, "universe/"),
     "desktop-library": ("Исследования / компьютер", 1440, 1000, "#research"),
     "desktop-practice": ("Практикум / компьютер", 1440, 1000, "#practice"),
     "desktop-projects": ("Проекты / компьютер", 1440, 1000, "#projects"),
