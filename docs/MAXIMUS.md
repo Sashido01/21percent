@@ -1,6 +1,6 @@
 # MAXIMUS — помощник клуба
 
-Единый персонаж финансового клуба 21% во всех каналах. Утверждённый маскот не перерисовывается; используем [оригинальный SVG](portal/mascot.svg), [аватар](portal/maximus-avatar.png) и [приветственную обложку](portal/maximus-welcome.png). [Настройка зарегистрированного @MaximusMD_bot](TELEGRAM.md). Источник имени и описания — [реестр](portal/ecosystem.json).
+Единый персонаж финансового клуба 21% во всех каналах. Действующий маскот — [утверждённый футуристичный робот](portal/maximus-poster.webp). Используем его [иконку](portal/maximus-icon.webp), [аватар](portal/maximus-avatar.png) и [приветственную обложку](portal/maximus-welcome.png). [Прежний SVG](portal/mascot.svg) — исторический, [енот и белка](../design/references/mascots/README.md) — неактивные альтернативы. [Настройка зарегистрированного @MaximusMD_bot](TELEGRAM.md). Источник имени и описания — [реестр](portal/ecosystem.json).
 
 ## Характер
 

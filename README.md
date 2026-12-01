@@ -14,7 +14,7 @@
 
 **PIXEL SIGNAL / Айдентика клуба** — [светлая карта](design/references/pixel-signal/light.png) · [тёмная карта](design/references/pixel-signal/dark.png) · [правила дизайна](docs/DESIGN.md) · [все графические ассеты](assets/README.md) · [эмблемы клуба](https://sashido01.github.io/21percent/#achievements).
 
-**MAXIMUS** — единый персонаж PIXEL SIGNAL, маскот и Telegram-бот финансового клуба 21%. [Лекции клуба](https://sashido01.github.io/21percent/) · [Аватар MAXIMUS](docs/portal/maximus-avatar.png) · [Настройка @MaximusMD_bot](docs/TELEGRAM.md).
+**MAXIMUS** — единый персонаж PIXEL SIGNAL, маскот и Telegram-бот финансового клуба 21%. [Лекции клуба](https://sashido01.github.io/21percent/) · [Карточка MAXIMUS](docs/portal/maximus-poster.webp) · [Аватар MAXIMUS](docs/portal/maximus-avatar.png) · [Альтернативы](design/references/mascots/README.md) · [Настройка @MaximusMD_bot](docs/TELEGRAM.md).
 
 ## 01 / Вселенная клуба
 
@@ -24,7 +24,7 @@
 <table>
 <tr>
 <td width="50%" valign="top">
-<img src="docs/portal/mascot.svg" alt="" width="58" height="58">
+<img src="docs/portal/maximus-icon.webp" alt="" width="58" height="58">
 <br><strong>Помощник клуба</strong><br><code>MAXIMUS</code><br>Единый персонаж: маскот, навигатор по лекциям и Telegram-бот.<br><strong>Частично доступно</strong> — Маскот, зарегистрированный бот и локальный обработчик; запуск Telegram требует проверки.<br><a href="https://sashido01.github.io/21percent/#mascot">Познакомиться с MAXIMUS ↗</a>
 </td>
 <td width="50%" valign="top">

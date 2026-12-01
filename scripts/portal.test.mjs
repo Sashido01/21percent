@@ -170,7 +170,7 @@ test('Mascot and pattern are local static brand assets',()=>{
   assert.ok(svg.includes('<title id="title">')&&svg.includes('<desc id="desc">'));
   assert.ok(!/<script|<foreignObject|https?:\/\/(?!www\.w3\.org\/2000\/svg)/i.test(svg));
  }
- assert.ok(html.includes('id="mascot"')&&html.includes('src="portal/mascot.svg"')&&html.includes('<h2 id="mascot-title">MAXIMUS</h2>')&&html.includes('MAXIMUS — единый персонаж PIXEL SIGNAL')&&html.includes('Не финансовый советник.'));
+ assert.ok(html.includes('id="mascot"')&&html.includes('src="portal/maximus-poster.webp"')&&!html.includes('src="portal/mascot.svg"')&&html.includes('src="portal/maximus-icon.webp"')&&html.includes('<h2 id="mascot-title">MAXIMUS</h2>')&&html.includes('MAXIMUS — единый персонаж PIXEL SIGNAL')&&html.includes('Не финансовый советник.'));
  assert.ok(css.includes('url("pixel-pattern.svg")'));
 });
 
@@ -321,16 +321,22 @@ test('Bot registration uses unified identity and unmodified lecture root',()=>{
  assert.ok(doc.includes('создание подтверждено владельцем')&&doc.includes('https://sashido01.github.io/21percent/'));
 });
 
-test('MAXIMUS avatar preserves the approved mascot and exact raster',async()=>{
+test('MAXIMUS original images, historical assets and export bytes are preserved',async()=>{
  const {createHash}=await import('node:crypto');
  const read=name=>readFileSync(new URL('../docs/portal/'+name,import.meta.url));
  const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
  const avatar=read('maximus-avatar.png');
+ assert.equal(sha(readFileSync(new URL('../docs/portal/maximus-poster.webp',import.meta.url))),'ccfecd8e2def213f84af5da26f51966b31159f6f20f17240460d126b6ae446e3');
+ assert.equal(sha(readFileSync(new URL('../docs/portal/maximus-icon.webp',import.meta.url))),'e10bbf5fd47cff0082e5f919a1e39c43e315ed8c9d37c1a598cd6fc1c356f262');
+ assert.equal(sha(readFileSync(new URL('../design/references/mascots/raccoon.webp',import.meta.url))),'fa4de56bf3fdc80a8d67155afdec883408d119156fdf20910bedfa11140b504c');
+ assert.equal(sha(readFileSync(new URL('../design/references/mascots/squirrel.webp',import.meta.url))),'632c0b8d4a3ab3e0301c43323d65dcc611db8f90a0646c64d4d2f22d27d1d61a');
+ assert.equal(sha(readFileSync(new URL('../design/references/mascots/legacy-avatar.png',import.meta.url))),'f6c6360c5c912a01602c124b3bc20447f3007ad520a0c760587b7826d2c065c0');
+ assert.equal(sha(readFileSync(new URL('../design/references/mascots/legacy-welcome.png',import.meta.url))),'d4531ec8e967aed93cd44e01baa40c328b1272e94da3211b7e3add74b72dce19');
  assert.equal(sha(read('mascot.svg')),'1f1bb587850e06a0f1926bc7475d573c352d550f72f34d6c5e804125629c535a');
- assert.equal(sha(avatar),'f6c6360c5c912a01602c124b3bc20447f3007ad520a0c760587b7826d2c065c0');
+ assert.equal(sha(avatar),'beb1d5779a6d12be428dc35be75b19c026c7ba0c9596e5a113c12522c0a137c4');
  assert.equal(avatar.readUInt32BE(16),512);assert.equal(avatar.readUInt32BE(20),512);
- const welcome=read('maximus-welcome.png');assert.equal(sha(welcome),'d4531ec8e967aed93cd44e01baa40c328b1272e94da3211b7e3add74b72dce19');
- assert.equal(welcome.readUInt32BE(16),640);assert.equal(welcome.readUInt32BE(20),360);assert.equal(welcome.length,1854);
+ const welcome=read('maximus-welcome.png');assert.equal(sha(welcome),'e8b69912d4759b33ca160d69948034d8218efbd11af23f5ca42a6a2b86d3ca58');
+ assert.equal(welcome.readUInt32BE(16),640);assert.equal(welcome.readUInt32BE(20),360);assert.equal(welcome.length,143368);
  const doc=readFileSync(new URL('../docs/TELEGRAM.md',import.meta.url),'utf8');
  for(const marker of ['Menu Button','Main App','Same-Origin Restriction','Commands','Allow Groups','Group Privacy','@MaximusMD_bot','portal/maximus-welcome.png'])assert.ok(doc.includes(marker),marker);
  for(const path of ['AGENTS.md','README.md','docs/DESIGN.md','docs/TELEGRAM.md','docs/index.html','PROJECT_STATE.md']){
@@ -518,4 +524,18 @@ test('OASIS three paths preserve cent accuracy and demonstrate different strateg
  for(const id of ['','unknown','__proto__',null,42])assert.throws(()=>comparePortfolioStrategies(50,id),RangeError);
  const page=readFileSync(new URL('../docs/oasis/index.html',import.meta.url),'utf8');
  for(const s of SCENARIOS)assert.ok(page.includes('value="'+s.id+'">'+s.label));
+});
+
+test('Active mascot is unified across portal, universe and README',()=>{
+ const home=readFileSync(new URL('../docs/index.html',import.meta.url),'utf8');
+ const universe=readFileSync(new URL('../docs/universe/index.html',import.meta.url),'utf8');
+ const readme=readFileSync(new URL('../README.md',import.meta.url),'utf8');
+ const registry=JSON.parse(readFileSync(new URL('../docs/portal/ecosystem.json',import.meta.url),'utf8'));
+ assert.equal(registry.components.find(x=>x.id==='maximus').symbol,'portal/maximus-icon.webp');
+ for(const source of [home,universe,readme]){
+  assert.ok(source.includes('portal/maximus-icon.webp'));
+  assert.doesNotMatch(source,/src="[^"]*mascot\.svg"/);
+ }
+ assert.ok(home.includes('src="portal/maximus-poster.webp" width="704" height="883" loading="lazy" decoding="async"'));
+ assert.ok(!home.includes('raccoon.webp')&&!home.includes('squirrel.webp'));
 });
