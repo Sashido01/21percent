@@ -22,7 +22,12 @@ export const practiceExercises = [
         "₽"
       ]
     ],
-    "explanation": "Делим коэффициент роста капитала 1,08 на коэффициент роста цен 1,12. Номинальный рост не означает роста покупательной способности."
+    "explanation": "Делим коэффициент роста капитала 1,08 на коэффициент роста цен 1,12. Номинальный рост не означает роста покупательной способности.",
+    "fields": [
+      "capital",
+      "nominal",
+      "inflation"
+    ]
   },
   {
     "id": "reserve",
@@ -47,7 +52,13 @@ export const practiceExercises = [
         "мес."
       ]
     ],
-    "explanation": "Свободный остаток — 15 000 ₽ в месяц. Сначала покрываем дефицит 30 000 ₽, затем восстанавливаем 90 000 ₽; без процентов по долгу и новых расходов."
+    "explanation": "Свободный остаток — 15 000 ₽ в месяц. Сначала покрываем дефицит 30 000 ₽, затем восстанавливаем 90 000 ₽; без процентов по долгу и новых расходов.",
+    "fields": [
+      "income",
+      "expenses",
+      "reserve",
+      "shock"
+    ]
   },
   {
     "id": "compound",
@@ -72,7 +83,13 @@ export const practiceExercises = [
         "₽"
       ]
     ],
-    "explanation": "При нулевой ставке итог равен начальной сумме плюс 12 взносов. Рост капитала здесь полностью обеспечен собственными средствами."
+    "explanation": "При нулевой ставке итог равен начальной сумме плюс 12 взносов. Рост капитала здесь полностью обеспечен собственными средствами.",
+    "fields": [
+      "compound-initial",
+      "compound-monthly",
+      "compound-annual",
+      "compound-months"
+    ]
   },
   {
     "id": "deposit",
@@ -102,7 +119,12 @@ export const practiceExercises = [
         "₽"
       ]
     ],
-    "explanation": "За один месяц проценты начисляются на один и тот же начальный капитал. Преимущество капитализации появляется, когда начисленные проценты сами начинают приносить доход."
+    "explanation": "За один месяц проценты начисляются на один и тот же начальный капитал. Преимущество капитализации появляется, когда начисленные проценты сами начинают приносить доход.",
+    "fields": [
+      "deposit-principal",
+      "deposit-annual",
+      "deposit-months"
+    ]
   },
   {
     "id": "loan",
@@ -126,7 +148,12 @@ export const practiceExercises = [
         "₽"
       ]
     ],
-    "explanation": "При нулевой ставке делим сумму кредита на число платежей. В реальном договоре отдельно проверяют комиссии и полную стоимость кредита."
+    "explanation": "При нулевой ставке делим сумму кредита на число платежей. В реальном договоре отдельно проверяют комиссии и полную стоимость кредита.",
+    "fields": [
+      "loan-principal",
+      "loan-annual",
+      "loan-months"
+    ]
   },
   {
     "id": "goal",
@@ -151,7 +178,13 @@ export const practiceExercises = [
         "₽"
       ]
     ],
-    "explanation": "Осталось накопить 120 000 ₽. Делим на 12 месяцев; при отсутствии процентов весь прирост обеспечивают взносы."
+    "explanation": "Осталось накопить 120 000 ₽. Делим на 12 месяцев; при отсутствии процентов весь прирост обеспечивают взносы.",
+    "fields": [
+      "goal-target",
+      "goal-initial",
+      "goal-annual",
+      "goal-months"
+    ]
   },
   {
     "id": "scenario",
@@ -184,10 +217,19 @@ export const practiceExercises = [
         "₽"
       ]
     ],
-    "explanation": "Вариант Б даёт на 1 000 ₽ больше собственных взносов в месяц. За 12 месяцев это 12 000 ₽; проценты в обоих вариантах равны нулю."
+    "explanation": "Вариант Б даёт на 1 000 ₽ больше собственных взносов в месяц. За 12 месяцев это 12 000 ₽; проценты в обоих вариантах равны нулю.",
+    "fields": [
+      "scenario-initial",
+      "scenario-months",
+      "scenario-monthly-a",
+      "scenario-annual-a",
+      "scenario-monthly-b",
+      "scenario-annual-b"
+    ]
   }
 ];
 
 function escapeExercise(value){return String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));}
 function formatExerciseNumber(value){const [whole,fraction]=String(value).split('.');return whole.replace(/\B(?=(\d{3})+(?!\d))/g,' ')+(fraction?','+fraction:'');}
-export function renderPracticeExercise(exercise){return '<div class="practice-exercise" data-exercise="'+escapeExercise(exercise.id)+'"><p class="micro">MATRIX / САМОПРОВЕРКА</p><p>'+escapeExercise(exercise.question)+'</p><details><summary>Проверить ответ</summary><ul>'+exercise.answers.map(([,label,value,unit])=>'<li>'+escapeExercise(label)+': <strong>'+escapeExercise(formatExerciseNumber(value)+' '+unit)+'</strong></li>').join('')+'</ul><p>'+escapeExercise(exercise.explanation)+'</p></details></div>';}
+export function renderExerciseLoad(exercise){const values=exercise.fields.map((id,i)=>[id,exercise.args[i]]);return '<div class="exercise-load" hidden><button type="button" class="button secondary" data-exercise-values="'+escapeExercise(JSON.stringify(values))+'">Подставить условия</button><p>Заменит ввод только в этом калькуляторе. «Вернуть пример» восстановит исходные числа.</p></div>';}
+export function renderPracticeExercise(exercise){return '<div class="practice-exercise" data-exercise="'+escapeExercise(exercise.id)+'"><p class="micro">MATRIX / САМОПРОВЕРКА</p><p>'+escapeExercise(exercise.question)+'</p>'+renderExerciseLoad(exercise)+'<details><summary>Проверить ответ</summary><ul>'+exercise.answers.map(([,label,value,unit])=>'<li>'+escapeExercise(label)+': <strong>'+escapeExercise(formatExerciseNumber(value)+' '+unit)+'</strong></li>').join('')+'</ul><p>'+escapeExercise(exercise.explanation)+'</p></details></div>';}

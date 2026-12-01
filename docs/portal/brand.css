@@ -105,3 +105,8 @@ body{background:radial-gradient(ellipse at 86% 0%,#A970FF12,transparent 46rem),v
 #practice .practice-exercise summary{min-height:44px;padding-block:10px;cursor:pointer;line-height:1.4}
 #practice .practice-exercise details ul{padding-inline-start:20px;margin-block:8px}
 #practice .practice-exercise p:last-child{margin-bottom:0}
+
+#practice .exercise-load{display:grid;gap:6px;margin-block:8px}
+#practice .exercise-load .button{min-height:44px;width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.35}
+#practice .exercise-load p{font-size:.875rem;color:var(--muted);margin:0}
+#practice .result[tabindex]:focus-visible{outline:3px solid var(--signal);outline-offset:4px}

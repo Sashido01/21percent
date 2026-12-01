@@ -177,6 +177,17 @@ async function run(){
  const practiceLinks=[...$('practice-index').querySelectorAll('a')];check(practiceLinks.length===practiceCalculators.length,'practice menu count');
  const oldScroll=d.documentElement.style.scrollBehavior;d.documentElement.style.scrollBehavior='auto';
  for(const item of practiceCalculators){
+  const form=$(item.id+'-form'),fields=[...form.querySelectorAll('input')],exercise=d.querySelector('[data-exercise="'+item.id+'"]'),load=exercise.querySelector('button[data-exercise-values]'),preset=JSON.parse(load.dataset.exerciseValues),details=exercise.querySelector('details');
+  const otherValues=practiceCalculators.filter(x=>x.id!==item.id).map(x=>[x.id,[...$(x.id+'-form').querySelectorAll('input')].map(n=>n.value).join('|')]);
+  check(!load.closest('.exercise-load').hidden&&load.getBoundingClientRect().height>=44,'preset control '+item.id);
+  fields[0].value='';fields[0].dispatchEvent(new w.Event('input',{bubbles:true}));check($(item.id+'-result').hidden,'preset from invalid input '+item.id);
+  load.click();check(fields.every((field,i)=>field.id===preset[i][0]&&field.valueAsNumber===preset[i][1]&&!field.hasAttribute('aria-invalid')),'preset exact values '+item.id);
+  check(!$(item.id+'-result').hidden&&!$(item.id+'-chart').hidden&&$(item.id+'-error').hidden&&d.activeElement===$(item.id+'-result')&&!details.open,'preset recalculates and focuses result '+item.id);
+  check(otherValues.every(([id,values])=>[...$(id+'-form').querySelectorAll('input')].map(n=>n.value).join('|')===values),'preset isolated '+item.id);
+  form.reset();await tick();check(fields.every((field,i)=>field.value===practiceDefaults.get(item.id).values[i])&&$(item.id+'-result').textContent===practiceDefaults.get(item.id).result,'preset reset '+item.id);
+ }
+
+ for(const item of practiceCalculators){
   const hash=calculatorHref(item),link=practiceLinks.find(a=>a.getAttribute('href')===hash),title=$(hash.slice(1));check(link&&title&&title.tabIndex===-1,'practice anchor '+item.id);
   link.click();await tick();check(w.location.hash===hash&&d.querySelector('.nav a[href="#practice"]').getAttribute('aria-current')==='location','practice direct navigation '+item.id);
   title.closest('.lab').querySelector('.practice-back').click();await tick();check(w.location.hash==='#practice-index','practice return '+item.id);
@@ -184,7 +195,7 @@ async function run(){
  for(const theme of ['dark','light']){
   if(d.documentElement.dataset.theme!==theme)$('theme-toggle').click();
   for(const width of [320,390,1440]){frame.width=String(width);await tick();const menu=$('practice-index'),rect=menu.getBoundingClientRect();check(rect.left>=-1&&rect.right<=frame.clientWidth+2&&menu.scrollWidth<=menu.clientWidth+2&&practiceLinks.every(a=>a.getBoundingClientRect().height>=44&&a.scrollWidth<=a.clientWidth+2),'practice menu geometry '+theme+' '+width);
-   for(const item of practiceCalculators){const exercise=d.querySelector('[data-exercise="'+item.id+'"]'),details=exercise?.querySelector('details'),summary=details?.querySelector('summary');check(exercise&&summary&&!details.open&&summary.getBoundingClientRect().height>=44,'self-check collapsed '+item.id);summary.click();check(details.open&&exercise.scrollWidth<=exercise.clientWidth+2&&exercise.getBoundingClientRect().right<=frame.clientWidth+2,'self-check open geometry '+item.id+' '+theme+' '+width);summary.click();check(!details.open,'self-check closes '+item.id);}
+   for(const item of practiceCalculators){const exercise=d.querySelector('[data-exercise="'+item.id+'"]'),details=exercise?.querySelector('details'),summary=details?.querySelector('summary');check(exercise&&summary&&!details.open&&summary.getBoundingClientRect().height>=44&&exercise.querySelector('.exercise-load button').getBoundingClientRect().height>=44&&exercise.querySelector('.exercise-load').scrollWidth<=exercise.querySelector('.exercise-load').clientWidth+2,'self-check collapsed '+item.id);summary.click();check(details.open&&exercise.scrollWidth<=exercise.clientWidth+2&&exercise.getBoundingClientRect().right<=frame.clientWidth+2,'self-check open geometry '+item.id+' '+theme+' '+width);summary.click();check(!details.open,'self-check closes '+item.id);}
   }
  }
  $('search').value='сравнение сценариев';$('search').dispatchEvent(new w.Event('input',{bubbles:true}));const direct=$('resource-grid').querySelector('a[href="#scenario-title"]');check(direct,'practice link in search');direct.click();await tick();check(w.location.hash==='#scenario-title','library opens calculation');$('clear-search').click();
@@ -192,7 +203,7 @@ async function run(){
  const nojs=document.createElement('iframe');nojs.title='Проверка ссылок без JavaScript';nojs.setAttribute('sandbox','allow-same-origin');nojs.hidden=true;const nojsLoaded=new Promise(resolve=>nojs.addEventListener('load',resolve,{once:true}));nojs.src='index.html';document.body.append(nojs);await nojsLoaded;
  const nd=nojs.contentDocument;for(const id of communityLinks)check(nd.getElementById(id)?.tagName==='A','static community entry '+id);check(nd.documentElement.dataset.theme==='dark'&&nojs.contentWindow.getComputedStyle(nd.documentElement).colorScheme==='dark'&&nd.querySelector('meta[name=theme-color]').content==='#0B1016','static dark default without JavaScript');check(nd.getElementById('library-controls').hidden&&nd.querySelectorAll('#practice-index a').length===practiceCalculators.length,'static practice menu without JavaScript');
  for(const item of practiceCalculators){const hash=calculatorHref(item);check(nd.querySelector('#resource-grid a[href="'+hash+'"]')&&nd.getElementById(hash.slice(1))&&nd.getElementById(hash.slice(1)).closest('.lab').querySelector('a[href="#practice-index"]'),'static practice links '+item.id);}
- for(const item of practiceCalculators){const exercise=nd.querySelector('[data-exercise="'+item.id+'"]'),details=exercise?.querySelector('details');check(details&&!details.open&&details.querySelectorAll('li').length>=2,'static self-check '+item.id);details.querySelector('summary').click();check(details.open,'native self-check without JavaScript '+item.id);details.querySelector('summary').click();}
+ for(const item of practiceCalculators){const exercise=nd.querySelector('[data-exercise="'+item.id+'"]'),details=exercise?.querySelector('details');check(details&&!details.open&&details.querySelectorAll('li').length>=2&&exercise.querySelector('.exercise-load').hidden,'static self-check '+item.id);details.querySelector('summary').click();check(details.open,'native self-check without JavaScript '+item.id);details.querySelector('summary').click();}
  for(const doc of [d,nd]){
   check(doc.getElementById('main').firstElementChild.id==='research'&&doc.querySelector('#research-catalog h2')?.textContent==='Цифровой рубль','root lecture contents without reliance on JavaScript');
   for(const [id,limit] of [['research-catalog',researchPublications.length],['research-feed',3]])check([...doc.querySelectorAll('#'+id+' .research-entry a')].map(a=>a.getAttribute('href')).join(',')===recentResearch(limit).map(x=>x.page).join(','),'research order '+id);

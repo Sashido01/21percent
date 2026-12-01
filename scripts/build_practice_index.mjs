@@ -41,6 +41,9 @@ export function syncPracticeIndex(html,items=practiceCalculators){
   const start='<!-- practice-exercise:'+exercise.id+':start -->',end='<!-- practice-exercise:'+exercise.id+':end -->';
   const lab=labs.find(entry=>entry[1]===exercise.id+'-title')?.[0];
   if(!lab||!lab.includes(start)||!lab.includes(end)||html.split(start).length!==2||html.split(end).length!==2||html.indexOf(end)<html.indexOf(start))throw Error('Некорректные границы самопроверки: '+exercise.id);
+  const form=lab.match(/<form\b[\s\S]*?<\/form>/)?.[0]||'';
+  const fields=[...form.matchAll(/<input id="([^"]+)" type="number"/g)].map(m=>m[1]);
+  if(!Array.isArray(exercise.fields)||!Array.isArray(exercise.args)||fields.length!==exercise.fields.length||fields.length!==exercise.args.length||new Set(fields).size!==fields.length||fields.some((id,i)=>id!==exercise.fields[i]||!Number.isFinite(exercise.args[i])))throw Error('Некорректные параметры самопроверки: '+exercise.id);
   const i=html.indexOf(start)+start.length,j=html.indexOf(end);
   html=html.slice(0,i)+renderPracticeExercise(exercise)+html.slice(j);
  }
