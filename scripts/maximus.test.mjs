@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {replyTo,publicCommands,username,portal} from '../bot/maximus.mjs';
-import {processBatch,runTelegram,makeApi} from '../bot/telegram.mjs';
+import {processBatch,runTelegram,makeApi,checkConfiguration} from '../bot/telegram.mjs';
 function update(id,text,opts={}){
  return {update_id:id,message:{chat:{id:123,type:'private'},from:{is_bot:false},text,entities:[{type:'bot_command',offset:0,length:text.split(/\s/)[0].length}],...opts}};
 }
@@ -49,4 +49,34 @@ test('API adapter refuses malformed credentials and hides network errors',async(
  const api=makeApi(token,async()=>{throw Error('URL contains '+token)});
  await assert.rejects(api('getMe'),e=>e.message==='Telegram request failed: getMe'&&!e.message.includes(token));
  await assert.rejects(api('deleteWebhook'),/Unsupported/);
+});
+
+function fakeConfiguration(overrides={}){
+ const calls=[];
+ const replies={getMe:{is_bot:true,username,first_name:'MAXIMUS',has_main_web_app:true,can_join_groups:false,can_read_all_group_messages:false,supports_inline_queries:false},getWebhookInfo:{url:''},getChatMenuButton:{type:'web_app',text:'Лекции',web_app:{url:portal}},getMyCommands:[],...overrides};
+ return {calls,api:async(method,body)=>{calls.push({method,body});return replies[method];}};
+}
+test('Configuration preflight reads only, detects registered identity, menu and Main App',async()=>{
+ const {calls,api}=fakeConfiguration();const r=await checkConfiguration(api);
+ assert.equal(r.status,'PASS');assert.ok(Object.values(r.checks).every(Boolean));
+ assert.deepEqual(calls.map(x=>x.method),['getMe','getWebhookInfo','getChatMenuButton',...Array(4).fill('getMyCommands')]);
+ assert.ok(r.limitations.includes('main_app_url_not_available')&&r.limitations.includes('client_not_checked'));
+ assert.deepEqual(calls.slice(3).map(x=>x.body),[{scope:{type:'default'}},{scope:{type:'all_private_chats'}},{scope:{type:'default'},language_code:'ru'},{scope:{type:'all_private_chats'},language_code:'ru'}]);
+});
+test('Preflight reports mismatches without printing URLs or command names',async()=>{
+ const {api}=fakeConfiguration({getMe:{is_bot:true,username,first_name:'Other',has_main_web_app:false,can_join_groups:true,can_read_all_group_messages:true,supports_inline_queries:true},getWebhookInfo:{url:'https://private.example/secret'},getChatMenuButton:{type:'web_app',text:'Wrong',web_app:{url:'https://other.example/secret'}},getMyCommands:[{command:'42'},{command:'unexpected'}]});
+ const r=await checkConfiguration(api);assert.equal(r.status,'REVIEW');assert.equal(r.checks.menu_url,false);assert.equal(r.checks.main_app,false);assert.equal(r.checks.commands_approved,false);assert.equal(r.checks.webhook_absent,false);
+ assert.ok(r.commands.every(c=>!c.approved_only&&!c.hidden_absent));
+ assert.ok(!JSON.stringify(r).includes('secret')&&!JSON.stringify(r).includes('unexpected'));
+});
+test('Preflight stops on wrong identity or malformed API data',async()=>{
+ const wrong=fakeConfiguration({getMe:{is_bot:true,username:'OtherBot'}});
+ await assert.rejects(checkConfiguration(wrong.api),/Unexpected bot identity/);assert.equal(wrong.calls.length,1);
+ for(const [method,value,expected] of [['getWebhookInfo',{},/Invalid webhook/],['getChatMenuButton',{type:'other'},/Invalid menu/],['getMyCommands',[null],/Invalid commands/]]){
+  await assert.rejects(checkConfiguration(fakeConfiguration({[method]:value}).api),expected);
+ }
+});
+test('Read-only command preflight permits approved commands but rejects duplicates',async()=>{
+ const approved=await checkConfiguration(fakeConfiguration({getMyCommands:publicCommands}).api);assert.equal(approved.status,'PASS');
+ const duplicate=await checkConfiguration(fakeConfiguration({getMyCommands:[publicCommands[0],publicCommands[0]]}).api);assert.equal(duplicate.status,'REVIEW');
 });

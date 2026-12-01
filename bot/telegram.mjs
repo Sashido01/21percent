@@ -1,10 +1,10 @@
 // Optional, explicitly started by the owner. Never prints a token or update.
 import {pathToFileURL} from 'node:url';
-import {username,replyTo} from './maximus.mjs';
+import {username,portal,publicCommands,replyTo} from './maximus.mjs';
 class BotFailure extends Error {constructor(code,method=''){super(code+(method?': '+method:''));this.code=code;this.method=method;}}
 export function makeApi(token,fetcher=fetch){
  if(typeof token!=='string'||!/^\d{5,20}:[A-Za-z0-9_-]{20,100}$/.test(token))throw new BotFailure('Missing or invalid bot token');
- const allowed=new Set(['getMe','getWebhookInfo','getUpdates','sendMessage']);
+ const allowed=new Set(['getMe','getWebhookInfo','getChatMenuButton','getMyCommands','getUpdates','sendMessage']);
  return async(method,body={},signal)=>{
   if(!allowed.has(method))throw Error('Unsupported Bot API method');
   const timeout=AbortSignal.timeout(method==='getUpdates'?35000:10000);
@@ -30,9 +30,32 @@ export async function processBatch(updates,offset,send,signal){
  }
  return {offset,replied,ignored};
 }
+function verifyIdentity(me){
+ if(me?.is_bot!==true||typeof me.username!=='string'||me.username.toLowerCase()!==username.toLowerCase())throw new BotFailure('Unexpected bot identity');
+}
+export async function checkConfiguration(api,signal){
+ // Read-only, default scope and Russian private-chat command scope only.
+ const me=await api('getMe',{},signal);
+ verifyIdentity(me);
+ const webhook=await api('getWebhookInfo',{},signal);
+ if(typeof webhook?.url!=='string')throw new BotFailure('Invalid webhook response');
+ const menu=await api('getChatMenuButton',{},signal);
+ if(!['default','commands','web_app'].includes(menu?.type))throw new BotFailure('Invalid menu button response');
+ const scopes=[{scope:{type:'default'}},{scope:{type:'all_private_chats'}},{scope:{type:'default'},language_code:'ru'},{scope:{type:'all_private_chats'},language_code:'ru'}];
+ const allowed=new Set(publicCommands.map(c=>c.command));
+ const commands=[];
+ for(const body of scopes){
+  const list=await api('getMyCommands',body,signal);
+  if(!Array.isArray(list)||list.length>100||list.some(c=>typeof c?.command!=='string'))throw new BotFailure('Invalid commands response');
+  const ids=list.map(c=>c.command);
+  commands.push({scope:body.scope.type,language:body.language_code||'default',count:ids.length,approved_only:ids.every(id=>allowed.has(id))&&new Set(ids).size===ids.length,hidden_absent:!ids.includes('42')});
+ }
+ const checks={identity:true,display_name:me.first_name==='MAXIMUS',main_app:me.has_main_web_app===true,menu_url:menu.type==='web_app'&&menu.web_app?.url===portal,menu_label:menu.type==='web_app'&&menu.text==='Лекции',groups_disabled:me.can_join_groups===false,group_privacy:me.can_read_all_group_messages===false,inline_disabled:me.supports_inline_queries===false,webhook_absent:webhook.url==='',commands_approved:commands.every(c=>c.approved_only&&c.hidden_absent)};
+ return {event:'maximus_configuration',status:Object.values(checks).every(Boolean)?'PASS':'REVIEW',checks,commands,limitations:['main_app_url_not_available','specific_chat_and_other_language_overrides_not_checked','client_not_checked','runtime_not_checked']};
+}
 export async function runTelegram(api,signal,log=()=>{}){
  const me=await api('getMe',{},signal);
- if(!me?.is_bot||String(me.username).toLowerCase()!==username.toLowerCase())throw new BotFailure('Unexpected bot identity');
+ verifyIdentity(me);
  const webhook=await api('getWebhookInfo',{},signal);
  if(typeof webhook?.url!=='string'||webhook.url)throw new BotFailure('Webhook already configured; stop without changing it');
  log({event:'maximus_start',identity_verified:true});
@@ -49,7 +72,14 @@ async function main(){
  const controller=new AbortController();
  const stop=()=>controller.abort();
  process.once('SIGINT',stop);process.once('SIGTERM',stop);
- try{await runTelegram(makeApi(process.env.MAXIMUS_BOT_TOKEN),controller.signal,row=>console.log(JSON.stringify(row)));}
+ try{
+  const args=process.argv.slice(2);
+  if(args.length&&!(args.length===1&&args[0]==='--check'))throw new BotFailure('Use --check or no arguments');
+  const api=makeApi(process.env.MAXIMUS_BOT_TOKEN);
+  if(args[0]==='--check'){
+   const report=await checkConfiguration(api,controller.signal);console.log(JSON.stringify(report));if(report.status!=='PASS')process.exitCode=2;
+  }else await runTelegram(api,controller.signal,row=>console.log(JSON.stringify(row)));
+ }
  catch(e){if(!controller.signal.aborted){console.error(JSON.stringify({event:'maximus_stop',status:'error',reason:e instanceof BotFailure?e.message:'Invalid update or runtime failure'}));process.exitCode=1;}}
  finally{process.removeListener('SIGINT',stop);process.removeListener('SIGTERM',stop);}
 }
