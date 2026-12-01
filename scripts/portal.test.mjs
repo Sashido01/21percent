@@ -169,7 +169,7 @@ test('Mascot and pattern are local static brand assets',()=>{
   assert.ok(svg.includes('<title id="title">')&&svg.includes('<desc id="desc">'));
   assert.ok(!/<script|<foreignObject|https?:\/\/(?!www\.w3\.org\/2000\/svg)/i.test(svg));
  }
- assert.ok(html.includes('id="mascot"')&&html.includes('src="portal/mascot.svg"')&&html.includes('<h2 id="mascot-title">Пикс</h2>')&&html.includes('Пикс (PIX) — герой айдентики PIXEL SIGNAL')&&html.includes('Не финансовый советник.'));
+ assert.ok(html.includes('id="mascot"')&&html.includes('src="portal/mascot.svg"')&&html.includes('<h2 id="mascot-title">MAXIMUS</h2>')&&html.includes('MAXIMUS — единый персонаж PIXEL SIGNAL')&&html.includes('Не финансовый советник.'));
  assert.ok(css.includes('url("pixel-pattern.svg")'));
 });
 
@@ -314,8 +314,23 @@ test('Bot registration uses unified identity and unmodified lecture root',()=>{
  const doc=readFileSync(new URL('../docs/TELEGRAM.md',import.meta.url),'utf8');
  const design=readFileSync(new URL('../docs/DESIGN.md',import.meta.url),'utf8');
  for(const source of [doc,design]){
-  assert.ok(source.includes('Пикс (PIX)')&&source.includes('Пикс 21%')&&source.includes('@Pix21ClubBot'));
-  assert.ok(source.includes('avatar-dark.png'));
+  assert.ok(source.includes('MAXIMUS')&&source.includes('@Maximus21ClubBot'));
+  assert.ok(source.includes('maximus-avatar.png'));
  }
  assert.ok(doc.includes('доступность не подтверждена')&&doc.includes('https://sashido01.github.io/21percent/'));
+});
+
+test('MAXIMUS avatar preserves the approved mascot and exact raster',async()=>{
+ const {createHash}=await import('node:crypto');
+ const read=name=>readFileSync(new URL('../docs/portal/'+name,import.meta.url));
+ const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
+ const avatar=read('maximus-avatar.png');
+ assert.equal(sha(read('mascot.svg')),'1f1bb587850e06a0f1926bc7475d573c352d550f72f34d6c5e804125629c535a');
+ assert.equal(sha(avatar),'f6c6360c5c912a01602c124b3bc20447f3007ad520a0c760587b7826d2c065c0');
+ assert.equal(avatar.readUInt32BE(16),512);assert.equal(avatar.readUInt32BE(20),512);
+ for(const path of ['AGENTS.md','README.md','docs/DESIGN.md','docs/TELEGRAM.md','docs/index.html','PROJECT_STATE.md']){
+  const s=readFileSync(new URL('../'+path,import.meta.url),'utf8');
+  assert.ok(s.includes('MAXIMUS'),path);
+  assert.doesNotMatch(s,/(?:Пикс(?: \(PIX\)| 21%|, робот|<\/h2>)|Pix21ClubBot|PixelSignal21Bot)/u,path);
+ }
 });
