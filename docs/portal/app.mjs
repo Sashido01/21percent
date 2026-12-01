@@ -115,6 +115,28 @@ function bindCalc(formId,errorId,resultId,calculate){
  // Recalculate after its default action, without cancelling the reset.
  form.addEventListener('reset',event=>requestAnimationFrame(()=>{if(!event.defaultPrevented)update();}));
  update();
+ const loader=form.closest('.lab')?.querySelector('.exercise-load'),load=loader?.querySelector('button[data-exercise-values]');
+ if(load){
+  // Validate the generated preset before touching any live field.
+  let preset;
+  try{
+   const values=JSON.parse(load.dataset.exerciseValues);
+   if(Array.isArray(values)&&values.length===fields.length&&values.every((pair,i)=>{
+    if(!Array.isArray(pair)||pair.length!==2||pair[0]!==fields[i].id||!Number.isFinite(pair[1]))return false;
+    const probe=fields[i].cloneNode();probe.value=String(pair[1]);
+    return probe.value!==''&&probe.validity.valid;
+   }))preset=values;
+  }catch{/* Leave the control hidden if static markup is invalid. */}
+  if(preset){
+   result.tabIndex=-1;
+   load.addEventListener('click',()=>{
+    for(const [i,pair] of preset.entries())fields[i].value=String(pair[1]);
+    update();
+    if(!result.hidden)result.focus();
+   });
+   loader.hidden=false;
+  }
+ }
 }
 bindCalc('real-form','real-error','real-result',()=>{
  const r=realReturn(val('capital'),val('nominal'),val('inflation'));

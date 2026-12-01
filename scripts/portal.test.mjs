@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
 import {syncResearchSections,validateResearchPublications,validateResearchPages,renderResearchLibraryCard,validateApprovedResearch} from './build_research_catalog.mjs';
 import {syncPracticeIndex,renderPracticeLink,renderPracticeCard} from './build_practice_index.mjs';
-import {practiceExercises,renderPracticeExercise} from './practice_exercises.mjs';
+import {practiceExercises,renderPracticeExercise,renderExerciseLoad} from './practice_exercises.mjs';
 import {VERSION,resources,projects,selectResources,practiceCalculators,calculatorHref,calculatorCountLabel} from '../docs/portal/content.mjs';
 import {realReturn,reserveCalc,compoundSavings,compareDeposit,annuityLoan,financialGoal,compareSavingsScenarios} from '../docs/portal/calculations.mjs';
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-7);
@@ -400,4 +400,17 @@ test('MATRIX self-checks cover every calculator and match independent expected a
  const changed=home.replace('Покупательная способность: <strong>96 428,57 ₽','Покупательная способность: <strong>0 ₽');
  assert.notEqual(changed,home);assert.equal(syncPracticeIndex(changed),home);
  assert.ok(renderPracticeExercise({...practiceExercises[0],question:'<script>'}).includes('&lt;script&gt;'));
+});
+
+test('MATRIX preset maps finite inputs to its own form and escapes serialized values',()=>{
+ const home=readFileSync(new URL('../docs/index.html',import.meta.url),'utf8');
+ for(const e of practiceExercises){
+  assert.equal(e.fields.length,e.args.length);assert.equal(new Set(e.fields).size,e.fields.length);
+  assert.ok(e.args.every(Number.isFinite));
+  const form=home.match(new RegExp('<form id="'+e.id+'-form"[\\s\\S]*?<\\/form>'))[0];
+  assert.deepEqual([...form.matchAll(/<input id="([^"]+)" type="number"/g)].map(m=>m[1]),e.fields);
+  assert.ok(home.includes(renderExerciseLoad(e)));
+ }
+ assert.throws(()=>syncPracticeIndex(home.replace('<input id="capital" type="number"','<input id="not-capital" type="number"')));
+ assert.ok(renderExerciseLoad({fields:['"><script>'],args:[0]}).includes('&lt;script&gt;'));
 });
