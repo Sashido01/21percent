@@ -136,8 +136,9 @@ body{background:radial-gradient(ellipse at 86% 0%,#A970FF12,transparent 46rem),v
 .portal-header .top-link{display:inline-flex;align-items:center;min-height:44px;white-space:nowrap;margin:0}
 .portal-header .top-inner .nav{grid-area:nav;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;width:auto;min-width:0;order:0}
 .portal-header .nav a{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:3px;min-height:52px;min-width:0;padding:6px 4px;line-height:1.25;font-size:13px;border-radius:6px;white-space:normal;overflow-wrap:anywhere}
-.portal-header .nav-label,.portal-header .nav a small{display:block;max-width:100%;min-width:0;overflow-wrap:anywhere}
-.portal-header .nav a small{font-size:10px;line-height:1.2}
+.portal-header .nav-label{display:block;max-width:100%;min-width:0;overflow-wrap:anywhere}
+/* Compatibility with cached pre-0.0.84 HTML. */
+.portal-header .nav a small,.top-inner .nav a[href^="#"] small{display:none!important}
 .portal-header .nav a[aria-current=location]{background:var(--brand-active);text-decoration:none}
 .portal-header .nav a[aria-current=location] .nav-label{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:2px}
 .portal-header :is(.wordmark,.top-link,.nav a):focus-visible{outline:2px solid var(--signal);outline-offset:1px}
@@ -149,3 +150,8 @@ body{background:radial-gradient(ellipse at 86% 0%,#A970FF12,transparent 46rem),v
 @media(max-width:900px){.portal-header .top-inner .nav{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:520px){.portal-header .nav a{font-size:12px;min-height:48px}.portal-header .top-tools{gap:7px}.portal-header .top-link{font-size:12px}}
 @media(max-width:379px){.portal-header .top-inner .nav{grid-template-columns:repeat(2,minmax(0,1fr))}.portal-header .wordmark{width:80px}}
+
+.oasis-page .oasis-hold-result{margin-top:12px;background:var(--panel2)}
+.oasis-page .oasis-table th:first-child{width:20%}
+.oasis-page .oasis-table th:nth-child(2){width:18%}
+@media(max-width:520px){.oasis-page .oasis-table{font-size:12px;line-height:1.35}.oasis-page .oasis-table :is(td,th){padding:8px 2px}}

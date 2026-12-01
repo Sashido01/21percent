@@ -24,16 +24,20 @@ def check(condition, message):
     if not condition:
         raise ValueError(message)
 
-def fetch(path, nonce):
-    url = urljoin(BASE, path) + "?qa=" + str(nonce)
-    request = Request(url, headers={"User-Agent": "21percent-public-portal-qa", "Cache-Control": "no-cache"})
+def fetch(path, nonce=None):
+    url = urljoin(BASE, path)
+    headers = {"User-Agent": "21percent-public-portal-qa"}
+    if nonce is not None:
+        url += ("&" if "?" in url else "?") + "qa=" + str(nonce)
+        headers["Cache-Control"] = "no-cache"
+    request = Request(url, headers=headers)
     with urlopen(request, timeout=12) as response:
         final = urlsplit(response.geturl())
         check(final.scheme == "https" and final.hostname == "sashido01.github.io"
               and final.path.startswith("/21percent/"), "Unexpected redirect: " + response.geturl())
         check(response.status == 200, f"{path or '/'}: HTTP {response.status}")
         media = response.headers.get_content_type()
-        check(media in ASSETS[path], f"{path or '/'}: unexpected MIME {media}")
+        check(media in ASSETS[urlsplit(path).path], f"{path or '/'}: unexpected MIME {media}")
         body = response.read(2_000_001)
         check(0 < len(body) <= 2_000_000, f"{path or '/'}: invalid size")
         return body, media
@@ -126,6 +130,18 @@ def probe(expect_current):
         check('download="digital-ruble.html"' in assets["ruble/index.html"][0].decode("utf-8") and f'name="offline-version" content="{ruble_version}"' in assets["ruble/offline.html"][0].decode("utf-8"), "Offline version mismatch")
         check(html_version.group(1) == expected,
               f"Deployment still serves {html_version.group(1)}, expected {expected}")
+        # A cache-busting probe alone cannot establish what an ordinary URL serves.
+        ordinary_html, _ = fetch("")
+        check(ordinary_html == assets[""][0], "Canonical portal differs from fresh probe")
+        nav = re.search(r'<!-- ecosystem-nav:start -->(.*?)<!-- ecosystem-nav:end -->', html, re.S)
+        labels = re.findall(r'<a href="(#[a-z-]+)"><span class="nav-label">([^<]+)</span></a>', nav.group(1)) if nav else []
+        check(labels == [("#research","Лекции"),("#ecosystem","Вселенная"),("#feed","Лента"),("#library","Библиотека"),("#practice","Практикум"),("#projects","Проекты"),("#community","Сообщество"),("#mascot","Помощник")], "Public navigation labels differ")
+        check(nav.group(1).count("<a ") == 8 and "<small" not in nav.group(1), "Unexpected public menu markup")
+        css_path = "portal/brand.css?v=" + expected
+        check('href="' + css_path + '"' in html, "Versioned CSS link missing")
+        ordinary_css, _ = fetch(css_path)
+        check(ordinary_css == assets["portal/brand.css"][0], "Linked CSS differs from fresh probe")
+        print("PASS: canonical portal and exact linked CSS match fresh bytes; eight Russian menu labels", flush=True)
         for path, (body, _) in assets.items():
             local = ROOT / "docs" / (path or "index.html")
             if local.is_dir():
