@@ -149,3 +149,8 @@ body{background:radial-gradient(ellipse at 86% 0%,#A970FF12,transparent 46rem),v
 @media(max-width:900px){.portal-header .top-inner .nav{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:520px){.portal-header .nav a{font-size:12px;min-height:48px}.portal-header .top-tools{gap:7px}.portal-header .top-link{font-size:12px}}
 @media(max-width:379px){.portal-header .top-inner .nav{grid-template-columns:repeat(2,minmax(0,1fr))}.portal-header .wordmark{width:80px}}
+
+.oasis-page .oasis-hold-result{margin-top:12px;background:var(--panel2)}
+.oasis-page .oasis-table th:first-child{width:20%}
+.oasis-page .oasis-table th:nth-child(2){width:18%}
+@media(max-width:520px){.oasis-page .oasis-table{font-size:12px;line-height:1.35}.oasis-page .oasis-table :is(td,th){padding:8px 2px}}

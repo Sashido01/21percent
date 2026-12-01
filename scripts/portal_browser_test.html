@@ -276,13 +276,16 @@ async function run(){
  check(od.body.dataset.oasisReady==='true'&&!o('oasis-form').hidden,'OASIS initializes');
  const normalize=s=>s.replace(/\s/g,'');
  check(normalize(o('oasis-final').textContent).includes('105875,00')&&o('oasis-drawdown').textContent==='12,50%','OASIS default calculation');
+ check(normalize(o('oasis-hold-final').textContent).includes('104000,00')&&o('oasis-hold-drawdown').textContent==='13,64%'&&normalize(o('oasis-delta').textContent).includes('+1875,00')&&normalize(o('oasis-hold-2').textContent).includes('95000,00'),'OASIS hold default and difference');
  for(const [v,total,dd] of [[0,'100000,00','0,00%'],[100,'108000,00','25,00%']]){
   o('oasis-exposure').value=String(v);o('oasis-exposure').dispatchEvent(new ow.Event('input',{bubbles:true}));
   check(normalize(o('oasis-final').textContent).includes(total)&&o('oasis-drawdown').textContent===dd&&!o('oasis-result').hidden,'OASIS boundaries '+v);
+  check(o('oasis-final').textContent===o('oasis-hold-final').textContent&&o('oasis-drawdown').textContent===o('oasis-hold-drawdown').textContent&&normalize(o('oasis-delta').textContent).startsWith('0,00'),'OASIS strategies agree at boundary '+v);
  }
  o('oasis-exposure').value='101';o('oasis-form').requestSubmit();
  check(o('oasis-result').hidden&&!o('oasis-error').hidden&&od.activeElement===o('oasis-exposure'),'OASIS invalid input focus');
  o('oasis-form').reset();await tick();check(o('oasis-exposure').value==='50'&&!o('oasis-result').hidden&&o('oasis-error').hidden&&normalize(o('oasis-final').textContent).includes('105875,00'),'OASIS reset');
+ check(normalize(o('oasis-hold-final').textContent).includes('104000,00')&&normalize(o('oasis-delta').textContent).includes('+1875,00'),'OASIS comparison reset');
  const ot=od.documentElement.dataset.theme;o('theme-toggle').click();check(od.documentElement.dataset.theme!==ot,'OASIS theme toggle');o('theme-toggle').click();
  for(const theme of ['dark','light']){
   ow.clubTheme.apply(theme);
@@ -292,7 +295,7 @@ async function run(){
  oframe.remove();
  const noOasis=document.createElement('iframe');noOasis.title='OASIS no JS';noOasis.setAttribute('sandbox','allow-same-origin');noOasis.hidden=true;
  const noOasisLoaded=new Promise(resolve=>noOasis.addEventListener('load',resolve,{once:true}));noOasis.src='oasis/';document.body.append(noOasis);await noOasisLoaded;
- const nod=noOasis.contentDocument;check(nod.getElementById('oasis-form').hidden&&!nod.getElementById('oasis-result').hidden&&normalize(nod.getElementById('oasis-final').textContent).includes('105875,00'),'OASIS static fallback');noOasis.remove();
+ const nod=noOasis.contentDocument;check(nod.getElementById('oasis-form').hidden&&!nod.getElementById('oasis-result').hidden&&normalize(nod.getElementById('oasis-final').textContent).includes('105875,00')&&normalize(nod.getElementById('oasis-hold-final').textContent).includes('104000,00'),'OASIS static fallback');noOasis.remove();
  check($('project-grid').children.length===6,'project catalog');
 
  // Visual geometry and accessibility invariants at five responsive widths.

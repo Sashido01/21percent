@@ -466,3 +466,28 @@ test('Portal navigation preserves generated destinations and separates Russian l
  for(const m of links)assert.ok(home.includes('id="'+m[1].slice(1)+'"'));
  assert.ok(home.includes('class="top portal-header"')&&home.includes('data-page="portal"'));
 });
+
+test('OASIS compares identical starting weights with and without rebalancing',async()=>{
+ const {comparePortfolioStrategies,simulatePortfolio,INITIAL_CENTS,MARKET_MOVES}=await import('../docs/portal/oasis-model.mjs');
+ const r=comparePortfolioStrategies(50);
+ assert.deepEqual(r.hold.rows.map(x=>x.balance),[10000000,11000000,9500000,10400000]);
+ assert.equal(r.hold.returnPercent,4);near(r.hold.drawdown,15000/110000*100);assert.equal(r.delta,187500);
+ for(let exposure=0;exposure<=100;exposure++){
+  const c=comparePortfolioStrategies(exposure);
+  assert.deepEqual(c.rebalanced,simulatePortfolio(exposure));
+  let risk=BigInt(INITIAL_CENTS)*BigInt(exposure)/100n;const cash=BigInt(INITIAL_CENTS)-risk;
+  let peak=INITIAL_CENTS,dd=0;
+  for(const [i,move] of MARKET_MOVES.entries()){
+   risk=(risk*BigInt(100+move)+50n)/100n;
+   const balance=Number(cash+risk);
+   assert.equal(c.hold.rows[i+1].balance,balance);
+   peak=Math.max(peak,balance);dd=Math.max(dd,100*(peak-balance)/peak);
+  }
+  near(c.hold.drawdown,dd);
+  assert.equal(c.delta,c.rebalanced.balance-c.hold.balance);
+  if(exposure===0||exposure===100){assert.deepEqual(c.hold,c.rebalanced);assert.equal(c.delta,0);}
+ }
+ for(const v of [-1,101,.5,NaN,'50',null])assert.throws(()=>comparePortfolioStrategies(v),RangeError);
+ const page=readFileSync(new URL('../docs/oasis/index.html',import.meta.url),'utf8');
+ assert.ok(page.includes('id="oasis-hold-final">104 000,00 ₽')&&page.includes('id="oasis-delta">+1 875,00 ₽'));
+});

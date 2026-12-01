@@ -229,7 +229,8 @@ def measure(chrome):
                     field.value=i%2===0?'0':'100';
                     field.dispatchEvent(new Event('input',{bubbles:true}));"""
                 verify = """document.getElementById('oasis-result').dataset.exposure===
-                    (i%2===0?'0':'100') && !document.getElementById('oasis-result').hidden"""
+                    (i%2===0?'0':'100') && !document.getElementById('oasis-result').hidden &&
+                    document.getElementById('oasis-final').textContent===document.getElementById('oasis-hold-final').textContent"""
                 report["oasis_simulation"] = summarize_records(interaction(dev, action, verify))
                 report["oasis_heap_after"] = heap(dev)
                 ensure(dev.evaluate("window.__labErrors===0"), "OASIS error during interactions")
