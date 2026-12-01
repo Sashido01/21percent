@@ -51,6 +51,9 @@ def probe(expect_current):
         for name in ('ecosystem.json','maximus.json','easter-eggs.json'):
             ASSETS['portal/'+name] = {'application/json'}
         ASSETS['universe/'] = {'text/html'}
+        ASSETS['oasis/'] = {'text/html'}
+        ASSETS['portal/oasis.mjs'] = ASSETS['portal/app.mjs']
+        ASSETS['portal/oasis-model.mjs'] = ASSETS['portal/app.mjs']
         ASSETS['404.html'] = {'text/html'}
         ASSETS['portal/theme.js'] = ASSETS['portal/app.mjs']
         for name in ('research', 'practice', 'community', 'projects', 'library', 'invest', 'finplay', 'cash404', 'auction', 'moneyhub', 'tax', 'real', 'reserve', 'compound'):
@@ -107,6 +110,7 @@ def probe(expect_current):
         check('property="og:image" content="' + BASE + 'portal/social-preview-dark.png"' in html, 'Missing dark social preview')
         check('id="live-text"' in assets['ruble/index.html'][0].decode('utf-8') and 'data-faq-item' in assets['ruble/index.html'][0].decode('utf-8') and 'data-presentation-mode="living-canvas"' in assets['ruble/index.html'][0].decode('utf-8'), 'Missing single visual-first living map or full content')
         check('href="universe/"' in html and 'id="constellation"' in assets['universe/'][0].decode('utf-8'), 'Missing universe route')
+        check('href="oasis/"' in html and 'id="oasis-form"' in assets['oasis/'][0].decode('utf-8'), 'Missing OASIS route')
         missing = BASE + 'qa-missing-' + str(nonce)
         try:
             with urlopen(Request(missing, headers={'User-Agent':'21percent-public-portal-qa'}), timeout=12) as response:

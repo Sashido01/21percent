@@ -13,7 +13,7 @@ TRACKED = set(subprocess.check_output(
 REQUIRED = {
     "README.md", "VERSION", "CHANGELOG.md", "ROADMAP.md", "AGENTS.md", "assets/README.md", "assets/catalog.json", "scripts/asset_catalog.py", "scripts/test_asset_catalog.py",
     "CONTRIBUTING.md", "CODE_OF_CONDUCT.md", "SECURITY.md",
-    "docs/PUBLISHING.md", "docs/DESIGN.md", "docs/VERSIONING.md", "docs/ECOSYSTEM.md", "docs/MAXIMUS.md", "docs/EASTER_EGGS.md", "docs/portal/ecosystem.json", "docs/portal/easter-eggs.json", "scripts/build_ecosystem.mjs", "docs/portal/maximus.json", "scripts/build_maximus.mjs", "docs/universe/index.html", "docs/404.html", "docs/portal/universe.mjs", "docs/portal/theme-controls.mjs", "bot/maximus.mjs", "bot/telegram.mjs", "scripts/maximus.test.mjs",
+    "docs/PUBLISHING.md", "docs/DESIGN.md", "docs/VERSIONING.md", "docs/ECOSYSTEM.md", "docs/MAXIMUS.md", "docs/EASTER_EGGS.md", "docs/portal/ecosystem.json", "docs/portal/easter-eggs.json", "scripts/build_ecosystem.mjs", "docs/portal/maximus.json", "scripts/build_maximus.mjs", "docs/universe/index.html", "docs/404.html", "docs/portal/universe.mjs", "docs/oasis/index.html", "docs/portal/oasis.mjs", "docs/portal/oasis-model.mjs", "docs/portal/theme-controls.mjs", "bot/maximus.mjs", "bot/telegram.mjs", "scripts/maximus.test.mjs",
     "research/METHOD.md", "research/README.md", "research/ruble-version.txt", "practice/README.md", "practice/04-deposit.md", "practice/05-loan.md", "practice/06-financial-goal.md", "practice/07-savings-scenarios.md", "events/README.md",
     "projects/README.md", "assets/brand/hero.svg", "assets/brand/atlas.svg",
     "assets/brand/mark.svg", "assets/brand/signature.svg",
