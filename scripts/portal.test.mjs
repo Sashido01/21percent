@@ -360,3 +360,13 @@ test('Runtime icon paths match approved SVGs without loading source geometry',as
  assert.ok(Buffer.byteLength(source,'utf8')<Buffer.byteLength(full,'utf8')/10);
  assert.ok(app.includes("import {iconPath} from './icon-paths.mjs';")&&!app.includes("'./brand-icons.mjs'"));
 });
+
+test('Cinematic ecosystem registry and truthful availability',()=>{
+ const r=JSON.parse(readFileSync(new URL('../docs/portal/ecosystem.json',import.meta.url),'utf8'));
+ const ids=r.components.map(c=>c.code);assert.deepEqual(ids,['MAXIMUS','ARENA','MATRIX','ENDURANCE','ZION','OASIS','/42']);
+ const home=readFileSync(new URL('../docs/index.html',import.meta.url),'utf8');
+ const cards=home.match(/<!-- ecosystem-cards:start -->([\s\S]*?)<!-- ecosystem-cards:end -->/)[1];
+ for(const c of r.components){assert.ok(c.origin&&c.philosophy&&c.purpose&&c.visual&&c.availability);if(c.public){assert.ok(cards.includes('data-component="'+c.id+'"')&&cards.includes('<h3>'+c.name+'</h3>'));if(c.status==='planned'){assert.equal(c.href,null);assert.ok(!cards.match(new RegExp('data-component="'+c.id+'"[\\s\\S]*?<\\/article>'))[0].includes('<a '));}}else assert.ok(!cards.includes(c.code));}
+ const eggs=JSON.parse(readFileSync(new URL('../docs/portal/easter-eggs.json',import.meta.url),'utf8')).entries;
+ assert.equal(new Set(eggs.map(e=>e.id)).size,eggs.length);assert.ok(eggs.every(e=>r.components.some(c=>c.id===e.component)&&e.publicMenu===false));
+});

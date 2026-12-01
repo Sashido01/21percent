@@ -1,0 +1,61 @@
+{
+  "schema": 1,
+  "entries": [
+    {
+      "id": "welcome",
+      "component": "maximus",
+      "trigger": "Приветствие с оригинальной метафорой дисциплины",
+      "status": "planned",
+      "publicMenu": false
+    },
+    {
+      "id": "orbit",
+      "component": "endurance",
+      "trigger": "Краткое орбитальное движение при загрузке исследования",
+      "status": "planned",
+      "publicMenu": false
+    },
+    {
+      "id": "knowledge",
+      "component": "matrix",
+      "trigger": "Эффект цифрового кода при подтверждённом завершении обучения",
+      "status": "planned",
+      "publicMenu": false
+    },
+    {
+      "id": "triumph",
+      "component": "arena",
+      "trigger": "Триумф после проверенной победы",
+      "status": "planned",
+      "publicMenu": false
+    },
+    {
+      "id": "access",
+      "component": "zion",
+      "trigger": "Сигнал после подтверждённого предоставления доступа",
+      "status": "planned",
+      "publicMenu": false
+    },
+    {
+      "id": "not-found",
+      "component": "matrix",
+      "trigger": "Оригинальная отсылка к сбою цифровой системы на 404",
+      "status": "planned",
+      "publicMenu": false
+    },
+    {
+      "id": "achievement",
+      "component": "maximus",
+      "trigger": "Скрытые награды только за проверенные события",
+      "status": "planned",
+      "publicMenu": false
+    },
+    {
+      "id": "answer-42",
+      "component": "42",
+      "trigger": "Секретная команда Telegram; содержание и достижение отдельно",
+      "status": "planned",
+      "publicMenu": false
+    }
+  ]
+}

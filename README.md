@@ -8,7 +8,7 @@
 
 <a href="https://sashido01.github.io/21percent/"><img src="assets/brand/portal-entry.svg" alt="Войти в SIGNAL ROOM — библиотека, калькуляторы и проекты" width="100%"></a>
 
-**[Открыть содержание лекций и портал ↗](https://sashido01.github.io/21percent/)** · [Исследования](research/README.md) · [О клубе](docs/ABOUT.md) · [Как участвовать](CONTRIBUTING.md)
+**[Открыть содержание лекций и портал ↗](https://sashido01.github.io/21percent/)** · [Экосистема](docs/ECOSYSTEM.md) · [О клубе](docs/ABOUT.md) · [Как участвовать](CONTRIBUTING.md)
 
 </div>
 
@@ -16,16 +16,46 @@
 
 **MAXIMUS** — единый персонаж PIXEL SIGNAL, маскот и Telegram-бот финансового клуба 21%. [Лекции клуба](https://sashido01.github.io/21percent/) · [Аватар MAXIMUS](docs/portal/maximus-avatar.png) · [Настройка @MaximusMD_bot](docs/TELEGRAM.md).
 
-## 01 / Выберите направление
+## 01 / Вселенная клуба
 
-<div align="center">
-<a href="research/README.md"><img src="assets/brand/research.svg" alt="Исследования — открыть раздел" width="360"></a>
-<a href="practice/README.md"><img src="assets/brand/practice.svg" alt="Практикум — открыть раздел" width="360"></a>
-<a href="projects/README.md"><img src="assets/brand/experiments.svg" alt="Эксперименты — открыть раздел" width="360"></a>
-<a href="events/README.md"><img src="assets/brand/community.svg" alt="Сообщество — открыть раздел" width="360"></a>
-</div>
+Шесть направлений, одна система. Русское назначение — главное, кинематографическое имя — дополнительный идентификатор. Не все модули запущены.
 
-[Исследования](research/README.md) · [Практикум](practice/README.md) · [Эксперименты](projects/README.md) · [Сообщество](events/README.md)
+<!-- ecosystem-readme:start -->
+<table>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/portal/mascot.svg" alt="" width="58" height="58">
+<br><strong>Помощник клуба</strong><br><code>MAXIMUS</code><br>Единый персонаж: маскот, навигатор по лекциям и Telegram-бот.<br><strong>Частично доступно</strong> — Маскот и зарегистрированный бот; Mini App и ответы требуют проверки.<br><a href="https://sashido01.github.io/21percent/#mascot">Познакомиться с MAXIMUS ↗</a>
+</td>
+<td width="50%" valign="top">
+<img src="docs/portal/ecosystem/arena.svg" alt="" width="58" height="58">
+<br><strong>Инвестиционные соревнования</strong><br><code>ARENA</code><br>Турниры, рейтинги и сравнение результатов по прозрачным правилам.<br><strong>В планах</strong> — Модуль турниров и рейтингов ещё не реализован.
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/portal/ecosystem/matrix.svg" alt="" width="58" height="58">
+<br><strong>Академия инвестиций</strong><br><code>MATRIX</code><br>Учебные материалы, финансовые понятия и проверяемые задачи.<br><strong>Частично доступно</strong> — Семь действующих калькуляторов и учебные кейсы; полноценная академия развивается.<br><a href="https://sashido01.github.io/21percent/#practice">Открыть практикум ↗</a>
+</td>
+<td width="50%" valign="top">
+<img src="docs/portal/ecosystem/endurance.svg" alt="" width="58" height="58">
+<br><strong>Исследовательская лаборатория</strong><br><code>ENDURANCE</code><br>Согласованные исследования, первоисточники и интерактивные лекции.<br><strong>Частично доступно</strong> — Доступна принятая лекция о цифровом рубле. Новые темы — только по согласованию.<br><a href="https://sashido01.github.io/21percent/#research">Открыть лекции ↗</a>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/portal/ecosystem/zion.svg" alt="" width="58" height="58">
+<br><strong>Закрытое сообщество</strong><br><code>ZION</code><br>Пространство общения участников и совместной работы.<br><strong>В планах</strong> — Закрытый доступ и членство не реализованы.
+</td>
+<td width="50%" valign="top">
+<img src="docs/portal/ecosystem/oasis.svg" alt="" width="58" height="58">
+<br><strong>Инвестиционный симулятор</strong><br><code>OASIS</code><br>Учебные эксперименты с виртуальным капиталом без риска реальными деньгами.<br><strong>В планах</strong> — Полноценный виртуальный симулятор не реализован.
+</td>
+</tr>
+</table>
+<!-- ecosystem-readme:end -->
+
+[Архитектура экосистемы](docs/ECOSYSTEM.md) · [Характер MAXIMUS](docs/MAXIMUS.md) · [Правила бренда](docs/DESIGN.md)
 
 <details>
 <summary>PIXEL SIGNAL / Появление знака</summary>

@@ -86,3 +86,9 @@ body{background:radial-gradient(ellipse at 86% 0%,#A970FF12,transparent 46rem),v
 /* Invalid inputs are identified by text and accessible state, not color alone. */
 #practice .fields input[aria-invalid="true"]{border-color:var(--brand-error);box-shadow:inset 0 0 0 1px var(--brand-error)}
 #practice .error{overflow-wrap:anywhere}
+
+/* Universe: original PIXEL SIGNAL symbols, readable text in both themes. */
+.universe-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.universe-card{min-width:0;display:grid;grid-template-columns:64px minmax(0,1fr);gap:14px;align-content:start;padding:20px;border:1px solid var(--line);border-top:3px solid var(--component-accent);background:var(--panel);border-radius:12px;overflow-wrap:anywhere;transition:border-color .18s,background .18s}
+.universe-symbol{width:64px;height:64px;display:grid;place-items:center;background:#0B1016;border-radius:9px}.universe-symbol img{max-width:100%;height:auto}.universe-copy h3{margin:0 0 8px;line-height:1.18;font-size:clamp(17px,2vw,22px)}.universe-copy .micro{margin-bottom:5px}.universe-copy p{font-size:14px;margin-bottom:12px}.universe-status{color:var(--muted)}.universe-copy .button{min-height:44px;white-space:normal;text-align:center;padding:9px 12px}.universe-card:focus-within{border-color:var(--signal)}.universe-card[data-state=planned]{border-top-style:dashed}.nav{flex-wrap:wrap;gap:8px 16px}.nav a{white-space:normal}
+@media(max-width:1100px){.universe-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:640px){.universe-grid{grid-template-columns:1fr}.universe-card{padding:14px;gap:12px;grid-template-columns:48px minmax(0,1fr)}.universe-symbol{width:48px;height:48px}.universe-copy .button{width:100%}}@media(prefers-reduced-motion:reduce){.universe-card{transition:none}}
