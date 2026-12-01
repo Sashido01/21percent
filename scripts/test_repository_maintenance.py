@@ -62,6 +62,30 @@ class MaintenanceTests(unittest.TestCase):
             successor["merged_at"]="time"
             self.branch["commit"]["sha"]="e"*40
             self.assertIsNone(decide())
+    def test_owner_cancelled_exact_head(self):
+        with patch.object(m,"CANCELLED_HEADS",{9:self.sha}):
+            def decide(opened=set()):
+                return m.cancelled_branch(self.branch,self.pr,opened)
+            self.assertIn("owner cancelled PR #9",decide())
+            self.assertIsNone(decide({"design/test"}))
+            self.branch["protected"]=True
+            self.assertIsNone(decide())
+            self.branch["protected"]=False
+            self.branch["commit"]["sha"]="e"*40
+            self.assertIsNone(decide())
+            self.branch["commit"]["sha"]=self.sha
+            self.pr["head"]["repo"]["full_name"]="other/repo"
+            self.assertIsNone(decide())
+            self.pr["head"]["repo"]["full_name"]=m.REPO
+            self.pr["state"]="open"
+            self.assertIsNone(decide())
+            self.pr["state"]="closed"
+            self.pr["merged_at"]="time"
+            self.assertIsNone(decide())
+            self.pr["merged_at"]=None
+            self.pr["number"]=99
+            self.assertIsNone(decide())
+
     def test_verified_commit_tree(self):
         tree_sha="f"*40
         with patch.object(m,"api",return_value={"sha":self.sha,"tree":{"sha":tree_sha}}) as get:

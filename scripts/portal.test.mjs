@@ -2,7 +2,7 @@ import {brandIcons,iconPath,iconSvg} from '../docs/portal/brand-icons.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
-import {syncResearchSections,validateResearchPublications,validateResearchPages,renderResearchLibraryCard} from './build_research_catalog.mjs';
+import {syncResearchSections,validateResearchPublications,validateResearchPages,renderResearchLibraryCard,validateApprovedResearch} from './build_research_catalog.mjs';
 import {syncPracticeIndex,renderPracticeLink,renderPracticeCard} from './build_practice_index.mjs';
 import {VERSION,resources,projects,selectResources,practiceCalculators,calculatorHref,calculatorCountLabel} from '../docs/portal/content.mjs';
 import {realReturn,reserveCalc,compoundSavings,compareDeposit,annuityLoan,financialGoal,compareSavingsScenarios} from '../docs/portal/calculations.mjs';
@@ -285,4 +285,13 @@ test('Research publication gate: actual pages and static library cards',()=>{
  for(const item of researchPublications)assert.ok(home.includes(renderResearchLibraryCard(item)));
  const first=researchPublications.find(r=>r.id==='ruble'),html=read(first.page+'index.html');
  for(const bad of [html.replace('data-presentation-mode="living-canvas"','data-presentation-mode="article"'),html.replace('id="live-core"','id="lost-core"'),html.replace('id="question-index"','id="lost-questions"'),html.replace('id="live-text"','id="live-text" data-other="x" id="live-text"'),html.replace(/\bdata-faq-item\b/g,'data-other-item'),''])assert.throws(()=>validateResearchPages([first],()=>bad));
+});
+
+test('Owner-approved research scope',()=>{
+ const approved=JSON.parse(readFileSync(new URL('../research/approved.json',import.meta.url),'utf8'));
+ assert.doesNotThrow(()=>validateApprovedResearch(researchPublications,approved));
+ assert.throws(()=>validateApprovedResearch([{id:'unapproved',page:'unapproved/'}],approved));
+ assert.throws(()=>validateApprovedResearch([{id:'ruble',page:'unapproved/'}],approved));
+ assert.throws(()=>validateApprovedResearch(researchPublications,[{id:'ruble',page:'ruble/',approved:'2026-02-30'}]));
+ assert.throws(()=>validateApprovedResearch(researchPublications,[approved[0],approved[0]]));
 });

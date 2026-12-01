@@ -1,5 +1,6 @@
 // Статический каталог и лента из общего реестра.
 import {readFileSync,writeFileSync} from 'node:fs';
+import {execFileSync} from 'node:child_process';
 import {resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {researchPublications,recentResearch} from '../docs/portal/content.mjs';
@@ -41,6 +42,17 @@ export function validateResearchPublications(items){
   ids.add(item.id);pages.add(item.page);
  }
 }
+// The generic schema validator remains usable by tests. Only the actual
+// publication pipeline enforces the owner's approved topic/path pairs.
+export function validateApprovedResearch(items,approved){
+ if(!Array.isArray(approved)||!approved.length)throw Error('Нет реестра согласованных целей');
+ const ids=new Set(),pages=new Set();
+ for(const a of approved){
+  if(!a||typeof a.id!=='string'||!slug.test(a.id)||typeof a.page!=='string'||!a.page.endsWith('/')||!slug.test(a.page.slice(0,-1))||!isCalendarDate(a.approved)||ids.has(a.id)||pages.has(a.page))throw Error('Некорректное согласование');
+  ids.add(a.id);pages.add(a.page);
+ }
+ for(const item of items)if(!approved.some(a=>a.id===item.id&&a.page===item.page))throw Error('Исследование не согласовано: '+item.id);
+}
 export function validateResearchPages(items,readPage){
  validateResearchPublications(items);
  for(const item of items){
@@ -73,6 +85,18 @@ export function syncResearchSections(html,items=researchPublications){
  return html;
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
+ const approved=JSON.parse(readFileSync(new URL('../research/approved.json',import.meta.url),'utf8'));
+ validateApprovedResearch(researchPublications,approved);
+ const root=fileURLToPath(new URL('../',import.meta.url));
+ const files=execFileSync('git',['ls-files','-z'],{cwd:root,encoding:'utf8'}).split('\0').filter(Boolean);
+ const generic=new Set(['research/README.md','research/METHOD.md','research/TEMPLATE.md','research/approved.json']);
+ for(const path of files){
+  if(path.startsWith('research/')&&!generic.has(path)&&!approved.some(a=>path==='research/'+a.id+'-version.txt'||path.startsWith('research/'+a.id+'/')))throw Error('Несогласованный материал: '+path);
+  if(path.endsWith('.html')&&!approved.some(a=>path.startsWith('docs/'+a.page))){
+   const html=readFileSync(resolve(root,path),'utf8');
+   if(/<main\b[^>]*\bdata-research-presentation(?:\s|=|>)/i.test(html))throw Error('Несогласованная презентация: '+path);
+  }
+ }
  validateResearchPages(researchPublications,path=>readFileSync(new URL('../docs/'+path,import.meta.url),'utf8'));
  const path=new URL('../docs/index.html',import.meta.url),html=readFileSync(path,'utf8'),output=syncResearchSections(html);
  if(process.argv.includes('--check')){
