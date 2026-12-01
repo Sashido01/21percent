@@ -51,7 +51,7 @@ def probe(expect_current):
         for name in ('mascot.svg', 'pixel-pattern.svg'):
             ASSETS['portal/'+name] = {'image/svg+xml'}
         ASSETS['portal/previews.mjs'] = ASSETS['portal/app.mjs']
-        for name in ('social-preview.png', 'social-preview-dark.png', 'avatar-light.png', 'avatar-dark.png', 'maximus-avatar.png'):
+        for name in ('social-preview.png', 'social-preview-dark.png', 'avatar-light.png', 'avatar-dark.png', 'maximus-avatar.png', 'maximus-welcome.png'):
             ASSETS['portal/'+name] = {'image/png'}
         ASSETS['ruble/index.html'] = {'text/html'}
         ASSETS['ruble/offline.html'] = {'text/html'}
@@ -86,7 +86,7 @@ def probe(expect_current):
         check(re.search(r'<main id="main" class="shell">\s*<section id="research" class="section lecture-index"', html) and '<h1 id="research-title">Лекции</h1>' in html, 'Missing root lecture contents')
         check('href="../#research"' in assets['ruble/index.html'][0].decode('utf-8'), 'Missing return to root lecture contents')
         check(re.search(r'<html[^>]+data-theme="dark"', html) and '<meta name="theme-color" content="#0B1016">' in html, 'Missing static dark default')
-        check('<h2 id="mascot-title">MAXIMUS</h2>' in html, 'Missing mascot identity')
+        check('<h2 id="mascot-title">MAXIMUS</h2>' in html and '@MaximusMD_bot' in html, 'Missing mascot identity or registered username')
         check('property="og:image" content="' + BASE + 'portal/social-preview-dark.png"' in html, 'Missing dark social preview')
         check('id="live-text"' in assets['ruble/index.html'][0].decode('utf-8') and 'data-faq-item' in assets['ruble/index.html'][0].decode('utf-8') and 'data-presentation-mode="living-canvas"' in assets['ruble/index.html'][0].decode('utf-8'), 'Missing single visual-first living map or full content')
         expected = (ROOT / "VERSION").read_text(encoding="utf-8").strip()

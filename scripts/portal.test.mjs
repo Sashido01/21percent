@@ -314,10 +314,10 @@ test('Bot registration uses unified identity and unmodified lecture root',()=>{
  const doc=readFileSync(new URL('../docs/TELEGRAM.md',import.meta.url),'utf8');
  const design=readFileSync(new URL('../docs/DESIGN.md',import.meta.url),'utf8');
  for(const source of [doc,design]){
-  assert.ok(source.includes('MAXIMUS')&&source.includes('@Maximus21ClubBot'));
+  assert.ok(source.includes('MAXIMUS')&&source.includes('@MaximusMD_bot'));
   assert.ok(source.includes('maximus-avatar.png'));
  }
- assert.ok(doc.includes('доступность не подтверждена')&&doc.includes('https://sashido01.github.io/21percent/'));
+ assert.ok(doc.includes('создание подтверждено владельцем')&&doc.includes('https://sashido01.github.io/21percent/'));
 });
 
 test('MAXIMUS avatar preserves the approved mascot and exact raster',async()=>{
@@ -328,6 +328,10 @@ test('MAXIMUS avatar preserves the approved mascot and exact raster',async()=>{
  assert.equal(sha(read('mascot.svg')),'1f1bb587850e06a0f1926bc7475d573c352d550f72f34d6c5e804125629c535a');
  assert.equal(sha(avatar),'f6c6360c5c912a01602c124b3bc20447f3007ad520a0c760587b7826d2c065c0');
  assert.equal(avatar.readUInt32BE(16),512);assert.equal(avatar.readUInt32BE(20),512);
+ const welcome=read('maximus-welcome.png');assert.equal(sha(welcome),'d4531ec8e967aed93cd44e01baa40c328b1272e94da3211b7e3add74b72dce19');
+ assert.equal(welcome.readUInt32BE(16),640);assert.equal(welcome.readUInt32BE(20),360);assert.equal(welcome.length,1854);
+ const doc=readFileSync(new URL('../docs/TELEGRAM.md',import.meta.url),'utf8');
+ for(const marker of ['Menu Button','Main App','Same-Origin Restriction','Commands','Allow Groups','Group Privacy','@MaximusMD_bot','portal/maximus-welcome.png'])assert.ok(doc.includes(marker),marker);
  for(const path of ['AGENTS.md','README.md','docs/DESIGN.md','docs/TELEGRAM.md','docs/index.html','PROJECT_STATE.md']){
   const s=readFileSync(new URL('../'+path,import.meta.url),'utf8');
   assert.ok(s.includes('MAXIMUS'),path);
