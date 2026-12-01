@@ -1,5 +1,7 @@
 // Optional, explicitly started by the owner. Never prints a token or update.
-import {pathToFileURL} from 'node:url';
+import {pathToFileURL,fileURLToPath} from 'node:url';
+import {mkdir,rmdir} from 'node:fs/promises';
+import {dirname} from 'node:path';
 import {username,portal,publicCommands,replyTo} from './maximus.mjs';
 class BotFailure extends Error {constructor(code,method=''){super(code+(method?': '+method:''));this.code=code;this.method=method;}}
 export function makeApi(token,fetcher=fetch){
@@ -57,19 +59,59 @@ export async function checkConfiguration(api,signal){
  const checks={identity:true,display_name:me.first_name==='MAXIMUS',main_app:me.has_main_web_app===true,menu_url:menu.type==='web_app'&&menu.web_app?.url===portal,menu_label:menu.type==='web_app'&&menu.text==='Лекции',groups_disabled:me.can_join_groups===false,group_privacy:me.can_read_all_group_messages===false,inline_disabled:me.supports_inline_queries===false,webhook_absent:webhook.url==='',commands_approved:commands.every(c=>c.approved_only&&c.hidden_absent)};
  return {event:'maximus_configuration',status:Object.values(checks).every(Boolean)?'PASS':'REVIEW',checks,commands,limitations:['main_app_url_not_available','specific_chat_and_other_language_overrides_not_checked','client_not_checked','runtime_not_checked']};
 }
-export async function runTelegram(api,signal,log=()=>{}){
+export async function runTelegram(api,signal,log=()=>{},markPending=()=>{}){
  const me=await api('getMe',{},signal);
  verifyIdentity(me);
  const webhook=await api('getWebhookInfo',{},signal);
  if(typeof webhook?.url!=='string'||webhook.url)throw new BotFailure('Webhook already configured; stop without changing it');
  log({event:'maximus_start',identity_verified:true});
- let offset;
+ let offset,pending=false;
+ const setPending=value=>{pending=value;markPending(value);};
+ const poll=(next,timeout,requestSignal)=>api('getUpdates',{...(next===undefined?{}:{offset:next}),timeout,limit:20,allowed_updates:['message']},requestSignal);
+ const confirm=rows=>{
+  if(!Array.isArray(rows)||rows.length>20)throw new BotFailure('Invalid update batch');
+  if(pending)setPending(false);
+ };
  while(!signal?.aborted){
   const started=Date.now();
-  const updates=await api('getUpdates',{...(offset===undefined?{}:{offset}),timeout:25,limit:20,allowed_updates:['message']},signal);
-  const stats=await processBatch(updates,offset,reply=>api('sendMessage',reply,signal),signal);
-  offset=stats.offset;
+  let updates;
+  try{updates=await poll(offset,25,signal);}
+  catch(e){if(signal?.aborted)break;throw e;}
+  // A successful getUpdates with the completed offset acknowledges the prior sends.
+  confirm(updates);
+  const stats=await processBatch(updates,offset,async reply=>{
+   setPending(true);
+   await api('sendMessage',reply,signal);
+  },signal);
+  // Empty acknowledged queue: do not carry a stale offset through a long idle period.
+  offset=updates.length===0?undefined:stats.offset;
   log({event:'maximus_batch',received:updates.length,replied:stats.replied,ignored:stats.ignored,duration_ms:Date.now()-started});
+ }
+ if(pending){
+  // On an orderly stop acknowledge only completed updates; never process returned rows.
+  if(offset===undefined)throw new BotFailure('Unconfirmed delivery');
+  const started=Date.now();
+  confirm(await poll(offset,0,AbortSignal.timeout(10000)));
+  log({event:'maximus_acknowledged_on_stop',duration_ms:Date.now()-started});
+ }
+}
+const defaultGuard=fileURLToPath(new URL('../local/maximus-session.lock',import.meta.url));
+export async function runGuardedTelegram(api,signal,log=()=>{},guard=defaultGuard){
+ // One empty local directory, acquired atomically. No identifiers or payloads are stored.
+ try{await mkdir(dirname(guard),{recursive:true,mode:0o700});await mkdir(guard,{mode:0o700});}
+ catch(e){throw new BotFailure(e?.code==='EEXIST'?'MAXIMUS session already active or recovery required':'MAXIMUS session guard unavailable');}
+ let pending=false;
+ try{
+  log({event:'maximus_session_guard',status:'acquired'});
+  await runTelegram(api,signal,log,value=>{pending=value;});
+ }finally{
+  if(pending){
+   log({event:'maximus_session_guard',status:'recovery_required'});
+  }else{
+   try{await rmdir(guard);}
+   catch{throw new BotFailure('MAXIMUS session guard could not be released');}
+   log({event:'maximus_session_guard',status:'released'});
+  }
  }
 }
 async function main(){
@@ -82,9 +124,9 @@ async function main(){
   const api=makeApi(process.env.MAXIMUS_BOT_TOKEN);
   if(args[0]==='--check'){
    const report=await checkConfiguration(api,controller.signal);console.log(JSON.stringify(report));if(report.status!=='PASS')process.exitCode=2;
-  }else await runTelegram(api,controller.signal,row=>console.log(JSON.stringify(row)));
+  }else await runGuardedTelegram(api,controller.signal,row=>console.log(JSON.stringify(row)));
  }
- catch(e){if(!controller.signal.aborted){console.error(JSON.stringify({event:'maximus_stop',status:'error',reason:e instanceof BotFailure?e.message:'Invalid update or runtime failure'}));process.exitCode=1;}}
+ catch(e){console.error(JSON.stringify({event:'maximus_stop',status:'error',reason:e instanceof BotFailure?e.message:'Invalid update or runtime failure'}));process.exitCode=1;}
  finally{process.removeListener('SIGINT',stop);process.removeListener('SIGTERM',stop);}
 }
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url)await main();
