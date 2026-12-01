@@ -427,3 +427,32 @@ test('MATRIX answers are compared exactly in hundredths and invalid values are r
  }
  assert.ok(renderExerciseAttempt({id:'x',answers:[['x','<script>',1,'₽']]}).includes('&lt;script&gt;'));
 });
+
+test('OASIS virtual portfolio uses fictional periods and cent-accurate results',async()=>{
+ const {simulatePortfolio,INITIAL_CENTS,MARKET_MOVES}=await import('../docs/portal/oasis-model.mjs');
+ assert.equal(INITIAL_CENTS,10000000);assert.deepEqual(MARKET_MOVES,[20,-25,20]);
+ const expected=[
+  [0,[10000000,10000000,10000000,10000000],0,0],
+  [50,[10000000,11000000,9625000,10587500],5.875,12.5],
+  [100,[10000000,12000000,9000000,10800000],8,25],
+ ];
+ for(const [exposure,balances,rate,drawdown] of expected){
+  const r=simulatePortfolio(exposure);
+  assert.deepEqual(r.rows.map(x=>x.balance),balances);assert.equal(r.balance,balances.at(-1));near(r.returnPercent,rate);near(r.drawdown,drawdown);
+ }
+ for(let exposure=0;exposure<=100;exposure++){
+  const r=simulatePortfolio(exposure);
+  assert.equal(r.rows.length,4);assert.ok(r.rows.every(x=>Number.isSafeInteger(x.balance)&&x.balance>0));
+  const exact=BigInt(INITIAL_CENTS);let running=exact;
+  for(const [i,move] of MARKET_MOVES.entries()){
+   running=(running*BigInt(10000+exposure*move)+5000n)/10000n;
+   assert.equal(r.rows[i+1].balance,Number(running));
+  }
+  assert.ok(r.drawdown>=0&&r.drawdown<=25+1e-5);
+ }
+ for(const v of [-1,101,.5,NaN,Infinity,'50',null,undefined])assert.throws(()=>simulatePortfolio(v),RangeError);
+ const page=readFileSync(new URL('../docs/oasis/index.html',import.meta.url),'utf8');
+ assert.ok(page.includes('105 875,00 ₽')&&page.includes('12,50%')&&page.includes('id="oasis-form" hidden'));
+ const registry=JSON.parse(readFileSync(new URL('../docs/portal/ecosystem.json',import.meta.url),'utf8'));
+ const oasis=registry.components.find(c=>c.id==='oasis');assert.equal(oasis.status,'partial');assert.equal(oasis.href,'oasis/');
+});

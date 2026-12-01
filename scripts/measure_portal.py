@@ -64,10 +64,12 @@ def endpoint(profile):
         return None
 
 
-def navigate(dev, proc, url, research=False):
+def navigate(dev, proc, url, research=False, oasis=False):
     ready = ("document.body?.classList.contains('live-ready')" if research else
              "!document.getElementById('library-controls')?.hidden && "
              "!!document.querySelector('#resource-grid .reader-open')")
+    if oasis:
+        ready = "document.body?.dataset.oasisReady==='true'"
     previous_origin = dev.evaluate("performance.timeOrigin")
     dev.call("Page.navigate", url=url)
     wait_for(lambda: dev.evaluate("location.href===" + json.dumps(url) +
@@ -221,6 +223,16 @@ def measure(chrome):
                 ensure(report["ruble_full_route"]["steps"] == 30 and report["ruble_full_route"]["final"], "Incomplete research route")
                 report["ruble_heap_after"] = heap(dev)
                 ensure(dev.evaluate("window.__labErrors===0"), "Research error during interactions")
+                report["oasis_navigation"] = navigate(dev, proc, url+"oasis/", oasis=True)
+                report["oasis_heap_before"] = heap(dev)
+                action = """const field=document.getElementById('oasis-exposure');
+                    field.value=i%2===0?'0':'100';
+                    field.dispatchEvent(new Event('input',{bubbles:true}));"""
+                verify = """document.getElementById('oasis-result').dataset.exposure===
+                    (i%2===0?'0':'100') && !document.getElementById('oasis-result').hidden"""
+                report["oasis_simulation"] = summarize_records(interaction(dev, action, verify))
+                report["oasis_heap_after"] = heap(dev)
+                ensure(dev.evaluate("window.__labErrors===0"), "OASIS error during interactions")
                 report["page_errors_observed"] = 0
             finally:
                 try:

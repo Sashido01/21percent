@@ -17,6 +17,8 @@ VIEWS = {
     "mobile-ecosystem": ("Экосистема / телефон", 390, 844, "#ecosystem"),
     "desktop-universe": ("Вселенная / компьютер", 1440, 1000, "universe/"),
     "mobile-universe": ("Вселенная / телефон", 390, 844, "universe/"),
+    "desktop-oasis": ("Симулятор OASIS / компьютер", 1440, 1000, "oasis/"),
+    "mobile-oasis": ("Симулятор OASIS / телефон", 390, 844, "oasis/"),
     "desktop-universe-map": ("Карта вселенной / компьютер", 1440, 1000, "universe/#constellation"),
     "mobile-universe-detail": ("Карточка ENDURANCE / телефон", 390, 844, "universe/#component-endurance"),
     "desktop-library": ("Исследования / компьютер", 1440, 1000, "#research"),
