@@ -126,6 +126,7 @@ async function run(){
  // Also check the native programmatic reset path.
  $('nominal').value='0';$('nominal').dispatchEvent(new w.Event('input',{bubbles:true}));
  $('real-form').reset();await tick();check($('real-result').textContent===practiceDefaults.get('real').result,'native form reset recalculates');
+ const resetTheme=d.documentElement.dataset.theme,resetWidth=frame.width;
  for(const theme of ['light','dark']){
   w.clubTheme.apply(theme);
   for(const width of [320,390,1440]){
@@ -136,7 +137,7 @@ async function run(){
    }
   }
  }
- w.clubTheme.apply('dark');
+ w.clubTheme.apply(resetTheme);frame.width=resetWidth;await tick();
  const practiceLinks=[...$('practice-index').querySelectorAll('a')];check(practiceLinks.length===practiceCalculators.length,'practice menu count');
  const oldScroll=d.documentElement.style.scrollBehavior;d.documentElement.style.scrollBehavior='auto';
  for(const item of practiceCalculators){

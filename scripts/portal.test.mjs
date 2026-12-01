@@ -265,7 +265,7 @@ test('Practice index: generated cards, count, stable anchors and return links',(
 test('Practice index: rejects incomplete or ambiguous markup and escapes text',()=>{
  const home=readFileSync(new URL('../docs/index.html',import.meta.url),'utf8'),items=practiceCalculators;
  for(const bad of [[...items,items[0]],[{...items[0],id:'../evil'},...items.slice(1)],[{...items[0],calculatorLabel:''},...items.slice(1)],items.slice(1),[items[1],items[0],...items.slice(2)]])assert.throws(()=>syncPracticeIndex(home,bad));
- for(const bad of [home.replace('<!-- practice-links:start -->',''),home.replace('<h3 id="real-title" tabindex="-1">','<h3 id="real-title">'),home.replace('id="loan-form"','id="lost-form"'),home.replace('href="#practice-index"','href="#lost"'),home.replace('id="calculator-count"','id="lost-count"')])assert.throws(()=>syncPracticeIndex(bad));
+ for(const bad of [home.replace('<!-- practice-links:start -->',''),home.replace('<h3 id="real-title" tabindex="-1">','<h3 id="real-title">'),home.replace('id="loan-form"','id="lost-form"'),home.replace('type="reset" aria-label="Вернуть пример: Реальная доходность"','type="button" aria-label="Вернуть пример: Реальная доходность"'),home.replace('href="#practice-index"','href="#lost"'),home.replace('id="calculator-count"','id="lost-count"')])assert.throws(()=>syncPracticeIndex(bad));
  assert.ok(renderPracticeLink({...items[0],calculatorLabel:'<img src=x>'}).includes('&lt;img src=x&gt;'));
  assert.ok(!renderPracticeCard({...items[0],title:'<script>'}).includes('<script>'));
 });
