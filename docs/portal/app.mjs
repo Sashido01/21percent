@@ -1,5 +1,5 @@
 import {setupThemeToggle} from './theme-controls.mjs';
-import {VERSION,BASE,resources,projects,categoryNames,selectResources,researchPublications,recentResearch,practiceCalculators,calculatorHref,calculatorCountLabel} from './content.mjs';
+import {VERSION,BASE,resources,projects,categoryNames,selectResources,researchPublications,recentResearch,practiceCalculators,calculatorHref,calculatorCountLabel} from './content.mjs?v=0.0.90';
 import {realReturn,reserveCalc,compoundSavings,compareDeposit,annuityLoan,financialGoal,compareSavingsScenarios,checkExerciseAnswer} from './calculations.mjs';
 import {iconPath} from './icon-paths.mjs';
 const $=id=>document.getElementById(id);
@@ -223,7 +223,8 @@ function instantiateAnswerForm(attempt){
  return form;
 }
 for(const attempt of document.querySelectorAll('#practice .exercise-attempt')){
- const form=instantiateAnswerForm(attempt);
+ // Cached older HTML already contains the full form.
+ const form=attempt.querySelector('form')||instantiateAnswerForm(attempt);
  if(!form)continue;
  const fields=[...form.querySelectorAll('input[data-expected]')],status=form.querySelector('[role="status"]');
  const expected=fields.map(field=>Number(field.dataset.expected));
@@ -246,7 +247,7 @@ for(const attempt of document.querySelectorAll('#practice .exercise-attempt')){
   if(wrong.length)report('retry','Верно: '+(fields.length-wrong.length)+' из '+fields.length+'. Проверьте: '+wrong.join('; ')+'.');
   else report('correct','Верно: '+fields.length+' из '+fields.length+'. Все ответы совпали.');
  });
- attempt.append(form);
+ if(!form.isConnected)attempt.append(form);
  attempt.hidden=false;
 }
 setupThemeToggle($('theme-toggle'));

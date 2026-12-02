@@ -478,6 +478,9 @@ test('Portal navigation uses only Russian labels even without CSS and versions i
  assert.ok(!/<small\b|ENDURANCE|MATRIX|MAXIMUS/.test(block));
  const version=readFileSync(new URL('../VERSION',import.meta.url),'utf8').trim();
  assert.ok(home.includes('href="portal/brand.css?v='+version+'"'));
+ assert.ok(home.includes('src="portal/app.mjs?v='+version+'"'));
+ const app=readFileSync(new URL('../docs/portal/app.mjs',import.meta.url),'utf8');
+ assert.ok(app.includes("from './content.mjs?v="+version+"';"));
  for(const code of ['ENDURANCE','MATRIX','MAXIMUS'])assert.ok(home.match(/<!-- ecosystem-cards:start -->([\s\S]*?)<!-- ecosystem-cards:end -->/)[1].includes(code));
  for(const m of links)assert.ok(home.includes('id="'+m[1].slice(1)+'"'));
  assert.ok(home.includes('class="top portal-header"')&&home.includes('data-page="portal"'));
