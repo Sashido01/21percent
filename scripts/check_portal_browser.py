@@ -117,6 +117,16 @@ with tempfile.TemporaryDirectory() as tmp:
                 dev.call("Emulation.setEmulatedMedia", features=[{"name":"prefers-reduced-motion","value":"no-preference"}])
                 dev.call("Page.navigate", url=url+"universe/")
                 wait_for("document.body?.dataset.universeReady==='true' && document.documentElement.dataset.motion==='running'", "universe normal motion")
+                # Actual native keyboard traversal, not synthetic DOM key events.
+                dev.evaluate("document.querySelector('.constellation-node').focus(); true")
+                for component in ("arena", "endurance", "matrix", "zion", "oasis"):
+                    dev.call("Input.dispatchKeyEvent", type="rawKeyDown", key="Tab", code="Tab", windowsVirtualKeyCode=9)
+                    dev.call("Input.dispatchKeyEvent", type="keyUp", key="Tab", code="Tab", windowsVirtualKeyCode=9)
+                    wait_for("document.activeElement?.dataset.component===" + repr(component), "universe Tab order " + component)
+                dev.call("Input.dispatchKeyEvent", type="rawKeyDown", key="Enter", code="Enter", windowsVirtualKeyCode=13)
+                dev.call("Input.dispatchKeyEvent", type="keyUp", key="Enter", code="Enter", windowsVirtualKeyCode=13)
+                wait_for("location.hash==='#component-oasis' && document.getElementById('component-oasis').open", "universe keyboard activation")
+                print("PASS: native SIGNAL ROOM Tab order and Enter", flush=True)
                 dev.evaluate("document.getElementById('component-endurance').open=true; true")
                 wait_for("getComputedStyle(document.querySelector('#component-endurance .universe-symbol')).animationName==='universe-orbit'", "universe component animation")
                 dev.evaluate("document.getElementById('universe-motion').click(); true")

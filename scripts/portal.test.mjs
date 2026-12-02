@@ -560,5 +560,32 @@ test('Home CSS excludes only route-specific blocks and keeps full styles for old
  for(const marker of ['.oasis-page','.constellation-map','.universe-detail','@keyframes universe-portal'])assert.ok(full.includes(marker)&&!compact.includes(marker),marker);
  for(const marker of ['.universe-card','#practice .exercise-attempt','.portal-header .nav','.maximus-state','.nav a small'])assert.ok(compact.includes(marker),marker);
  assert.ok(!home.includes('href="portal/brand.css?v='));
- for(const route of ['universe','oasis'])assert.ok(readFileSync(new URL('../docs/'+route+'/index.html',import.meta.url),'utf8').includes('href="../portal/brand.css"'));
+ const version=readFileSync(new URL('../VERSION',import.meta.url),'utf8').trim();
+ assert.ok(readFileSync(new URL('../docs/universe/index.html',import.meta.url),'utf8').includes('href="../portal/brand.css?v='+version+'"'));
+ assert.ok(readFileSync(new URL('../docs/oasis/index.html',import.meta.url),'utf8').includes('href="../portal/brand.css"'));
+});
+
+
+test('SIGNAL ROOM core and six native nodes follow the registry and row-major order',()=>{
+ const u=readFileSync(new URL('../docs/universe/index.html',import.meta.url),'utf8');
+ const r=JSON.parse(readFileSync(new URL('../docs/portal/ecosystem.json',import.meta.url),'utf8'));
+ const css=readFileSync(new URL('../docs/portal/brand.css',import.meta.url),'utf8');
+ const home=readFileSync(new URL('../docs/portal/brand-home.css',import.meta.url),'utf8');
+ const map=u.slice(u.indexOf('<div class="constellation-map"'),u.indexOf('<section id="components"'));
+ const nodes=[...map.matchAll(/<a class="constellation-node" data-component="([^"]+)" href="#component-([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)];
+ assert.deepEqual(nodes.map(n=>n[1]),['maximus','arena','endurance','matrix','zion','oasis']);
+ assert.equal(new Set(nodes.map(n=>n[2])).size,6);
+ assert.equal(map.match(/class="constellation-core"/g)?.length,1);
+ assert.ok(map.indexOf('class="constellation-core"')<map.indexOf('class="constellation-node"'));
+ assert.ok(map.includes('<strong>21%</strong><span>Ядро клуба</span>'));
+ assert.doesNotMatch(map,/tabindex|role="button"|<script|\/42/);
+ for(const [,id,target,body] of nodes){
+  const c=r.components.find(x=>x.id===id&&x.public);
+  assert.equal(id,target);assert.ok(c&&body.includes(c.name)&&body.includes(c.code));
+  assert.ok(body.includes(({planned:'В планах',partial:'Частично доступно',ready:'Доступно'})[c.status]));
+  assert.equal(u.split('id="component-'+id+'"').length,2);
+ }
+ assert.ok(css.includes('grid-template-areas:"maximus core arena" "endurance core matrix" "zion core oasis"'));
+ assert.ok(css.includes('.constellation-core')&&!home.includes('.constellation-core'));
+ assert.ok(!map.includes('signal-room-light.webp')&&!map.includes('signal-room-dark.webp'));
 });

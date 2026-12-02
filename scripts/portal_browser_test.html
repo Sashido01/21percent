@@ -276,14 +276,31 @@ async function run(){
  check(nojs.contentWindow.location.hash==='#research'&&nojs.contentDocument.querySelector('#research-catalog a[href="ruble/"]'),'return to root contents');
  const staticUniverse=new Promise(resolve=>nojs.addEventListener('load',resolve,{once:true}));nojs.src='universe/';await staticUniverse;
  check(nojs.contentDocument.querySelectorAll('.universe-detail').length===6&&nojs.contentDocument.documentElement.dataset.theme==='dark'&&!nojs.contentDocument.body.textContent.includes('/42'),'universe without JavaScript');nojs.contentDocument.querySelector('.universe-detail summary').click();check(nojs.contentDocument.querySelector('.universe-detail').open,'native details without JavaScript');
+ const staticMap=nojs.contentDocument.querySelector('.constellation-map[data-layout="signal-room"]');
+ check(!!staticMap?.querySelector('.constellation-core')&&staticMap.querySelectorAll('a.constellation-node').length===6,'static SIGNAL ROOM core and six links');
+ for(const n of staticMap.querySelectorAll('a.constellation-node')){
+  const item=nojs.contentDocument.getElementById(n.hash.slice(1));check(item?.tagName==='DETAILS','static node target '+n.dataset.component);
+  n.click();await tick();check(nojs.contentWindow.location.hash===n.hash,'static hash '+n.dataset.component);
+  if(!item.open)item.querySelector('summary').click();check(item.open,'native detail '+n.dataset.component);
+ }
  nojs.remove();
  const uf=document.createElement('iframe');uf.title='Universe test';uf.width='1440';uf.height='900';const universeLoaded=new Promise(resolve=>uf.addEventListener('load',resolve,{once:true}));uf.src='universe/#component-endurance';document.body.append(uf);await universeLoaded;
  const ud=uf.contentDocument,uw=uf.contentWindow;for(let i=0;i<30&&ud.body.dataset.universeReady!=='true';i++)await tick();
  check(ud.body.dataset.universeReady==='true'&&ud.getElementById('component-endurance').open,'universe direct link');
- const target=ud.querySelector('a[href="#component-matrix"]');target.click();check(ud.getElementById('component-matrix').open,'universe interactive node');
+ const map=ud.querySelector('.constellation-map[data-layout="signal-room"]'),core=map?.querySelector('.constellation-core'),nodes=[...map.querySelectorAll('a.constellation-node')];
+ check(!!core&&core.tabIndex===-1&&nodes.map(n=>n.dataset.component).join(',')==='maximus,arena,endurance,matrix,zion,oasis','universe native row-major links');
+ for(const n of nodes){check(n.tabIndex===0,'native tab target '+n.dataset.component);n.click();check(ud.getElementById(n.hash.slice(1)).open,'universe interactive node '+n.dataset.component);}
+
  const universeTheme=ud.documentElement.dataset.theme,universeToggle=ud.getElementById('theme-toggle');universeToggle.click();check(ud.documentElement.dataset.theme!==universeTheme&&uw.localStorage.getItem('21percent.theme')===ud.documentElement.dataset.theme,'universe theme toggle persists');universeToggle.click();check(ud.documentElement.dataset.theme===universeTheme,'universe theme restored');
  check(ud.querySelectorAll('.constellation-node').length===6&&ud.querySelectorAll('.connection-list article').length===6,'universe relations');
- for(const theme of ['light','dark']){uw.clubTheme.apply(theme);for(const width of [320,390,768,1024,1440]){uf.width=String(width);await tick();check(ud.documentElement.scrollWidth<=ud.documentElement.clientWidth+2,'universe overflow '+theme+' '+width);for(const n of ud.querySelectorAll('.constellation-node,.universe-detail'))check(n.scrollWidth<=n.clientWidth+2,'universe detail fit '+theme+' '+width);}}
+ for(const theme of ['light','dark']){uw.clubTheme.apply(theme);for(const width of [320,390,768,1024,1440]){uf.width=String(width);await tick();
+  check(ud.documentElement.scrollWidth<=ud.documentElement.clientWidth+2,'universe overflow '+theme+' '+width);
+  for(const n of ud.querySelectorAll('.constellation-node,.universe-detail,.constellation-core-mark'))check(n.scrollWidth<=n.clientWidth+2,'universe detail fit '+theme+' '+width);
+  const c=core.getBoundingClientRect(),rects=nodes.map(n=>n.getBoundingClientRect());
+  if(uw.innerWidth>768){for(let i=0;i<6;i+=2){check(rects[i].right<=c.left+1&&rects[i+1].left>=c.right-1&&Math.abs(rects[i].top-rects[i+1].top)<2,'universe desktop row '+theme+' '+width+' '+i);if(i>0)check(rects[i].top>=rects[i-2].bottom,'universe row sequence');}}
+  else {check(c.bottom<=rects[0].top+1,'universe mobile core first '+theme+' '+width);for(let i=1;i<6;i++)check(rects[i].top>=rects[i-1].top-1&&(rects[i].top>rects[i-1].top+1||rects[i].left>rects[i-1].left),'universe mobile order '+width+' '+i);}
+  if(theme==='light')check(uw.getComputedStyle(map).backgroundColor!=='rgb(255, 255, 255)'&&uw.getComputedStyle(nodes[0]).backgroundColor!=='rgb(255, 255, 255)','universe warm light surfaces');
+ }}
  if(uw.matchMedia('(prefers-reduced-motion: reduce)').matches)check(ud.documentElement.dataset.motion==='paused'&&uw.getComputedStyle(ud.querySelector('#component-matrix .universe-symbol')).animationName==='none','universe reduced motion');
  const back=ud.querySelector('a[href="../#research"]'),backLoaded=new Promise(resolve=>uf.addEventListener('load',resolve,{once:true}));back.click();await backLoaded;check(uf.contentWindow.location.hash==='#research','universe returns to root lectures');uf.remove();
 
