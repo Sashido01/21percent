@@ -4,7 +4,8 @@ import unittest
 from pathlib import Path
 
 from measure_portal import (summarize, summarize_records, resource_summary, compare_resources,
-                            navigation_resource_totals, baseline_provenance)
+                            navigation_resource_totals, baseline_provenance,
+                            navigation_phases, paired_phase_summary, NAV_PHASE_BOUNDARIES)
 
 
 class MeasurementSummaryTest(unittest.TestCase):
@@ -84,6 +85,59 @@ class ResourceAttributionTest(unittest.TestCase):
                                 encoding="utf-8")
                 with self.assertRaisesRegex(ValueError, "Invalid baseline SHA"):
                     baseline_provenance(file)
+
+
+class NavigationPhasesTest(unittest.TestCase):
+    def sample(self, offset=0):
+        timing = {"startTime": 0, "responseStart": 3, "responseEnd": 8,
+                  "domInteractive": 20 + offset, "domContentLoadedEventStart": 24 + offset,
+                  "domContentLoadedEventEnd": 25 + offset, "domComplete": 30 + offset,
+                  "loadEventStart": 31 + offset, "loadEventEnd": 32 + offset}
+        return {"navigation_timing": timing, "ready_sample_ms": 50 + offset,
+                "load_ms": timing["loadEventEnd"],
+                "dom_content_loaded_ms": timing["domContentLoadedEventEnd"]}
+
+    def test_intervals_reconcile_and_response_not_added(self):
+        phases = navigation_phases(self.sample())
+        self.assertEqual(sum(phases[key] for key, _, _ in NAV_PHASE_BOUNDARIES), 50)
+        self.assertEqual(phases["navigation_to_interactive_ms"], 20)
+        self.assertEqual(phases["document_response_window_ms"], 5)
+        self.assertEqual(phases["load_to_ready_ms"], 18)
+        # Streaming response may overlap document parsing.
+        sample = self.sample()
+        sample["navigation_timing"]["responseEnd"] = 22
+        self.assertEqual(navigation_phases(sample)["document_response_end_ms"], 22)
+
+    def test_zero_duration_allowed(self):
+        sample = self.sample()
+        sample["navigation_timing"]["loadEventStart"] = 32
+        self.assertEqual(navigation_phases(sample)["load_handler_window_ms"], 0)
+
+    def test_reject_incomplete_nonmonotonic_and_bad_types(self):
+        for key, bad in (("domInteractive", 99), ("domInteractive", -1),
+                         ("responseEnd", 2), ("responseStart", True),
+                         ("domComplete", float("nan")), ("startTime", 1),
+                         ("loadEventEnd", 31), ("domInteractive", "20")):
+            sample = self.sample()
+            sample["navigation_timing"][key] = bad
+            with self.subTest(key=key, bad=bad), self.assertRaises(ValueError):
+                navigation_phases(sample)
+        sample = self.sample()
+        del sample["navigation_timing"]["domComplete"]
+        with self.assertRaises(ValueError):
+            navigation_phases(sample)
+
+    def test_paired_signed_deltas_and_count(self):
+        baseline = [self.sample(i) for i in range(5)]
+        current = [self.sample(i + delta) for i, delta in enumerate([-3, -1, 0, 2, 4])]
+        result = paired_phase_summary({"baseline": baseline, "current": current})
+        self.assertEqual(result["paired_delta"]["navigation_to_interactive_ms"],
+                         {"n": 5, "min": -3, "median": 0, "max": 4})
+        self.assertEqual(result["paired_delta"]["document_response_window_ms"]["median"], 0)
+        with self.assertRaises(ValueError):
+            paired_phase_summary({"baseline": baseline, "current": current[:-1]})
+        with self.assertRaises(ValueError):
+            paired_phase_summary({"baseline": baseline})
 
 
 if __name__ == "__main__":
