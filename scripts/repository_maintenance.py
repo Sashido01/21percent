@@ -33,6 +33,12 @@ HISTORICAL = {
 SUBJECT_EXCEPTIONS = {"0.0.31": ("87e8a40987c3fd4767c38c0df57c3d63f715e2d8", "0.0.31 — Уточнил блокчейн и токены цифрового рубля")}
 VERSION = re.compile(r"(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\Z")
 SHA = re.compile(r"[0-9a-f]{40}\Z")
+# Exact observed permission denial, not an exemption from release acceptance.
+# Read the ref on every run; a missing/conflicting tag still fails maintenance.
+BLOCKED_TAG_WRITES = {
+    ("0.0.93", "121730680f188e2eb2bccb3f6145dfce07fd51e7"):
+        "Git push rejected; create-only REST HTTP 403 (run 46965448592); owner action required",
+}
 MANAGED = re.compile(r"(?:feature|design|qa|fix|docs|chore|release)/[A-Za-z0-9][A-Za-z0-9._/-]*\Z")
 # Explicitly reviewed duplicate, not a general rule for closed PRs.
 SUPERSEDED = {19: ("feature/unified-visual-research", "98ff4ee772b45231f2382ee5e5a828b6ec55012a", 18)}
@@ -264,6 +270,9 @@ def create_version_tag(version, commit, tip):
         return
     if status != "missing":
         raise RuntimeError("Tag conflict; existing ref untouched")
+    reason = BLOCKED_TAG_WRITES.get((version, commit))
+    if reason:
+        raise RuntimeError("Historical tag write blocked: " + reason)
     if commit == tip:
         push("origin", commit + ":refs/tags/v" + version)
     else:
@@ -278,6 +287,30 @@ def summary(lines):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as handle:
             handle.write("## Repository maintenance\n\n" + "\n".join("- " + x for x in lines) + "\n")
 
+def process_version_tags(plan, refs, tip, apply):
+    """Continue independent tags, but never accept or retry a known denied write."""
+    lines, errors = [], []
+    for version, sha in plan.items():
+        status = tag_status(refs, version, sha)
+        if status == "ok":
+            lines.append(f"OK tag v{version}")
+        elif status == "conflict":
+            errors.append(f"CONFLICT tag v{version}; existing ref untouched")
+        elif (reason := BLOCKED_TAG_WRITES.get((version, sha))):
+            errors.append(f"BLOCKED tag v{version} -> {sha}: {reason}")
+        elif version not in HISTORICAL and not quality_passed(sha):
+            lines.append(f"WAIT tag v{version}: successful main quality run not yet available")
+        elif not apply:
+            lines.append(f"DRY RUN create v{version} -> {sha}")
+        else:
+            try:
+                create_version_tag(version, sha, tip)
+                lines.append(f"VERIFIED tag v{version} -> {sha}")
+            except (subprocess.SubprocessError, RuntimeError, HTTPError, URLError, TimeoutError, ValueError) as exc:
+                errors.append(f"FAILED tag v{version}: {exc}")
+    return lines, errors
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--apply", action="store_true", help="Create missing tags and delete proven-integrated branches")
@@ -291,24 +324,7 @@ def main():
     tip = git("rev-parse", "refs/remotes/origin/main")
     chain = first_parent_chain(tip)
     plan = tag_plan(chain, ver, lambda c: git("show", "-s", "--format=%s", c))
-    refs = current_tags()
-    lines, errors = [], []
-    for version, sha in plan.items():
-        status = tag_status(refs, version, sha)
-        if status == "ok":
-            lines.append(f"OK tag v{version}")
-        elif status == "conflict":
-            errors.append(f"CONFLICT tag v{version}; existing ref untouched")
-        elif version not in HISTORICAL and not quality_passed(sha):
-            lines.append(f"WAIT tag v{version}: successful main quality run not yet available")
-        elif not args.apply:
-            lines.append(f"DRY RUN create v{version} -> {sha}")
-        else:
-            try:
-                create_version_tag(version, sha, tip)
-                lines.append(f"VERIFIED tag v{version} -> {sha}")
-            except (subprocess.SubprocessError, RuntimeError, HTTPError, URLError, TimeoutError, ValueError) as exc:
-                errors.append(f"FAILED tag v{version}: {exc}")
+    lines, errors = process_version_tags(plan, current_tags(), tip, args.apply)
     # Never use untrusted PR code. Read metadata only from the canonical repo.
     branches = list(pages("branches"))
     opened = list(pages("pulls", state="open"))

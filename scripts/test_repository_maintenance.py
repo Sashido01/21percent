@@ -184,6 +184,60 @@ class MaintenanceTests(unittest.TestCase):
             historical.assert_not_called()
             push.assert_called_once_with("origin", self.sha + ":" + ref)
 
+    def test_known_denial_blocks_only_exact_missing_tag(self):
+        (version, commit), reason = next(iter(m.BLOCKED_TAG_WRITES.items()))
+        plan = {version: commit, "0.0.98": self.sha}
+        with patch.object(m, "quality_passed", return_value=True) as quality, \
+                patch.object(m, "create_version_tag") as create:
+            lines, errors = m.process_version_tags(plan, {}, self.sha, True)
+            self.assertEqual(len(errors), 1)
+            self.assertIn(f"BLOCKED tag v{version} -> {commit}", errors[0])
+            self.assertIn(reason, errors[0])
+            self.assertEqual(lines, ["VERIFIED tag v0.0.98 -> " + self.sha])
+            quality.assert_called_once_with(self.sha)
+            create.assert_called_once_with("0.0.98", self.sha, self.sha)
+
+    def test_known_denial_accepts_observed_tag_but_not_conflict(self):
+        (version, commit), _ = next(iter(m.BLOCKED_TAG_WRITES.items()))
+        ref = "refs/tags/v" + version
+        with patch.object(m, "quality_passed") as quality, \
+                patch.object(m, "create_version_tag") as create:
+            for refs in ({ref: commit}, {ref: self.base, ref + "^{}": commit}):
+                self.assertEqual(m.process_version_tags({version: commit}, refs, self.sha, True),
+                                 (["OK tag v" + version], []))
+            lines, errors = m.process_version_tags({version: commit}, {ref: self.base}, self.sha, True)
+            self.assertEqual(lines, [])
+            self.assertEqual(errors, [f"CONFLICT tag v{version}; existing ref untouched"])
+            quality.assert_not_called()
+            create.assert_not_called()
+
+    def test_known_denial_dry_run_and_direct_guard(self):
+        (version, commit), _ = next(iter(m.BLOCKED_TAG_WRITES.items()))
+        with patch.object(m, "quality_passed", return_value=True), \
+                patch.object(m, "create_version_tag") as create:
+            lines, errors = m.process_version_tags({version: commit}, {}, self.sha, False)
+            self.assertEqual(lines, [])
+            self.assertIn("BLOCKED", errors[0])
+            create.assert_not_called()
+        with patch.object(m, "current_tags", return_value={}), \
+                patch.object(m, "push") as push, \
+                patch.object(m, "create_historical_ref") as historical:
+            with self.assertRaisesRegex(RuntimeError, "write blocked"):
+                m.create_version_tag(version, commit, self.sha)
+            push.assert_not_called()
+            historical.assert_not_called()
+
+    def test_other_version_or_commit_not_suppressed(self):
+        (version, commit), _ = next(iter(m.BLOCKED_TAG_WRITES.items()))
+        with patch.object(m, "quality_passed", return_value=True), \
+                patch.object(m, "create_version_tag") as create:
+            lines, errors = m.process_version_tags({version: self.sha, "0.0.98": commit},
+                                                   {}, self.sha, True)
+            self.assertEqual(errors, [])
+            self.assertEqual(len(lines), 2)
+            self.assertEqual([call.args for call in create.call_args_list],
+                             [(version, self.sha, self.sha), ("0.0.98", commit, self.sha)])
+
     def test_version_plan(self):
         chain=[self.sha,*reversed(list(m.HISTORICAL.values()))]
         versions={sha:v for v,sha in m.HISTORICAL.items()}
