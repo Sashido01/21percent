@@ -1,0 +1,2 @@
+2ad5c197467fb762ec305b2e8890a0cb7c45c8d36f3492c7ee5cb0dabff81b26  signal-room-dark.webp
+a91a7ddac80c0e1b02db9b01e8004884468fb878468a769547b014d8ca1a51ec  signal-room-light.webp
