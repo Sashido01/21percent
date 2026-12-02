@@ -244,7 +244,7 @@ class MaintenanceTests(unittest.TestCase):
                 patch.object(m, "urlopen") as post:
             post.return_value.__enter__.return_value = reply
             self.assertEqual(m.publish_release("0.1.0", self.sha, self.sha, plan, []), (self.merge, 5))
-            self.assertEqual(m.publish_release("0.1.0", self.sha, self.sha, plan, []), (self.merge, 5))
+            self.assertEqual(m.publish_release("0.1.0", self.sha, self.sha, plan, [{"number": 2}]), (self.merge, 5))
             post.assert_called_once()
             self.assertEqual(json.loads(post.call_args.args[0].data)["target_commitish"], self.sha)
             self.assertEqual(find.call_count, 3)
@@ -263,6 +263,21 @@ class MaintenanceTests(unittest.TestCase):
                 patch.object(m, "current_tags", return_value={}), patch.object(m, "urlopen") as post:
             with self.assertRaisesRegex(RuntimeError, "complete, matching"):
                 m.publish_release("0.1.0", self.sha, self.sha, {"0.1.0": self.sha}, [])
+            post.assert_not_called()
+
+    def test_new_release_refuses_open_pr_but_verification_is_idempotent(self):
+        notes = "# 0.1.0\n\nРезультат\nОграничения"
+        refs = {"refs/tags/v0.1.0": self.merge, "refs/tags/v0.1.0^{}": self.sha}
+        with patch.object(m, "quality_passed", return_value=True), \
+                patch.object(m, "public_passed", return_value=True), \
+                patch.object(m, "git", return_value=self.sha+"\trefs/heads/main"), \
+                patch.object(m, "current_tags", return_value=refs), \
+                patch.object(m, "verify_release_tag", return_value=self.merge), \
+                patch.object(m, "release_notes", return_value=notes), \
+                patch.object(m, "find_release", return_value=None), \
+                patch.object(m, "urlopen") as post:
+            with self.assertRaisesRegex(RuntimeError, "no open PRs"):
+                m.publish_release("0.1.0", self.sha, self.sha, {"0.1.0": self.sha}, [{"number": 1}])
             post.assert_not_called()
 
     def test_release_never_overwrites_or_retries_denial(self):

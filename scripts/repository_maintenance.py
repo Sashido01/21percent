@@ -275,8 +275,8 @@ def verify_release_record(record, version, notes):
 
 def publish_release(version, commit, tip, plan, opened):
     """Create-only release of the current, fully checked main. No tag-trigger dependency."""
-    if commit != tip or opened or not quality_passed(commit) or not public_passed(commit):
-        raise RuntimeError("Release requires current main, no open PRs and exact quality/public PASS")
+    if commit != tip or not quality_passed(commit) or not public_passed(commit):
+        raise RuntimeError("Release requires current main and exact quality/public PASS")
     if git("ls-remote", "origin", "refs/heads/main") != commit + "\trefs/heads/main":
         raise RuntimeError("Main changed before release")
     refs = current_tags()
@@ -287,6 +287,8 @@ def publish_release(version, commit, tip, plan, opened):
     existing = find_release(version)
     if existing is not None:
         return tag_sha, verify_release_record(existing, version, notes)
+    if opened:
+        raise RuntimeError("New release requires no open PRs")
     request = Request(f"https://api.github.com/repos/{REPO}/releases",
                       data=json.dumps({"tag_name": "v" + version, "target_commitish": commit,
                                        "name": "v" + version, "body": notes,
@@ -365,6 +367,8 @@ def create_version_tag(version, commit, tip):
         raise ValueError("Invalid version or commit")
     status = tag_status(current_tags(), version, commit)
     if status == "ok":
+        if is_release_version(version):
+            verify_release_tag(version, commit)
         return
     if status != "missing":
         raise RuntimeError("Tag conflict; existing ref untouched")
