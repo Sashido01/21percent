@@ -97,8 +97,9 @@ def probe(expect_current):
     assets = {path: fetch(path, nonce) for path in paths}
     html = assets[""][0].decode("utf-8")
     for marker in ['id="research"', 'id="practice"', 'id="projects"', 'id="community"',
-                   'id="motion-toggle"', 'src="portal/app.mjs"', 'href="portal/style.css"']:
+                   'id="motion-toggle"', 'href="portal/style.css"']:
         check(marker in html, "HTML marker missing: " + marker)
+    check(re.search(r'src="portal/app\.mjs(?:\?v=\d+\.\d+\.\d+)?"', html), "Portal module link missing")
     html_version = re.search(r'id="version">(\d+\.\d+\.\d+)<', html)
     js_version = re.search(r"export const VERSION = '(\d+\.\d+\.\d+)';",
                            assets["portal/content.mjs"][0].decode("utf-8"))
@@ -144,7 +145,15 @@ def probe(expect_current):
         check('href="' + css_path + '"' in html, "Versioned CSS link missing")
         ordinary_css, _ = fetch(css_path)
         check(ordinary_css == assets["portal/brand.css"][0], "Linked CSS differs from fresh probe")
-        print("PASS: canonical portal and exact linked CSS match fresh bytes; eight Russian menu labels", flush=True)
+        app_path = "portal/app.mjs?v=" + expected
+        content_path = "portal/content.mjs?v=" + expected
+        check('src="' + app_path + '"' in html, "Versioned app link missing")
+        ordinary_app, _ = fetch(app_path)
+        check(ordinary_app == assets["portal/app.mjs"][0], "Linked app differs from fresh probe")
+        check(("from './content.mjs?v=" + expected + "';").encode("utf-8") in ordinary_app, "Versioned content import missing")
+        ordinary_content, _ = fetch(content_path)
+        check(ordinary_content == assets["portal/content.mjs"][0], "Linked content differs from fresh probe")
+        print("PASS: canonical portal and exact linked CSS/app/content match fresh bytes; eight Russian menu labels", flush=True)
         for path, (body, _) in assets.items():
             local = ROOT / "docs" / (path or "index.html")
             if local.is_dir():

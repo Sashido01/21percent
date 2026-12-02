@@ -1,5 +1,5 @@
 import {setupThemeToggle} from './theme-controls.mjs';
-import {VERSION,BASE,resources,projects,categoryNames,selectResources,researchPublications,recentResearch,practiceCalculators,calculatorHref,calculatorCountLabel} from './content.mjs';
+import {VERSION,BASE,resources,projects,categoryNames,selectResources,researchPublications,recentResearch,practiceCalculators,calculatorHref,calculatorCountLabel} from './content.mjs?v=0.0.90';
 import {realReturn,reserveCalc,compoundSavings,compareDeposit,annuityLoan,financialGoal,compareSavingsScenarios,checkExerciseAnswer} from './calculations.mjs';
 import {iconPath} from './icon-paths.mjs';
 const $=id=>document.getElementById(id);
@@ -198,8 +198,35 @@ bindCalc('scenario-form','scenario-error','scenario-result',()=>{
  paintChart('scenario-chart',[['a',r.a.balance],['b',r.b.balance]],rub,note,'neutral');
 });
 // The answer form is independent of the financial calculator and has no storage or network.
+// Clone one trusted static template; never interpret exercise data as HTML.
+function instantiateAnswerForm(attempt){
+ let rows;
+ try{rows=JSON.parse(attempt.dataset.answers);}catch{return null;}
+ const id=attempt.closest('[data-exercise]')?.dataset.exercise;
+ if(!id||!practiceCalculators.some(item=>item.id===id)||$('attempt-'+id)||
+    !Array.isArray(rows)||rows.length<2||rows.length>3||rows.some(row=>
+      !Array.isArray(row)||row.length!==2||typeof row[0]!=='string'||!row[0].trim()||
+      typeof row[1]!=='number'||checkExerciseAnswer(row[1],row[1])!==true))return null;
+ const template=$('matrix-attempt-template');
+ const form=template?.content?.firstElementChild?.cloneNode(true);
+ const container=form?.querySelector('.fields'),prototype=container?.querySelector('label'),status=form?.querySelector('[role="status"]');
+ if(!form||form.tagName!=='FORM'||!prototype?.querySelector('input')||!status)return null;
+ form.id='attempt-'+id;
+ status.id=form.id+'-status';
+ const labels=rows.map(([label,value],i)=>{
+  const node=prototype.cloneNode(true),field=node.querySelector('input');
+  node.prepend(document.createTextNode(label));
+  field.id=form.id+'-'+i;field.dataset.expected=String(value);
+  return node;
+ });
+ container.replaceChildren(...labels);
+ return form;
+}
 for(const attempt of document.querySelectorAll('#practice .exercise-attempt')){
- const form=attempt.querySelector('form'),fields=[...form.querySelectorAll('input[data-expected]')],status=form.querySelector('[role="status"]');
+ // Cached older HTML already contains the full form.
+ const form=attempt.querySelector('form')||instantiateAnswerForm(attempt);
+ if(!form)continue;
+ const fields=[...form.querySelectorAll('input[data-expected]')],status=form.querySelector('[role="status"]');
  const expected=fields.map(field=>Number(field.dataset.expected));
  if(fields.length<2||fields.length>3||!status||fields.some((field,i)=>!field.dataset.expected||checkExerciseAnswer(expected[i],expected[i])!==true))continue;
  const report=(state,message='')=>{status.dataset.state=state;status.textContent=message;};
@@ -220,6 +247,7 @@ for(const attempt of document.querySelectorAll('#practice .exercise-attempt')){
   if(wrong.length)report('retry','Верно: '+(fields.length-wrong.length)+' из '+fields.length+'. Проверьте: '+wrong.join('; ')+'.');
   else report('correct','Верно: '+fields.length+' из '+fields.length+'. Все ответы совпали.');
  });
+ if(!form.isConnected)attempt.append(form);
  attempt.hidden=false;
 }
 setupThemeToggle($('theme-toggle'));

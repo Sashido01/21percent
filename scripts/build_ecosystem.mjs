@@ -44,7 +44,12 @@ if(!/^\d+\.\d+\.\d+$/.test(version))throw Error('Некорректная вер
 const home=between(between(read('docs/index.html'),'ecosystem-cards',renderCards(registry)),'ecosystem-nav',renderNav(registry));
 const stylesheet=/href="portal\/brand\.css(?:\?v=\d+\.\d+\.\d+)?"/g;
 if([...home.matchAll(stylesheet)].length!==1)throw Error('Нет единственной ссылки на стили портала');
-output('docs/index.html',home.replace(stylesheet,'href="portal/brand.css?v='+version+'"'));
+const entry=/src="portal\/app\.mjs(?:\?v=\d+\.\d+\.\d+)?"/g;
+if([...home.matchAll(entry)].length!==1)throw Error('Нет единственной ссылки на модуль портала');
+output('docs/index.html',home.replace(stylesheet,'href="portal/brand.css?v='+version+'"').replace(entry,'src="portal/app.mjs?v='+version+'"'));
+const app=read('docs/portal/app.mjs'),contentLink=/from '\.\/content\.mjs(?:\?v=\d+\.\d+\.\d+)?';/g;
+if([...app.matchAll(contentLink)].length!==1)throw Error('Нет единственной ссылки на реестр портала');
+output('docs/portal/app.mjs',app.replace(contentLink,"from './content.mjs?v="+version+"';"));
 output('docs/universe/index.html',renderUniverse(registry));
 output('docs/404.html',render404(registry,JSON.parse(read('docs/portal/easter-eggs.json'))));
 output('docs/ECOSYSTEM.md',renderDoc(registry));

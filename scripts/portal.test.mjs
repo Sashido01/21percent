@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
 import {syncResearchSections,validateResearchPublications,validateResearchPages,renderResearchLibraryCard,validateApprovedResearch} from './build_research_catalog.mjs';
 import {syncPracticeIndex,renderPracticeLink,renderPracticeCard} from './build_practice_index.mjs';
-import {practiceExercises,renderPracticeExercise,renderExerciseLoad,renderExerciseAttempt} from './practice_exercises.mjs';
+import {practiceExercises,renderPracticeExercise,renderExerciseLoad,renderExerciseAttempt,renderExerciseTemplate} from './practice_exercises.mjs';
 import {VERSION,resources,projects,selectResources,practiceCalculators,calculatorHref,calculatorCountLabel} from '../docs/portal/content.mjs';
 import {realReturn,reserveCalc,compoundSavings,compareDeposit,annuityLoan,financialGoal,compareSavingsScenarios,checkExerciseAnswer} from '../docs/portal/calculations.mjs';
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-7);
@@ -429,9 +429,15 @@ test('MATRIX answers are compared exactly in hundredths and invalid values are r
  const home=readFileSync(new URL('../docs/index.html',import.meta.url),'utf8');
  for(const e of practiceExercises){
   assert.ok(home.includes(renderExerciseAttempt(e)));
+  assert.ok(!home.includes('<form id="attempt-'+e.id+'"'));
   assert.ok(e.answers.every(([,label,value,unit])=>label&&unit&&checkExerciseAnswer(value,value)===true));
  }
  assert.ok(renderExerciseAttempt({id:'x',answers:[['x','<script>',1,'₽']]}).includes('&lt;script&gt;'));
+ assert.equal(home.split(renderExerciseTemplate()).length,2);
+ assert.equal(home.split('id="matrix-attempt-template"').length,2);
+ assert.throws(()=>syncPracticeIndex(home.replace('<!-- matrix-attempt-template:start -->','')));
+ assert.equal(syncPracticeIndex(home.replace('id="matrix-attempt-template"','id="wrong-template"')),home);
+ assert.ok(renderExerciseAttempt({id:'x',answers:[['x','" <script> &',1,'₽']]}).includes('&quot;'));
 });
 
 test('OASIS virtual portfolio uses fictional periods and cent-accurate results',async()=>{
@@ -472,6 +478,9 @@ test('Portal navigation uses only Russian labels even without CSS and versions i
  assert.ok(!/<small\b|ENDURANCE|MATRIX|MAXIMUS/.test(block));
  const version=readFileSync(new URL('../VERSION',import.meta.url),'utf8').trim();
  assert.ok(home.includes('href="portal/brand.css?v='+version+'"'));
+ assert.ok(home.includes('src="portal/app.mjs?v='+version+'"'));
+ const app=readFileSync(new URL('../docs/portal/app.mjs',import.meta.url),'utf8');
+ assert.ok(app.includes("from './content.mjs?v="+version+"';"));
  for(const code of ['ENDURANCE','MATRIX','MAXIMUS'])assert.ok(home.match(/<!-- ecosystem-cards:start -->([\s\S]*?)<!-- ecosystem-cards:end -->/)[1].includes(code));
  for(const m of links)assert.ok(home.includes('id="'+m[1].slice(1)+'"'));
  assert.ok(home.includes('class="top portal-header"')&&home.includes('data-page="portal"'));
