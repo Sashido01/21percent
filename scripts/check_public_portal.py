@@ -46,6 +46,7 @@ def probe(expect_current):
     nonce = time.time_ns()
     if expect_current:
         ASSETS['portal/brand.css'] = {'text/css'}
+        ASSETS['portal/brand-home.css'] = {'text/css'}
         ASSETS['portal/brand-motion.css'] = {'text/css'}
         ASSETS['portal/club-icon.svg'] = {'image/svg+xml'}
         ASSETS['portal/brand-icons.mjs'] = ASSETS['portal/app.mjs']
@@ -141,10 +142,10 @@ def probe(expect_current):
         labels = re.findall(r'<a href="(#[a-z-]+)"><span class="nav-label">([^<]+)</span></a>', nav.group(1)) if nav else []
         check(labels == [("#research","Лекции"),("#ecosystem","Вселенная"),("#feed","Лента"),("#library","Библиотека"),("#practice","Практикум"),("#projects","Проекты"),("#community","Сообщество"),("#mascot","Помощник")], "Public navigation labels differ")
         check(nav.group(1).count("<a ") == 8 and "<small" not in nav.group(1), "Unexpected public menu markup")
-        css_path = "portal/brand.css?v=" + expected
+        css_path = "portal/brand-home.css?v=" + expected
         check('href="' + css_path + '"' in html, "Versioned CSS link missing")
         ordinary_css, _ = fetch(css_path)
-        check(ordinary_css == assets["portal/brand.css"][0], "Linked CSS differs from fresh probe")
+        check(ordinary_css == assets["portal/brand-home.css"][0], "Linked CSS differs from fresh probe")
         app_path = "portal/app.mjs?v=" + expected
         content_path = "portal/content.mjs?v=" + expected
         check('src="' + app_path + '"' in html, "Versioned app link missing")

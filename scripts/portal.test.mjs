@@ -71,7 +71,7 @@ test('Pixel identity uses one geometry on portal and all logo variants',()=>{
  }
  const favicon=readFileSync(new URL('../docs/portal/club-icon.svg',import.meta.url),'utf8');
  assert.ok(paths.every(p=>favicon.includes('d="'+p+'"')));
- assert.ok(home.includes('href="portal/brand.css?v='+readFileSync(new URL('../VERSION',import.meta.url),'utf8').trim()+'"')&&home.includes('href="portal/club-icon.svg"'));
+ assert.ok(home.includes('href="portal/brand-home.css?v='+readFileSync(new URL('../VERSION',import.meta.url),'utf8').trim()+'"')&&home.includes('href="portal/club-icon.svg"'));
  const ruble=readFileSync(new URL('../docs/ruble/index.html',import.meta.url),'utf8');
  assert.ok(!ruble.includes('brand.css')&&!ruble.includes('club-icon.svg'));
 });
@@ -477,7 +477,7 @@ test('Portal navigation uses only Russian labels even without CSS and versions i
  assert.equal((block.match(/<a\b/g)||[]).length,8);
  assert.ok(!/<small\b|ENDURANCE|MATRIX|MAXIMUS/.test(block));
  const version=readFileSync(new URL('../VERSION',import.meta.url),'utf8').trim();
- assert.ok(home.includes('href="portal/brand.css?v='+version+'"'));
+ assert.ok(home.includes('href="portal/brand-home.css?v='+version+'"'));
  assert.ok(home.includes('src="portal/app.mjs?v='+version+'"'));
  const app=readFileSync(new URL('../docs/portal/app.mjs',import.meta.url),'utf8');
  assert.ok(app.includes("from './content.mjs?v="+version+"';"));
@@ -547,4 +547,18 @@ test('Active mascot is unified across portal, universe and README',()=>{
  }
  assert.ok(home.includes('src="portal/maximus-poster.webp" width="704" height="883" loading="lazy" decoding="async"'));
  assert.ok(!home.includes('raccoon.webp')&&!home.includes('squirrel.webp'));
+});
+
+
+test('Home CSS excludes only route-specific blocks and keeps full styles for old URLs',()=>{
+ const full=readFileSync(new URL('../docs/portal/brand.css',import.meta.url),'utf8');
+ const compact=readFileSync(new URL('../docs/portal/brand-home.css',import.meta.url),'utf8');
+ const home=readFileSync(new URL('../docs/index.html',import.meta.url),'utf8');
+ const pieces=full.split('/* route-only:start */');assert.equal(pieces.length,4);
+ assert.equal(compact,'/* Generated from brand.css by build_ecosystem.mjs; do not edit. */\n'+pieces[0]+pieces.slice(1).map(x=>x.split('/* route-only:end */')[1]).join(''));
+ assert.ok(Buffer.byteLength(compact)<Buffer.byteLength(full));
+ for(const marker of ['.oasis-page','.constellation-map','.universe-detail','@keyframes universe-portal'])assert.ok(full.includes(marker)&&!compact.includes(marker),marker);
+ for(const marker of ['.universe-card','#practice .exercise-attempt','.portal-header .nav','.maximus-state','.nav a small'])assert.ok(compact.includes(marker),marker);
+ assert.ok(!home.includes('href="portal/brand.css?v='));
+ for(const route of ['universe','oasis'])assert.ok(readFileSync(new URL('../docs/'+route+'/index.html',import.meta.url),'utf8').includes('href="../portal/brand.css"'));
 });

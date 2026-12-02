@@ -32,7 +32,13 @@ function render404(r,e){const matrix=r.components.find(c=>c.id==="matrix"),event
 function renderDoc(r){return `# Экосистема финансового клуба 21%\n\nЕдиный источник: [ecosystem.json](portal/ecosystem.json). Утверждено владельцем 01.12.2026. PIXEL SIGNAL — дизайн-система; SIGNAL ROOM — общий портал, не отдельный продукт. Русское назначение важнее кодового имени. Статус описывает фактическую доступность, а не намерение.\n\n${validate(r).map(c=>`## ${c.name} — ${c.code}\n\n${c.description}\n\n- Происхождение: ${c.origin}\n- Философия: ${c.philosophy}\n- Назначение: ${c.purpose}\n- Визуальный язык: ${c.visual}\n- Статус: ${statusLabel(c.status)}. ${c.availability}`).join("\n\n")}\n\n## Связи и расширение\n\nMAXIMUS направляет участников к MATRIX и ENDURANCE. OASIS даёт учебную практику на виртуальном капитале; ARENA в будущем обеспечит соревнования; ZION — закрытое пространство, не публичные обсуждения. Отдельная команда не входит в публичную навигацию. Запись в реестре не запускает сервис. Для нового компонента нужны согласованная цель, уникальные id и code, статус, отдельный визуальный символ и проверенный маршрут. Сайт, README и отдельная вселенная генерируются из реестра; обработчик MAXIMUS читает тот же JSON, без копирования названий. Реальное развёртывание бота проверяется отдельно. Секреты и реальные данные участников в реестр не попадают.\n\n[Дизайн и правовые ограничения](DESIGN.md) · [MAXIMUS](MAXIMUS.md) · [Каталог пасхалок](EASTER_EGGS.md)\n`;}
 function renderSvg(c,shape){return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title desc"><title id="title">${escapeHtml(c.code)}</title><desc id="desc">${escapeHtml(c.name)} — оригинальный символ PIXEL SIGNAL.</desc><rect width="64" height="64" rx="9" fill="#0B1016"/><g fill="${c.accent}" stroke="${c.accent}" stroke-linejoin="miter">${shape}</g></svg>\n`;}
 function between(source,key,value){const start="<!-- "+key+":start -->",end="<!-- "+key+":end -->";if(source.split(start).length!==2||source.split(end).length!==2||source.indexOf(start)>=source.indexOf(end))throw Error("Нет единственных маркеров "+key);return source.slice(0,source.indexOf(start)+start.length)+"\n"+value+"\n"+source.slice(source.indexOf(end));}
-export {validate,renderReadme,renderCards,renderDoc};
+// The complete stylesheet stays available to old links and secondary routes.
+function renderHomeStyles(source){
+ const start='/* route-only:start */',end='/* route-only:end */',chunks=source.split(start);
+ if(chunks.length!==4||source.split(end).length!==4||chunks[0].includes(end)||chunks.slice(1).some(x=>x.split(end).length!==2))throw Error('Некорректные границы маршрутных стилей');
+ return '/* Generated from brand.css by build_ecosystem.mjs; do not edit. */\n'+chunks[0]+chunks.slice(1).map(x=>x.split(end)[1]).join('');
+}
+export {validate,renderReadme,renderCards,renderDoc,renderHomeStyles};
 const root=new URL('../',import.meta.url),read=p=>readFileSync(new URL(p,root),'utf8'),check=process.argv.includes('--check');
 const registry=JSON.parse(read('docs/portal/ecosystem.json'));
 validate(registry);
@@ -42,11 +48,12 @@ output('README.md',between(read('README.md'),'ecosystem-readme',renderReadme(reg
 const version=read('VERSION').trim();
 if(!/^\d+\.\d+\.\d+$/.test(version))throw Error('Некорректная версия портала');
 const home=between(between(read('docs/index.html'),'ecosystem-cards',renderCards(registry)),'ecosystem-nav',renderNav(registry));
-const stylesheet=/href="portal\/brand\.css(?:\?v=\d+\.\d+\.\d+)?"/g;
+const stylesheet=/href="portal\/brand(?:-home)?\.css(?:\?v=\d+\.\d+\.\d+)?"/g;
+output('docs/portal/brand-home.css',renderHomeStyles(read('docs/portal/brand.css')));
 if([...home.matchAll(stylesheet)].length!==1)throw Error('Нет единственной ссылки на стили портала');
 const entry=/src="portal\/app\.mjs(?:\?v=\d+\.\d+\.\d+)?"/g;
 if([...home.matchAll(entry)].length!==1)throw Error('Нет единственной ссылки на модуль портала');
-output('docs/index.html',home.replace(stylesheet,'href="portal/brand.css?v='+version+'"').replace(entry,'src="portal/app.mjs?v='+version+'"'));
+output('docs/index.html',home.replace(stylesheet,'href="portal/brand-home.css?v='+version+'"').replace(entry,'src="portal/app.mjs?v='+version+'"'));
 const app=read('docs/portal/app.mjs'),contentLink=/from '\.\/content\.mjs(?:\?v=\d+\.\d+\.\d+)?';/g;
 if([...app.matchAll(contentLink)].length!==1)throw Error('Нет единственной ссылки на реестр портала');
 output('docs/portal/app.mjs',app.replace(contentLink,"from './content.mjs?v="+version+"';"));
