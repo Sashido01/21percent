@@ -111,18 +111,16 @@ body{background:radial-gradient(ellipse at 86% 0%,#A970FF12,transparent 46rem),v
 :root[data-theme=light] .constellation-map[data-layout=signal-room]{background-color:#E9E5DD}
 :root[data-theme=light] .constellation-map[data-layout=signal-room] .constellation-node,:root[data-theme=light] .constellation-core-mark{background-color:#F6F2E9}
 @media(min-width:769px){
-.constellation-map[data-layout=signal-room]{grid-template-columns:minmax(0,1fr) minmax(0,.84fr) minmax(0,1fr);grid-template-areas:"maximus core arena" "endurance core matrix" "zion core oasis"}
+.constellation-map[data-layout=signal-room]{grid-template-columns:minmax(0,1fr) minmax(0,.84fr) minmax(0,1fr);grid-auto-rows:1fr;grid-template-areas:"maximus core arena" "endurance core matrix" "zion core oasis"}
 .constellation-core{grid-area:core}
-.constellation-core::before{content:"";position:absolute;top:80px;bottom:80px;left:50%;width:2px;background:var(--control-line);pointer-events:none;z-index:-1}
+.constellation-core::before{content:"";position:absolute;top:calc(16.6667% - var(--map-gap)/3);bottom:calc(16.6667% - var(--map-gap)/3);left:50%;width:2px;background:var(--control-line);pointer-events:none;z-index:-1}
+.constellation-core::after{content:"";position:absolute;top:calc(16.6667% - var(--map-gap)/3);bottom:calc(16.6667% - var(--map-gap)/3);left:calc(-1 * var(--map-gap));right:calc(-1 * var(--map-gap));background:linear-gradient(var(--control-line),var(--control-line)) center top/100% 2px no-repeat,linear-gradient(var(--control-line),var(--control-line)) center/100% 2px no-repeat,linear-gradient(var(--control-line),var(--control-line)) center bottom/100% 2px no-repeat;pointer-events:none;z-index:-1}
 .constellation-map[data-layout=signal-room] .constellation-node[data-component=maximus]{grid-area:maximus}
 .constellation-map[data-layout=signal-room] .constellation-node[data-component=arena]{grid-area:arena}
 .constellation-map[data-layout=signal-room] .constellation-node[data-component=endurance]{grid-area:endurance}
 .constellation-map[data-layout=signal-room] .constellation-node[data-component=matrix]{grid-area:matrix}
 .constellation-map[data-layout=signal-room] .constellation-node[data-component=zion]{grid-area:zion}
 .constellation-map[data-layout=signal-room] .constellation-node[data-component=oasis]{grid-area:oasis}
-.constellation-map[data-layout=signal-room] .constellation-node::after{content:"";position:absolute;top:50%;width:calc(var(--map-gap) + 42%);height:2px;background:var(--component-accent);pointer-events:none}
-.constellation-map[data-layout=signal-room] .constellation-node:nth-of-type(odd)::after{left:100%}
-.constellation-map[data-layout=signal-room] .constellation-node:nth-of-type(even)::after{right:100%}
 }
 @media(max-width:768px){.constellation-map[data-layout=signal-room]{--map-gap:12px}.constellation-core-mark{width:min(100%,164px)}}
 @media(max-width:390px){.constellation-map[data-layout=signal-room]{grid-template-columns:1fr}}
