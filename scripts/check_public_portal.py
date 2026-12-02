@@ -146,6 +146,14 @@ def probe(expect_current):
         check('href="' + css_path + '"' in html, "Versioned CSS link missing")
         ordinary_css, _ = fetch(css_path)
         check(ordinary_css == assets["portal/brand-home.css"][0], "Linked CSS differs from fresh probe")
+        universe_html, _ = fetch("universe/")
+        check(universe_html == assets["universe/"][0], "Canonical universe differs from fresh probe")
+        universe_css_path = "portal/brand.css?v=" + expected
+        check(('href="../' + universe_css_path + '"').encode("utf-8") in universe_html, "Versioned universe CSS link missing")
+        universe_css, _ = fetch(universe_css_path)
+        check(universe_css == assets["portal/brand.css"][0], "Linked universe CSS differs from fresh probe")
+        check(b'data-layout="signal-room"' in universe_html and b'class="constellation-core"' in universe_html,
+              "Missing SIGNAL ROOM layout")
         app_path = "portal/app.mjs?v=" + expected
         content_path = "portal/content.mjs?v=" + expected
         check('src="' + app_path + '"' in html, "Versioned app link missing")
