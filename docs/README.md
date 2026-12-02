@@ -77,3 +77,7 @@ HTML портала ссылается на app.mjs с параметром те
 ### Диагностика фаз загрузки главной
 
 0.0.97: в существующих парных выборках главной (пять навигаций на вариант и режим кеша) сохраняются интервалы между startTime, domInteractive, DCL start/end, domComplete, load start/end и readiness. Сумма интервалов проверяется для каждой навигации. Отдельно — responseStart/responseEnd основного документа; ответ может перекрываться с парсингом, его нельзя складывать с интервалами. Сводка PORTAL_PHASES и phase_attribution в performance.json содержит min/median/max и знаковую разность current−baseline в каждой паре. Это интервалы wall-clock, не чистые затраты JS, layout или CPU и не SLA. Не менять исходный schema-1 baseline, критерии сравнения или измерение /universe/. [Navigation Timing Level 2](https://www.w3.org/TR/navigation-timing-2/). Без новых навигаций и запросов. Приёмка по полному CI, фактической сводке, сохранению функциональности и объёма передачи.
+
+### SIGNAL ROOM S1
+
+Карта /universe/ генерируется из ecosystem.json; шесть ссылок в нативном порядке строк, нефокусируемое ядро, маршрутный CSS и версионная ссылка. Новых сетевых ресурсов нет, полный CSS для других маршрутов сохраняется; brand-home.css не меняется. Проверки: генератор, DOM, все узлы, no-JS, Tab/Enter, две темы и пять ширин, reduced motion, public readback и UNIVERSE_ATTRIBUTION. Визуальная приёмка отдельно.
