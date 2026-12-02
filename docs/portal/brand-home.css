@@ -1,0 +1,145 @@
+/* Generated from brand.css by build_ecosystem.mjs; do not edit. */
+/* PIXEL SIGNAL — only the portal; the accepted research keeps its own shared CSS. */
+:root[data-theme=light]{color-scheme:light;--ink:#F5F7FA;--paper:#1D2430;--muted:#435167;--panel:#FFFFFF;--panel2:#EEF2F7;--line:#A4B1C4;--subline:#CBD4E2;--signal:#476600;--cyan:#087F8A;--control-line:#68788E;--brand-lime:#B5FF3D;--brand-cyan:#21D4DB;--brand-violet:#A970FF;--brand-amber:#FFC857;--shadow:0 16px 42px #23375016;--brand-active:#E5F4C8;--brand-error:#A32727;--brand-result:#EFF7DF}
+:root[data-theme=dark]{color-scheme:dark;--ink:#0B1016;--paper:#F5F7FA;--muted:#B7C4D5;--panel:#161E2A;--panel2:#1D2430;--line:#48566A;--subline:#344153;--signal:#B5FF3D;--cyan:#21D4DB;--control-line:#8392A6;--brand-lime:#B5FF3D;--brand-cyan:#21D4DB;--brand-violet:#A970FF;--brand-amber:#FFC857;--shadow:0 16px 42px #0005;--brand-active:#273A24;--brand-error:#FFB8B8;--brand-result:#192B20}
+body{background:radial-gradient(ellipse at 86% 0%,#A970FF12,transparent 46rem),var(--ink)}
+.top{background:var(--ink);border-color:var(--subline)}
+.wordmark{display:flex;align-items:center;width:112px;flex-shrink:0;letter-spacing:0;font-style:normal}
+.pixel-logo{display:block;width:100%;height:auto;overflow:visible}
+.pixel-two,.pixel-one,.pixel-percent{fill:var(--paper)}
+.pixel-prompt,.pixel-cursor{fill:var(--signal)}
+.hero-mark{width:min(100%,520px);margin:0 0 25px;padding:0;line-height:1;font-size:inherit;letter-spacing:0;font-style:normal}
+.top-tools{display:flex;gap:12px;align-items:center;flex-shrink:0}
+.theme-toggle{background:var(--panel);color:var(--paper);border:1px solid var(--control-line);min-height:44px;padding:6px 12px;border-radius:7px;font:600 12px/1.3 Arial,sans-serif;cursor:pointer}
+.theme-toggle:hover{border-color:var(--signal)}
+.primary,.filters button[aria-pressed=true]{background:var(--brand-lime);border-color:#739B21;color:#1D2430}
+.primary:hover{background:#D2FF8B;color:#1D2430}
+.secondary,.motion,.filters button,.scenario-buttons button,.reader-open,.clear-search,.reader-close{background:var(--panel);color:var(--paper);border-color:var(--control-line)}
+.secondary:hover,.node:hover{background:var(--panel2);border-color:var(--signal)}
+.signal-dot{background:var(--brand-lime);border-color:var(--signal);box-shadow:none}
+.hero-map{background:linear-gradient(135deg,#A970FF0C,#21D4DB0C),repeating-linear-gradient(0deg,transparent 0 31px,#8392A61B 31px 32px),repeating-linear-gradient(90deg,transparent 0 31px,#8392A61B 31px 32px),var(--panel);box-shadow:var(--shadow)}
+.node{background:var(--panel);color:var(--paper);border-color:var(--control-line);box-shadow:0 5px 16px #0001}
+.node[aria-pressed=true]{background:var(--brand-active);border-color:var(--signal);color:var(--paper);box-shadow:none}
+.core-route{stroke:var(--control-line)}
+.index-strip,.core-preview,.resource,.project,.lab,.community-note,.research-entry,.reader,.calc-chart{background:var(--panel);border-color:var(--subline);color:var(--paper)}
+.library-controls input,.fields input{background:var(--panel);border-color:var(--control-line);color:var(--paper)}
+.library-controls input::placeholder{color:var(--muted)}
+.result{background:var(--brand-result);border-color:var(--control-line)}
+.result dl>div{border-color:var(--subline)}
+.card-glyph,.research-glyph{background:var(--panel2)}
+.resource mark{background:var(--brand-lime);color:#1D2430}
+.resource,.project{--card-accent:var(--signal)}
+.resource[data-kind=practice],.project[data-kind=tax],.project[data-kind=moneyhub]{--card-accent:var(--cyan)}
+.resource[data-kind=community],.project[data-kind=auction]{--card-accent:#8B5BD4}
+.chart-track{background:var(--subline)}
+.chart-bar.actual{background:var(--signal)}
+.chart-bar.nominal{background:var(--cyan)}
+.error,.calc-chart[data-outcome=negative] .chart-note{color:var(--brand-error)}
+.calc-chart[data-outcome=negative] .chart-bar.actual{background:#C74E4E}
+.reader{box-shadow:var(--shadow)}
+.orbital{animation:pixel-accent 3.2s ease-in-out infinite;transform-origin:center}
+@keyframes pixel-accent{0%,100%{opacity:.68}50%{opacity:1}}
+[data-motion=paused] .orbital{animation-play-state:paused}
+@media(prefers-reduced-motion:reduce){.orbital{animation:none}}
+@media(max-width:1050px){.top-inner{flex-wrap:wrap}.top-inner .nav{order:3;width:100%}.top-tools{margin-left:auto}}
+@media(max-width:420px){.wordmark{width:90px}.top-tools{gap:7px}.theme-toggle{font-size:11px;padding:5px 8px}.hero-mark{margin-bottom:20px}}
+
+/* Pixel icons: a quiet, high-contrast tile in either theme. */
+.card-glyph,.lab-icon{display:block;width:48px;height:48px;box-sizing:border-box;padding:8px;object-fit:contain;image-rendering:pixelated;background:#EEF2F7;border:1px solid #A4B1C4;border-radius:8px;flex:none}
+[data-theme=dark] :is(.card-glyph,.lab-icon){background:#DCE5F0;border-color:#8392A6}
+.lab-identity{display:flex;align-items:center;gap:10px;min-width:0}
+.lab-icon{width:40px;height:40px;padding:4px}
+
+/* Illustrative achievement emblems, not earned awards. */
+.achievement-grid{list-style:none;padding:0;margin:20px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:12px}
+.achievement-grid li{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:12px;min-width:0;padding:16px 8px;text-align:center;border:1px solid var(--subline);border-radius:8px;background:var(--panel);color:var(--paper)}
+.achievement-grid img{display:block;width:96px;height:96px;max-width:100%;object-fit:contain;flex:none}
+.achievement-grid strong{font-size:14px;line-height:1.35;overflow-wrap:anywhere}
+
+/* Mascot and modular pattern; isolated from the accepted research. */
+.mascot-panel{display:grid;grid-template-columns:minmax(0,240px) minmax(0,1fr);align-items:center;gap:24px;padding:24px;border:1px solid var(--subline);border-radius:12px;background:var(--panel) url("pixel-pattern.svg") right bottom/96px 96px no-repeat;color:var(--paper)}
+.mascot-panel>div{min-width:0;padding:0 40px 32px 0}
+.mascot-art{display:block;width:100%;height:auto;max-width:240px;justify-self:center;border-radius:12px;object-fit:contain}
+@media(max-width:600px){.mascot-panel{grid-template-columns:1fr;gap:12px;padding:16px}.mascot-panel>div{padding-right:0;padding-bottom:48px}.mascot-art{max-width:180px}}
+
+/* Practice navigation uses the existing button and theme tokens. */
+.practice-index{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr));gap:8px;margin:0 0 16px}
+.practice-index .button{min-width:0;text-align:center;padding:10px 12px;overflow-wrap:anywhere;line-height:1.35}
+.practice-back{align-self:flex-start;margin-top:8px;text-align:center;max-width:100%}
+.practice-index:focus-visible,.lab h3[tabindex]:focus-visible{outline:3px solid var(--signal);outline-offset:4px}
+
+/* Reset affects only its own practice form; shared research styles stay unchanged. */
+#practice .calc-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8.5rem),1fr));gap:8px;margin-top:16px}
+#practice .calc-actions .button{width:100%;margin:0;min-width:0;min-height:44px;padding:10px 12px;text-align:center;white-space:normal;line-height:1.35;overflow-wrap:anywhere}
+
+/* Root lecture contents: first screen, same registry and approved palette. */
+#research.lecture-index{padding-top:clamp(18px,3vw,40px)}
+.lecture-index .section-head{margin-bottom:14px}
+.lecture-index h1{font-size:clamp(32px,5vw,56px);line-height:1.04;margin:0 0 8px}
+.lecture-index .research-entry h2{font-size:clamp(21px,2.4vw,29px);line-height:1.2;margin:0 0 6px}
+.lecture-index .research-entry .button{min-height:44px}
+.club-hero-title{margin:0 0 20px;line-height:1.02;letter-spacing:-.04em}
+
+/* Participation links work without JavaScript and keep the approved theme. */
+.community-actions{display:flex;flex-wrap:wrap;gap:8px}
+.community-actions .button,#maximus-telegram{min-height:44px;white-space:normal;overflow-wrap:anywhere;max-width:100%;text-align:center}
+
+/* Invalid inputs are identified by text and accessible state, not color alone. */
+#practice .fields input[aria-invalid="true"]{border-color:var(--brand-error);box-shadow:inset 0 0 0 1px var(--brand-error)}
+#practice .error{overflow-wrap:anywhere}
+
+/* Universe: original PIXEL SIGNAL symbols, readable text in both themes. */
+.universe-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.universe-card{min-width:0;display:grid;grid-template-columns:64px minmax(0,1fr);gap:14px;align-content:start;padding:20px;border:1px solid var(--line);border-top:3px solid var(--component-accent);background:var(--panel);border-radius:12px;overflow-wrap:anywhere;transition:border-color .18s,background .18s}
+.universe-symbol{width:64px;height:64px;display:grid;place-items:center;background:#0B1016;border-radius:9px}.universe-symbol img{max-width:100%;height:auto}.universe-copy h3{margin:0 0 8px;line-height:1.18;font-size:clamp(17px,2vw,22px)}.universe-copy .micro{margin-bottom:5px}.universe-copy p{font-size:14px;margin-bottom:12px}.universe-status{color:var(--muted)}.universe-copy .button{min-height:44px;white-space:normal;text-align:center;padding:9px 12px}.universe-card:focus-within{border-color:var(--signal)}.universe-card[data-state=planned]{border-top-style:dashed}.nav{flex-wrap:wrap;gap:8px 16px}.nav a{white-space:normal}
+@media(max-width:1100px){.universe-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:640px){.universe-grid{grid-template-columns:1fr}.universe-card{padding:14px;gap:12px;grid-template-columns:48px minmax(0,1fr)}.universe-symbol{width:48px;height:48px}.universe-copy .button{width:100%}}@media(prefers-reduced-motion:reduce){.universe-card{transition:none}}
+
+/* Native, opt-in MAXIMUS state previews; the active mascot remains static. */
+.maximus-states{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}.maximus-states summary{cursor:pointer;min-height:44px;display:list-item;padding:9px 5px;font-weight:650}.maximus-state-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:8px}.maximus-state{min-width:0;background:var(--panel2);border:1px solid var(--line);border-left:4px solid var(--state-accent);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}.maximus-state p{margin:0 0 10px;font-size:14px}.maximus-state[open]{background:var(--panel)}:root[data-motion=running] .maximus-state[open]{animation:maximus-signal .36s ease-out 1}@keyframes maximus-signal{from{box-shadow:inset 0 0 0 3px var(--state-accent)}to{box-shadow:inset 0 0 0 0 transparent}}@media(prefers-reduced-motion:reduce){:root[data-motion=running] .maximus-state[open]{animation:none}}
+
+.nav a small{font:600 10px/1.2 ui-monospace,Consolas,monospace;color:var(--muted);display:block;text-align:center}
+
+
+/* Самопроверка MATRIX: нативное раскрытие, без нового клиентского JavaScript. */
+#practice .practice-exercise{margin-top:12px;padding:12px;border:1px solid var(--subline);border-left:3px solid var(--signal);border-radius:8px;min-width:0;overflow-wrap:anywhere}
+#practice .practice-exercise .micro{color:var(--signal);margin:0 0 6px}
+#practice .practice-exercise summary{min-height:44px;padding-block:10px;cursor:pointer;line-height:1.4}
+#practice .practice-exercise details ul{padding-inline-start:20px;margin-block:8px}
+#practice .practice-exercise p:last-child{margin-bottom:0}
+
+#practice .exercise-load{display:grid;gap:6px;margin-block:8px}
+#practice .exercise-load .button{min-height:44px;width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.35}
+#practice .exercise-load p{font-size:.875rem;color:var(--muted);margin:0}
+#practice .result[tabindex]:focus-visible{outline:3px solid var(--signal);outline-offset:4px}
+
+#practice .exercise-attempt form{margin-block:8px;min-width:0}
+#practice .exercise-attempt .fields{grid-template-columns:1fr}
+#practice .exercise-status{overflow-wrap:anywhere;margin-top:8px}
+#practice .exercise-status[data-state=correct]{font-weight:600;color:var(--paper)}
+#practice .exercise-status[data-state=invalid]{color:var(--brand-error)}
+
+
+
+/* Navigation geometry: the accepted research has no portal-header. */
+.portal-header .top-inner{display:grid;grid-template-columns:112px minmax(0,1fr) max-content;grid-template-areas:"logo nav tools";align-items:center;gap:12px;padding-block:8px;min-height:72px}
+.portal-header .wordmark{grid-area:logo;min-height:44px;max-width:100%}
+.portal-header .top-tools{grid-area:tools;margin:0;justify-self:end;min-width:0;gap:10px}
+.portal-header .top-link{display:inline-flex;align-items:center;min-height:44px;white-space:nowrap;margin:0}
+.portal-header .top-inner .nav{grid-area:nav;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;width:auto;min-width:0;order:0}
+.portal-header .nav a{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:3px;min-height:52px;min-width:0;padding:6px 4px;line-height:1.25;font-size:13px;border-radius:6px;white-space:normal;overflow-wrap:anywhere}
+.portal-header .nav-label{display:block;max-width:100%;min-width:0;overflow-wrap:anywhere}
+/* Compatibility with cached pre-0.0.84 HTML. */
+.portal-header .nav a small,.top-inner .nav a[href^="#"] small{display:none!important}
+.portal-header .nav a[aria-current=location]{background:var(--brand-active);text-decoration:none}
+.portal-header .nav a[aria-current=location] .nav-label{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:2px}
+.portal-header :is(.wordmark,.top-link,.nav a):focus-visible{outline:2px solid var(--signal);outline-offset:1px}
+@media(max-width:1199px){
+ :root[data-page=portal]{scroll-padding-top:20px}
+ .portal-header{position:static}
+ .portal-header .top-inner{grid-template-columns:minmax(0,1fr) max-content;grid-template-areas:"logo tools" "nav nav";gap:6px 10px;min-height:0;padding-block:10px}
+}
+@media(max-width:900px){.portal-header .top-inner .nav{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:520px){.portal-header .nav a{font-size:12px;min-height:48px}.portal-header .top-tools{gap:7px}.portal-header .top-link{font-size:12px}}
+@media(max-width:379px){.portal-header .top-inner .nav{grid-template-columns:repeat(2,minmax(0,1fr))}.portal-header .wordmark{width:80px}}
+
+
