@@ -4,7 +4,7 @@ import {resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {BASE,practiceCalculators,calculatorHref,calculatorCountLabel} from '../docs/portal/content.mjs';
 import {iconPath} from '../docs/portal/brand-icons.mjs';
-import {practiceExercises,renderPracticeExercise} from './practice_exercises.mjs';
+import {practiceExercises,renderPracticeExercise,renderExerciseTemplate} from './practice_exercises.mjs';
 
 const escapeHTML=value=>String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 export function validatePracticeCalculators(items){
@@ -30,7 +30,7 @@ export function syncPracticeIndex(html,items=practiceCalculators){
   const id=items[i].id,lab=labs[i];
   if(lab[1]!==id+'-title'||!lab[0].includes('<h3 id="'+id+'-title" tabindex="-1">')||!lab[0].includes('<form id="'+id+'-form"')||!lab[0].includes('href="#practice-index"')||!lab[0].includes('type="reset" aria-label="Вернуть пример:'))throw Error('Некорректная разметка калькулятора '+id);
  }
- for(const [id,body] of [['practice-links',items.map(renderPracticeLink).join('')],['practice-cards',items.map(renderPracticeCard).join('\n   ')] ]){
+ for(const [id,body] of [['practice-links',items.map(renderPracticeLink).join('')],['practice-cards',items.map(renderPracticeCard).join('\n   ')],['matrix-attempt-template',renderExerciseTemplate()] ]){
   const start='<!-- '+id+':start -->',end='<!-- '+id+':end -->';
   if(html.split(start).length!==2||html.split(end).length!==2||html.indexOf(end)<html.indexOf(start))throw Error('Некорректные границы: '+id);
   const i=html.indexOf(start)+start.length,j=html.indexOf(end);
