@@ -1,8 +1,10 @@
+import json
 import tempfile
 import unittest
 from pathlib import Path
 
-from measure_portal import summarize, summarize_records, resource_summary, compare_resources
+from measure_portal import (summarize, summarize_records, resource_summary, compare_resources,
+                            navigation_resource_totals, baseline_provenance)
 
 
 class MeasurementSummaryTest(unittest.TestCase):
@@ -54,6 +56,34 @@ class ResourceAttributionTest(unittest.TestCase):
             ):
                 with self.assertRaises(ValueError):
                     resource_summary(rows, tmp)
+
+
+    def test_universe_directory_index_and_resource_totals(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "universe").mkdir()
+            (root / "universe/index.html").write_bytes(b"fixture")
+            rows = [{"path": "/universe/", "transfer": 12, "encoded": 10, "decoded": 20},
+                    {"path": "/cached.js", "transfer": 0, "encoded": 5, "decoded": 5}]
+            sample = {"resources": rows, "transfer_bytes": 12}
+            self.assertEqual(resource_summary([sample], root)["/universe/"]["static_bytes"], 7)
+            self.assertEqual(navigation_resource_totals(sample), {
+                "encoded_bytes": 15, "decoded_bytes": 25, "timing_entries": 2,
+                "entries_with_transfer": 1})
+            with self.assertRaisesRegex(ValueError, "reconcile"):
+                navigation_resource_totals({**sample, "transfer_bytes": 11})
+
+    def test_baseline_requires_exact_sha(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            file = Path(tmp) / "baseline.json"
+            good = {"integrated_sha": "a" * 40, "tree_sha": "b" * 40}
+            file.write_text(json.dumps({"provenance": good}), encoding="utf-8")
+            self.assertEqual(baseline_provenance(file), good)
+            for bad in ("main", "--help", "", 4):
+                file.write_text(json.dumps({"provenance": {**good, "integrated_sha": bad}}),
+                                encoding="utf-8")
+                with self.assertRaisesRegex(ValueError, "Invalid baseline SHA"):
+                    baseline_provenance(file)
 
 
 if __name__ == "__main__":

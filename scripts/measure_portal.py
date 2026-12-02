@@ -7,6 +7,7 @@ import json
 import math
 import os
 import platform
+import re
 from pathlib import Path
 import shutil
 import statistics
@@ -67,12 +68,14 @@ def endpoint(profile):
         return None
 
 
-def navigate(dev, proc, url, research=False, oasis=False, resource_rows=False):
+def navigate(dev, proc, url, research=False, oasis=False, resource_rows=False, universe=False):
     ready = ("document.body?.classList.contains('live-ready')" if research else
              "!document.getElementById('library-controls')?.hidden && "
              "!!document.querySelector('#resource-grid .reader-open')")
     if oasis:
         ready = "document.body?.dataset.oasisReady==='true'"
+    if universe:
+        ready = "document.body?.dataset.universeReady==='true' && document.querySelectorAll('.constellation-node').length===6"
     previous_origin = dev.evaluate("performance.timeOrigin")
     dev.call("Page.navigate", url=url)
     wait_for(lambda: dev.evaluate("location.href===" + json.dumps(url) +
@@ -130,6 +133,8 @@ def resource_summary(samples, directory):
         if path.startswith("/"):
             from urllib.parse import unquote
             file = (root / unquote(path.lstrip("/"))).resolve()
+            if path.endswith("/"):
+                file = (file / "index.html").resolve()
             if file.is_relative_to(root) and file.is_file():
                 static = file.stat().st_size
         result[path] = {"static_bytes": static,
@@ -151,11 +156,29 @@ def compare_resources(before, after):
     return sorted(rows, key=lambda row: (-abs(row["delta"]), row["path"]))
 
 
+def navigation_resource_totals(sample):
+    """Count observed entries, not HTTP requests inferred from cached entries."""
+    rows = sample["resources"]
+    if sum(row["transfer"] for row in rows) != sample["transfer_bytes"]:
+        raise ValueError("Resource bytes do not reconcile")
+    return {"encoded_bytes": sum(row["encoded"] for row in rows),
+            "decoded_bytes": sum(row["decoded"] for row in rows),
+            "timing_entries": len(rows),
+            "entries_with_transfer": sum(row["transfer"] > 0 for row in rows)}
+
+
+def baseline_provenance(path):
+    provenance = json.loads(path.read_text(encoding="utf-8"))["provenance"]
+    for key in ("integrated_sha", "tree_sha"):
+        if not isinstance(provenance.get(key), str) or not re.fullmatch(r"[a-f0-9]{40}", provenance[key]):
+            raise ValueError("Invalid baseline SHA")
+    return provenance
+
+
 @contextmanager
-def historical_docs():
+def historical_docs(baseline_path=None):
     """Serve the immutable integrated baseline without changing the checkout."""
-    provenance = json.loads((ROOT / "benchmarks/portal-baseline.json").read_text(
-        encoding="utf-8"))["provenance"]
+    provenance = baseline_provenance(baseline_path or ROOT / "benchmarks/portal-baseline.json")
     sha = provenance["integrated_sha"]
     tree = subprocess.check_output(["git", "rev-parse", sha + "^{tree}"],
                                    cwd=ROOT, text=True, timeout=15).strip()
@@ -173,31 +196,40 @@ def historical_docs():
         yield sha, root / "docs"
 
 
-def paired_resource_measurement(dev, proc, current_url):
+def paired_resource_measurement(dev, proc, current_url, universe=False):
     """Alternate five A/B navigations per cache mode on the same runner."""
-    with historical_docs() as (sha, before_dir), serve(before_dir) as before_url:
+    baseline_path = ROOT / "benchmarks/universe-baseline.json" if universe else None
+    route = "universe/" if universe else "index.html"
+    with historical_docs(baseline_path) as (sha, before_dir), serve(before_dir) as before_url:
         report = {"schema": 1, "baseline_commit": sha,
                   "method": "same browser, separate loopback origins, alternating A/B; "
                             "five navigations per cache mode; one warmup per origin",
                   "cache_modes": {}}
+        if universe:
+            report["route"] = "/universe/"
         origins = {"baseline": before_url, "current": current_url}
         directories = {"baseline": before_dir, "current": ROOT / "docs"}
         for disabled in (True, False):
             dev.call("Network.setCacheDisabled", cacheDisabled=disabled)
             if not disabled:
                 for url in origins.values():
-                    navigate(dev, proc, url + "index.html")
+                    navigate(dev, proc, url + route, universe=universe)
                     ensure(dev.evaluate("window.__labErrors===0"), "Page error during warmup")
             samples = {key: [] for key in origins}
             for i in range(NAV_REPEATS):
                 order = ("baseline", "current") if i % 2 == 0 else ("current", "baseline")
                 for key in order:
-                    sample = navigate(dev, proc, origins[key] + "index.html", resource_rows=True)
+                    sample = navigate(dev, proc, origins[key] + route, resource_rows=True, universe=universe)
                     ensure(dev.evaluate("window.__labErrors===0"), "Page error during paired navigation")
                     samples[key].append(sample)
             summaries = {key: resource_summary(rows, directories[key]) for key, rows in samples.items()}
-            navigation = {key: summarize_records([{k: v for k, v in row.items() if k != "resources"}
-                                                   for row in rows]) for key, rows in samples.items()}
+            navigation = {key: summarize_records([
+                {**{k: v for k, v in row.items() if k != "resources"},
+                 **(navigation_resource_totals(row) if universe else {})}
+                for row in rows]) for key, rows in samples.items()}
+            if universe:
+                ensure(all("[external]" not in value for value in summaries.values()),
+                       "Unexpected external resource on universe route")
             report["cache_modes"]["disabled" if disabled else "enabled"] = {
                 "navigation": navigation, "resources": summaries,
                 "differences": compare_resources(summaries["baseline"], summaries["current"])}
@@ -230,7 +262,7 @@ def heap(dev):
             if key in values}
 
 
-def measure(chrome, compare_baseline=False):
+def measure(chrome, compare_baseline=False, compare_universe=False):
     report = {"schema": 1, "commit": subprocess.check_output(
         ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
         "version": (ROOT / "VERSION").read_text(encoding="utf-8").strip(),
@@ -389,6 +421,8 @@ def measure(chrome, compare_baseline=False):
                 ensure(dev.evaluate("window.__labErrors===0"), "OASIS error during interactions")
                 if compare_baseline:
                     report["resource_attribution"] = paired_resource_measurement(dev, proc, url)
+                if compare_universe:
+                    report["universe_attribution"] = paired_resource_measurement(dev, proc, url, universe=True)
                 report["page_errors_observed"] = 0
             finally:
                 try:
@@ -409,26 +443,33 @@ def main():
     parser.add_argument("--out", type=Path, help="Optional JSON report path")
     parser.add_argument("--resource-baseline", action="store_true",
                         help="Measure the historical and current portal on the same runner")
+    parser.add_argument("--universe-baseline", action="store_true",
+                        help="Measure the pre-S1 universe and current route on the same runner")
     args = parser.parse_args()
     chrome = next((shutil.which(n) for n in ("google-chrome", "chromium", "chromium-browser")
                    if shutil.which(n)), None)
     ensure(chrome, "Chrome or Chromium required")
-    report = measure(chrome, args.resource_baseline)
+    report = measure(chrome, args.resource_baseline, args.universe_baseline)
     data = json.dumps(report, ensure_ascii=False, sort_keys=True)
     if args.out:
         args.out.parent.mkdir(parents=True, exist_ok=True)
         args.out.write_text(data + "\n", encoding="utf-8")
-    if "resource_attribution" in report:
-        attribution = report["resource_attribution"]
+    for key, marker in (("resource_attribution", "RESOURCE_ATTRIBUTION"),
+                        ("universe_attribution", "UNIVERSE_ATTRIBUTION")):
+        if key not in report:
+            continue
+        attribution = report[key]
         summary = {"baseline_commit": attribution["baseline_commit"],
                    "current_commit": report["commit"],
                    "method": attribution["method"], "cache_modes": {}}
+        if "route" in attribution:
+            summary["route"] = attribution["route"]
         for mode, value in attribution["cache_modes"].items():
             summary["cache_modes"][mode] = {
                 "navigation": value["navigation"],
                 "changed_resources": [row for row in value["differences"] if row["delta"] != 0]}
-        print("RESOURCE_ATTRIBUTION " + json.dumps(summary, sort_keys=True), flush=True)
-        report = {key: value for key, value in report.items() if key != "resource_attribution"}
+        print(marker + " " + json.dumps(summary, sort_keys=True), flush=True)
+        report = {name: value for name, value in report.items() if name != key}
     print("PORTAL_PERFORMANCE " + json.dumps(report, ensure_ascii=False, sort_keys=True), flush=True)
 
 
