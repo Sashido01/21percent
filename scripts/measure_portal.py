@@ -90,6 +90,13 @@ def navigate(dev, proc, url, research=False, oasis=False, resource_rows=False, u
       const result={dom_content_loaded_ms:n.domContentLoadedEventEnd,
                     load_ms:n.loadEventEnd, ready_sample_ms:performance.now(),
                     transfer_bytes:entries.reduce((a,r)=>a+r.transferSize,0)};
+      if(""" + ("true" if resource_rows and not universe else "false") + """){
+        result.navigation_timing=Object.fromEntries([
+          'startTime','responseStart','responseEnd','domInteractive',
+          'domContentLoadedEventStart','domContentLoadedEventEnd','domComplete',
+          'loadEventStart','loadEventEnd'
+        ].map(key=>[key,n[key]]));
+      }
       if(""" + ("true" if resource_rows else "false") + """){
         result.resources=entries.map(e=>{
           const u=new URL(e.name);
@@ -167,6 +174,65 @@ def navigation_resource_totals(sample):
             "entries_with_transfer": sum(row["transfer"] > 0 for row in rows)}
 
 
+# Consecutive milestones are wall-clock intervals, not exclusive CPU costs.
+NAV_PHASE_BOUNDARIES = (
+    ("navigation_to_interactive_ms", "startTime", "domInteractive"),
+    ("interactive_to_dcl_start_ms", "domInteractive", "domContentLoadedEventStart"),
+    ("dcl_handler_window_ms", "domContentLoadedEventStart", "domContentLoadedEventEnd"),
+    ("dcl_end_to_complete_ms", "domContentLoadedEventEnd", "domComplete"),
+    ("complete_to_load_start_ms", "domComplete", "loadEventStart"),
+    ("load_handler_window_ms", "loadEventStart", "loadEventEnd"),
+    ("load_to_ready_ms", "loadEventEnd", "ready"),
+)
+
+
+def navigation_phases(sample):
+    timing = dict(sample["navigation_timing"])
+    timing["ready"] = sample["ready_sample_ms"]
+    required = {key for _, a, b in NAV_PHASE_BOUNDARIES for key in (a, b)}
+    required.update(("responseStart", "responseEnd"))
+    if any(key not in timing or type(timing[key]) not in (int, float)
+           or not math.isfinite(timing[key]) or timing[key] < 0 for key in required):
+        raise ValueError("Invalid navigation timing")
+    if timing["startTime"] != 0 or timing["loadEventEnd"] <= 0:
+        raise ValueError("Expected complete navigation")
+    if (timing["loadEventEnd"] != sample["load_ms"] or
+            timing["domContentLoadedEventEnd"] != sample["dom_content_loaded_ms"]):
+        raise ValueError("Navigation timing differs from sample")
+    result = {}
+    for name, a, b in NAV_PHASE_BOUNDARIES:
+        duration = timing[b] - timing[a]
+        if duration < 0:
+            raise ValueError("Nonmonotonic navigation milestones")
+        result[name] = duration
+    if not math.isclose(sum(result.values()), timing["ready"], rel_tol=0, abs_tol=1e-6):
+        raise ValueError("Navigation phases do not reconcile")
+    # Document response timing can overlap parsing. Do not add it to the phases.
+    if not 0 <= timing["responseStart"] <= timing["responseEnd"] <= timing["loadEventEnd"]:
+        raise ValueError("Nonmonotonic document response")
+    return {**result, "document_response_start_ms": timing["responseStart"],
+            "document_response_end_ms": timing["responseEnd"],
+            "document_response_window_ms": timing["responseEnd"] - timing["responseStart"]}
+
+
+def paired_phase_summary(samples):
+    if set(samples) != {"baseline", "current"}:
+        raise ValueError("Missing paired navigation groups")
+    if any(len(rows) != NAV_REPEATS for rows in samples.values()):
+        raise ValueError("Incomplete paired navigation sample")
+    phases = {key: [navigation_phases(row) for row in rows] for key, rows in samples.items()}
+    paired_delta = {}
+    for key in phases["baseline"][0]:
+        differences = [b[key] - a[key] for a, b in zip(phases["baseline"], phases["current"])]
+        paired_delta[key] = {"n": len(differences), "min": round(min(differences), 3),
+                             "median": round(statistics.median(differences), 3),
+                             "max": round(max(differences), 3)}
+    return {"method": "wall-clock intervals; response timings overlap; delta = current minus baseline per pair",
+            "baseline": summarize_records(phases["baseline"]),
+            "current": summarize_records(phases["current"]),
+            "paired_delta": paired_delta}
+
+
 def baseline_provenance(path):
     provenance = json.loads(path.read_text(encoding="utf-8"))["provenance"]
     for key in ("integrated_sha", "tree_sha"):
@@ -224,7 +290,7 @@ def paired_resource_measurement(dev, proc, current_url, universe=False):
                     samples[key].append(sample)
             summaries = {key: resource_summary(rows, directories[key]) for key, rows in samples.items()}
             navigation = {key: summarize_records([
-                {**{k: v for k, v in row.items() if k != "resources"},
+                {**{k: v for k, v in row.items() if k not in ("resources", "navigation_timing")},
                  **(navigation_resource_totals(row) if universe else {})}
                 for row in rows]) for key, rows in samples.items()}
             if universe:
@@ -233,6 +299,8 @@ def paired_resource_measurement(dev, proc, current_url, universe=False):
             report["cache_modes"]["disabled" if disabled else "enabled"] = {
                 "navigation": navigation, "resources": summaries,
                 "differences": compare_resources(summaries["baseline"], summaries["current"])}
+            if not universe:
+                report["cache_modes"]["disabled" if disabled else "enabled"]["phase_attribution"] = paired_phase_summary(samples)
         return report
 
 
@@ -469,6 +537,13 @@ def main():
                 "navigation": value["navigation"],
                 "changed_resources": [row for row in value["differences"] if row["delta"] != 0]}
         print(marker + " " + json.dumps(summary, sort_keys=True), flush=True)
+        if key == "resource_attribution":
+            phases = {"baseline_commit": attribution["baseline_commit"],
+                      "current_commit": report["commit"],
+                      "method": attribution["method"],
+                      "cache_modes": {mode: value["phase_attribution"]
+                                      for mode, value in attribution["cache_modes"].items()}}
+            print("PORTAL_PHASES " + json.dumps(phases, sort_keys=True), flush=True)
         report = {name: value for name, value in report.items() if name != key}
     print("PORTAL_PERFORMANCE " + json.dumps(report, ensure_ascii=False, sort_keys=True), flush=True)
 
