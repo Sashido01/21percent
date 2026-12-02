@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "route": "/universe/",
+  "provenance": {
+    "integrated_sha": "79a5c2e0c9da8a88ce333b851ef3994ded3217f0",
+    "tree_sha": "d5d77f74ccb929cbb4f5a074a875d12be59812cd",
+    "version": "0.0.94"
+  },
+  "method": "five alternating A/B navigations per cache mode; same runner and browser; separate loopback origins; warmup for each origin; reduced motion; 1440x900",
+  "note": "Immutable pre-S1 source, not a measured result. Measurements are obtained from the pinned tree and candidate in each run."
+}

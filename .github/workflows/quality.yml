@@ -69,7 +69,7 @@ jobs:
 
       - name: Measure portal lab performance
         run: |
-          python3 scripts/measure_portal.py --resource-baseline --out visual-qa/performance.json
+          python3 scripts/measure_portal.py --resource-baseline --universe-baseline --out visual-qa/performance.json
           python3 scripts/compare_portal_performance.py visual-qa/performance.json --out visual-qa/performance-comparison.json
 
       - name: Verify library previews match original sources
