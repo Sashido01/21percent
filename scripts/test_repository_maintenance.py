@@ -1,5 +1,8 @@
+import io
+import json
 import unittest
-from unittest.mock import patch
+from urllib.error import HTTPError, URLError
+from unittest.mock import patch, MagicMock
 import repository_maintenance as m
 
 class MaintenanceTests(unittest.TestCase):
@@ -105,6 +108,82 @@ class MaintenanceTests(unittest.TestCase):
         self.assertEqual(m.tag_status({ref:self.sha}, "0.0.12",self.sha),"ok")
         self.assertEqual(m.tag_status({ref:self.merge,ref+"^{}":self.sha}, "0.0.12",self.sha),"ok")
         self.assertEqual(m.tag_status({ref:self.merge}, "0.0.12",self.sha),"conflict")
+    def test_historical_ref_create_only(self):
+        ref = "refs/tags/v0.0.93"
+        reply = MagicMock()
+        reply.status = 201
+        reply.read.return_value = json.dumps({
+            "ref": ref, "object": {"type": "commit", "sha": self.sha}})
+        with patch.dict(m.os.environ, {"GH_TOKEN": "fixture"}), \
+                patch.object(m, "current_tags", side_effect=[{}, {ref: self.sha}]), \
+                patch.object(m, "urlopen") as post:
+            post.return_value.__enter__.return_value = reply
+            m.create_historical_ref("0.0.93", self.sha)
+            post.assert_called_once()
+            request = post.call_args.args[0]
+            self.assertEqual(request.get_method(), "POST")
+            self.assertEqual(request.full_url, "https://api.github.com/repos/" + m.REPO + "/git/refs")
+            self.assertEqual(json.loads(request.data), {"ref": ref, "sha": self.sha})
+
+    def test_historical_ref_existing_and_conflicting(self):
+        ref = "refs/tags/v0.0.93"
+        with patch.object(m, "urlopen") as post:
+            with patch.object(m, "current_tags", return_value={ref: self.sha}):
+                m.create_historical_ref("0.0.93", self.sha)
+            with patch.object(m, "current_tags", return_value={ref: self.merge}):
+                with self.assertRaisesRegex(RuntimeError, "conflict"):
+                    m.create_historical_ref("0.0.93", self.sha)
+            with self.assertRaises(ValueError):
+                m.create_historical_ref("main", self.sha)
+            post.assert_not_called()
+
+    def test_historical_ref_permission_rejection_no_retry(self):
+        ref = "refs/tags/v0.0.93"
+        denial = HTTPError("https://api.github.com", 403, "Forbidden", {}, io.BytesIO(b""))
+        with patch.dict(m.os.environ, {"GH_TOKEN": "fixture"}), \
+                patch.object(m, "current_tags", return_value={}), \
+                patch.object(m, "urlopen", side_effect=denial) as post, \
+                patch.object(m, "push") as push:
+            with self.assertRaises(HTTPError):
+                m.create_historical_ref("0.0.93", self.sha)
+            post.assert_called_once()
+            push.assert_not_called()
+        # A lost response is accepted only if an exact ref is observed.
+        with patch.dict(m.os.environ, {"GH_TOKEN": "fixture"}), \
+                patch.object(m, "current_tags", side_effect=[{}, {ref: self.sha}]), \
+                patch.object(m, "urlopen", side_effect=URLError("lost")) as post:
+            m.create_historical_ref("0.0.93", self.sha)
+            post.assert_called_once()
+
+    def test_historical_ref_wrong_response(self):
+        ref = "refs/tags/v0.0.93"
+        reply = MagicMock()
+        reply.status = 201
+        reply.read.return_value = json.dumps({
+            "ref": ref, "object": {"type": "commit", "sha": self.merge}})
+        with patch.dict(m.os.environ, {"GH_TOKEN": "fixture"}), \
+                patch.object(m, "current_tags", return_value={}), \
+                patch.object(m, "urlopen") as post:
+            post.return_value.__enter__.return_value = reply
+            with self.assertRaisesRegex(RuntimeError, "Unexpected create-ref response"):
+                m.create_historical_ref("0.0.93", self.sha)
+            post.assert_called_once()
+
+    def test_version_tag_transport_selection(self):
+        ref = "refs/tags/v0.0.93"
+        with patch.object(m, "current_tags", side_effect=[{}, {ref: self.sha}]), \
+                patch.object(m, "create_historical_ref") as historical, \
+                patch.object(m, "push") as push:
+            m.create_version_tag("0.0.93", self.sha, self.merge)
+            historical.assert_called_once_with("0.0.93", self.sha)
+            push.assert_not_called()
+        with patch.object(m, "current_tags", side_effect=[{}, {ref: self.sha}]), \
+                patch.object(m, "create_historical_ref") as historical, \
+                patch.object(m, "push") as push:
+            m.create_version_tag("0.0.93", self.sha, self.sha)
+            historical.assert_not_called()
+            push.assert_called_once_with("origin", self.sha + ":" + ref)
+
     def test_version_plan(self):
         chain=[self.sha,*reversed(list(m.HISTORICAL.values()))]
         versions={sha:v for v,sha in m.HISTORICAL.items()}
