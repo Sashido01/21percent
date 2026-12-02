@@ -214,6 +214,63 @@ def quality_passed(commit):
 def push(*args):
     subprocess.run(["git", "push", *args], check=True, timeout=90)
 
+
+def create_historical_ref(version, commit):
+    """Use the documented create-only REST endpoint with the existing token.
+
+    The caller has already verified the main first-parent version plan and CI.
+    Never retry a write, update a ref or escalate permissions on rejection.
+    """
+    if not VERSION.fullmatch(version) or not SHA.fullmatch(commit):
+        raise ValueError("Invalid version or commit for historical tag")
+    status = tag_status(current_tags(), version, commit)
+    if status == "ok":
+        return
+    if status != "missing":
+        raise RuntimeError("Historical tag conflict; existing ref untouched")
+    ref = "refs/tags/v" + version
+    request = Request(f"https://api.github.com/repos/{REPO}/git/refs",
+                      data=json.dumps({"ref": ref, "sha": commit}).encode("utf-8"),
+                      headers={"Authorization": "Bearer " + os.environ["GH_TOKEN"],
+                               "Accept": "application/vnd.github+json",
+                               "Content-Type": "application/json",
+                               "X-GitHub-Api-Version": "2022-11-28",
+                               "User-Agent": "21percent-maintenance"},
+                      method="POST")
+    try:
+        with urlopen(request, timeout=20) as response:
+            if response.status != 201:
+                raise RuntimeError("Unexpected create-ref status")
+            result = json.load(response)
+    except (HTTPError, URLError, TimeoutError):
+        # A concurrent creator or uncertain network result may have made the
+        # exact tag. Inspect only; never perform a second write.
+        if tag_status(current_tags(), version, commit) == "ok":
+            return
+        raise
+    obj = result.get("object") or {}
+    if result.get("ref") != ref or obj.get("type") != "commit" or obj.get("sha") != commit:
+        raise RuntimeError("Unexpected create-ref response")
+    if tag_status(current_tags(), version, commit) != "ok":
+        raise RuntimeError("Historical tag verification failed")
+
+
+def create_version_tag(version, commit, tip):
+    """Select the transport without changing the existing acceptance rules."""
+    if not VERSION.fullmatch(version) or not SHA.fullmatch(commit) or not SHA.fullmatch(tip):
+        raise ValueError("Invalid version or commit")
+    status = tag_status(current_tags(), version, commit)
+    if status == "ok":
+        return
+    if status != "missing":
+        raise RuntimeError("Tag conflict; existing ref untouched")
+    if commit == tip:
+        push("origin", commit + ":refs/tags/v" + version)
+    else:
+        create_historical_ref(version, commit)
+    if tag_status(current_tags(), version, commit) != "ok":
+        raise RuntimeError("Tag verification failed")
+
 def summary(lines):
     for line in lines:
         print(line, flush=True)
@@ -248,11 +305,9 @@ def main():
             lines.append(f"DRY RUN create v{version} -> {sha}")
         else:
             try:
-                push("origin", sha+":refs/tags/v"+version)
-                if tag_status(current_tags(), version, sha) != "ok":
-                    raise RuntimeError("Tag verification failed")
-                lines.append(f"CREATED tag v{version} -> {sha}")
-            except (subprocess.SubprocessError, RuntimeError) as exc:
+                create_version_tag(version, sha, tip)
+                lines.append(f"VERIFIED tag v{version} -> {sha}")
+            except (subprocess.SubprocessError, RuntimeError, HTTPError, URLError, TimeoutError, ValueError) as exc:
                 errors.append(f"FAILED tag v{version}: {exc}")
     # Never use untrusted PR code. Read metadata only from the canonical repo.
     branches = list(pages("branches"))

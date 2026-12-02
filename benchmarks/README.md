@@ -33,3 +33,7 @@ Main CI [46748469860](https://github.com/Sashido01/21percent/actions/runs/467484
 ## SIGNAL ROOM — исходная точка до S1
 
 [universe-baseline.json](universe-baseline.json) фиксирует неизменяемый исходный tree интегрированной 0.0.94; это источник для повторяемых измерений, не выдуманные значения benchmark. В 0.0.95 добавлено парное сравнение `/universe/` с этим tree на одном runner; визуальный маршрут не менялся. Реальные результаты фиксируются после CI по сводке UNIVERSE_ATTRIBUTION. Сохранить исходный baseline главной; не считать timing entries точным количеством HTTP-запросов.
+
+## SIGNAL ROOM — подтверждённый замер до S1
+
+CI [46959093551](https://github.com/Sashido01/21percent/actions/runs/46959093551), проверенный merge SHA b792f6bb617618689b3936f74c617418bab34987, интегрирован 85d3808e03daed85f378139bc81d774ef193681d. Один runner, Chrome 158.0.8127.36, viewport 1440 × 900, reduced motion. 5 парных загрузок на вариант/режим. Baseline 0.0.94: transfer 71080/0 Б, encoded/decoded 67480 Б в обоих режимах, 12 timing entries; load 57,6/25 мс (без/с кешем). 0.0.95: transfer 71080/0 Б, load 52,6/24,4 мс; медианы ресурсов совпадают. Главная 196953 Б; 8 предупреждений REVIEW, 5 на неизменённой лекции. 88 JS + 5 transport, 47 Python, 64 скриншота. Сохранён исходный tree, не перезаписывать его; задержки не SLA. Кандидат 0.0.96 не меняет интерфейс карты и его ресурсы.
