@@ -10,10 +10,12 @@
 
 [Тёмная карта PIXEL SIGNAL](../design/references/pixel-signal/dark.png) · [Светлая карта](../design/references/pixel-signal/light.png) · [Карточка MAXIMUS](../docs/portal/maximus-poster.webp) · [Аватар MAXIMUS](../docs/portal/maximus-avatar.png) · [Приветственная обложка MAXIMUS](../docs/portal/maximus-welcome.png) · [Варианты маскота](../design/references/mascots/README.md)
 
+[Концепция SIGNAL ROOM: светлая](../design/references/signal-room/signal-room-light.webp) · [Тёмная](../design/references/signal-room/signal-room-dark.webp) · [План и контрольные суммы](../design/references/signal-room/README.md)
+
 ## Полный перечень
 
 <!-- asset-catalog:start -->
-Всего **60 файлов**, 4269723 байт. Контрольные суммы Git blob и размеры — в [catalog.json](catalog.json).
+Всего **62 файлов**, 4655747 байт. Контрольные суммы Git blob и размеры — в [catalog.json](catalog.json).
 
 ### Эталоны и архивы
 
@@ -23,6 +25,8 @@
 - [squirrel.webp](../design/references/mascots/squirrel.webp) — 76210 Б
 - [dark.png](../design/references/pixel-signal/dark.png) — 1775714 Б
 - [light.png](../design/references/pixel-signal/light.png) — 1739714 Б
+- [signal-room-dark.webp](../design/references/signal-room/signal-room-dark.webp) — 176096 Б
+- [signal-room-light.webp](../design/references/signal-room/signal-room-light.webp) — 209928 Б
 
 ### Основная айдентика
 

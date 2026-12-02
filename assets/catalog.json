@@ -135,6 +135,18 @@
       "git_blob": "07801fd36fe0eb849098fee494df33388741ae0a"
     },
     {
+      "path": "design/references/signal-room/signal-room-dark.webp",
+      "group": "references",
+      "bytes": 176096,
+      "git_blob": "753cb4ae91087032ce77d191a5dbbd7219457282"
+    },
+    {
+      "path": "design/references/signal-room/signal-room-light.webp",
+      "group": "references",
+      "bytes": 209928,
+      "git_blob": "fb49ab456a84b2bf73aec7dadee6c623bcfbb1aa"
+    },
+    {
       "path": "docs/portal/achievements/ai-practitioner.svg",
       "group": "achievements",
       "bytes": 1704,
