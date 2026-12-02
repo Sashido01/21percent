@@ -49,8 +49,8 @@ async function run(){
  const header=d.querySelector('.portal-header'),headerInner=header.querySelector('.top-inner'),menu=header.querySelector('.nav'),menuLinks=[...menu.querySelectorAll('a')],logo=header.querySelector('.wordmark'),tools=header.querySelector('.top-tools');
  const expectedMenu=["Лекции","Вселенная","Лента","Библиотека","Практикум","Проекты","Сообщество","Помощник"];
  check(menuLinks.length===8&&menuLinks.every((a,i)=>a.textContent.trim()===expectedMenu[i]&&!a.querySelector('small')),'eight exact Russian menu labels');
- const brandStyle=d.querySelector('link[href^="portal/brand.css?v="]');
- check(brandStyle&&brandStyle.getAttribute('href')==='portal/brand.css?v='+$('version').textContent.trim(),'versioned brand stylesheet');
+ const brandStyle=d.querySelector('link[href^="portal/brand-home.css?v="]');
+ check(brandStyle&&brandStyle.getAttribute('href')==='portal/brand-home.css?v='+$('version').textContent.trim(),'versioned brand stylesheet');
  brandStyle.disabled=true;await tick();
  check(menuLinks.every((a,i)=>a.innerText.trim()===expectedMenu[i]),'menu remains readable without brand stylesheet');
  brandStyle.disabled=false;await tick();
