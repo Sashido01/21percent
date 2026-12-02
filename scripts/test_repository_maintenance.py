@@ -184,6 +184,107 @@ class MaintenanceTests(unittest.TestCase):
             historical.assert_not_called()
             push.assert_called_once_with("origin", self.sha + ":" + ref)
 
+    def test_release_tag_requires_annotation(self):
+        ref = "refs/tags/v0.1.0"
+        self.assertTrue(m.is_release_version("0.1.0"))
+        self.assertFalse(m.is_release_version("0.0.0"))
+        self.assertFalse(m.is_release_version("0.0.99"))
+        self.assertEqual(m.tag_status({ref: self.sha}, "0.1.0", self.sha), "conflict")
+        refs = {ref: self.merge, ref+"^{}": self.sha}
+        self.assertEqual(m.tag_status(refs, "0.1.0", self.sha), "ok")
+        obj = {"sha": self.merge, "tag": "v0.1.0", "message": "Релиз 0.1.0",
+               "object": {"type": "commit", "sha": self.sha}}
+        with patch.object(m, "current_tags", return_value=refs), patch.object(m, "api", return_value=obj):
+            self.assertEqual(m.verify_release_tag("0.1.0", self.sha), self.merge)
+            obj["message"] = ""
+            with self.assertRaises(RuntimeError):
+                m.verify_release_tag("0.1.0", self.sha)
+
+    def test_release_tag_create_annotated_only(self):
+        ref = "refs/tags/v0.1.0"
+        with patch.object(m, "current_tags", side_effect=[{}, {ref: self.merge, ref+"^{}": self.sha}]), \
+                patch.object(m, "quality_passed", return_value=True), \
+                patch.object(m, "public_passed", return_value=True), \
+                patch.object(m, "release_notes"), patch.object(m, "git", return_value="v0.1.0 — Релиз") as git, \
+                patch.object(m, "push") as push, patch.object(m, "verify_release_tag") as verify:
+            m.create_version_tag("0.1.0", self.sha, self.sha)
+            self.assertIn("-a", git.call_args.args)
+            self.assertIn(self.sha, git.call_args.args)
+            push.assert_called_once_with("origin", ref + ":" + ref)
+            verify.assert_called_once_with("0.1.0", self.sha)
+
+    def test_release_tag_refuses_history_and_unverified_public(self):
+        with patch.object(m, "current_tags", return_value={}), \
+                patch.object(m, "quality_passed", return_value=True), \
+                patch.object(m, "public_passed", return_value=False), \
+                patch.object(m, "push") as push, patch.object(m, "git") as git:
+            for tip in (self.merge, self.sha):
+                with self.assertRaisesRegex(RuntimeError, "exact quality/public"):
+                    m.create_version_tag("0.1.0", self.sha, tip)
+            push.assert_not_called()
+            git.assert_not_called()
+
+    def test_release_publication_create_once_and_readback(self):
+        notes = "# 0.1.0\n\nРезультат\nОграничения"
+        record = {"tag_name": "v0.1.0", "name": "v0.1.0", "body": notes,
+                  "draft": False, "prerelease": False, "published_at": "time", "id": 5}
+        refs = {"refs/tags/v0.1.0": self.merge, "refs/tags/v0.1.0^{}": self.sha}
+        plan = {"0.1.0": self.sha}
+        reply = MagicMock()
+        reply.status = 201
+        reply.read.return_value = json.dumps(record)
+        with patch.dict(m.os.environ, {"GH_TOKEN": "fixture"}), \
+                patch.object(m, "quality_passed", return_value=True), \
+                patch.object(m, "public_passed", return_value=True), \
+                patch.object(m, "git", return_value=self.sha+"\trefs/heads/main"), \
+                patch.object(m, "current_tags", return_value=refs), \
+                patch.object(m, "verify_release_tag", return_value=self.merge), \
+                patch.object(m, "release_notes", return_value=notes), \
+                patch.object(m, "find_release", side_effect=[None, record, record]) as find, \
+                patch.object(m, "urlopen") as post:
+            post.return_value.__enter__.return_value = reply
+            self.assertEqual(m.publish_release("0.1.0", self.sha, self.sha, plan, []), (self.merge, 5))
+            self.assertEqual(m.publish_release("0.1.0", self.sha, self.sha, plan, []), (self.merge, 5))
+            post.assert_called_once()
+            self.assertEqual(json.loads(post.call_args.args[0].data)["target_commitish"], self.sha)
+            self.assertEqual(find.call_count, 3)
+
+    def test_release_gates_prevent_write(self):
+        with patch.object(m, "quality_passed", return_value=True), \
+                patch.object(m, "public_passed", return_value=False), \
+                patch.object(m, "urlopen") as post:
+            for commit, opened in ((self.sha, []), (self.sha, [{"number": 1}]), (self.base, [])):
+                with self.assertRaises(RuntimeError):
+                    m.publish_release("0.1.0", commit, self.sha, {"0.1.0": commit}, opened)
+            post.assert_not_called()
+        with patch.object(m, "quality_passed", return_value=True), \
+                patch.object(m, "public_passed", return_value=True), \
+                patch.object(m, "git", return_value=self.sha+"\trefs/heads/main"), \
+                patch.object(m, "current_tags", return_value={}), patch.object(m, "urlopen") as post:
+            with self.assertRaisesRegex(RuntimeError, "complete, matching"):
+                m.publish_release("0.1.0", self.sha, self.sha, {"0.1.0": self.sha}, [])
+            post.assert_not_called()
+
+    def test_release_never_overwrites_or_retries_denial(self):
+        notes = "# 0.1.0\n\nРезультат\nОграничения"
+        refs = {"refs/tags/v0.1.0": self.merge, "refs/tags/v0.1.0^{}": self.sha}
+        denial = HTTPError("https://api.github.com", 403, "Forbidden", {}, io.BytesIO(b""))
+        with patch.dict(m.os.environ, {"GH_TOKEN": "fixture"}), \
+                patch.object(m, "quality_passed", return_value=True), \
+                patch.object(m, "public_passed", return_value=True), \
+                patch.object(m, "git", return_value=self.sha+"\trefs/heads/main"), \
+                patch.object(m, "current_tags", return_value=refs), \
+                patch.object(m, "verify_release_tag", return_value=self.merge), \
+                patch.object(m, "release_notes", return_value=notes), \
+                patch.object(m, "find_release", side_effect=[{"draft": True}, None, None]), \
+                patch.object(m, "urlopen", side_effect=denial) as post:
+            with self.assertRaisesRegex(RuntimeError, "never overwrite"):
+                m.publish_release("0.1.0", self.sha, self.sha, {"0.1.0": self.sha}, [])
+            post.assert_not_called()
+            with self.assertRaises(HTTPError):
+                m.publish_release("0.1.0", self.sha, self.sha, {"0.1.0": self.sha}, [])
+            post.assert_called_once()
+
     def test_version_plan(self):
         chain=[self.sha,*reversed(list(m.HISTORICAL.values()))]
         versions={sha:v for v,sha in m.HISTORICAL.items()}

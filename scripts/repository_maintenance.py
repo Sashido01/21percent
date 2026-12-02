@@ -171,10 +171,19 @@ def current_tags():
         refs[ref] = sha
     return refs
 
+def is_release_version(version):
+    if not VERSION.fullmatch(version):
+        raise ValueError("Invalid version")
+    major, minor, patch = map(int, version.split("."))
+    return patch == 0 and (major != 0 or minor != 0)
+
+
 def tag_status(refs, version, commit):
     ref = "refs/tags/v" + version
     if ref not in refs:
         return "missing"
+    if is_release_version(version) and ref+"^{}" not in refs:
+        return "conflict"  # Never rewrite a lightweight release tag.
     return "ok" if refs.get(ref+"^{}", refs[ref]) == commit else "conflict"
 
 def tag_plan(chain, version_at, subject_at):
@@ -210,6 +219,101 @@ def quality_passed(commit):
                head_sha=commit, status="success", per_page=100).get("workflow_runs", [])
     return any(r.get("head_sha") == commit and r.get("head_branch") == DEFAULT
                and r.get("event") == "push" and r.get("conclusion") == "success" for r in runs)
+
+def public_passed(commit):
+    runs = api("actions/workflows/portal-public.yml/runs", branch=DEFAULT, event="push",
+               head_sha=commit, status="success", per_page=100).get("workflow_runs", [])
+    return any(r.get("head_sha") == commit and r.get("head_branch") == DEFAULT
+               and r.get("event") == "push" and r.get("conclusion") == "success" for r in runs)
+
+
+def release_notes(version, commit):
+    if not is_release_version(version) or not SHA.fullmatch(commit):
+        raise ValueError("Invalid release target")
+    # Only an explicit, reviewed release note in the exact commit permits publication.
+    notes = git("show", commit + ":releases/v" + version + ".md")
+    if not notes.startswith("# " + version + "\n") or len(notes.splitlines()) < 4:
+        raise RuntimeError("Missing or incomplete release notes")
+    return notes
+
+
+def verify_release_tag(version, commit):
+    if not is_release_version(version) or not SHA.fullmatch(commit):
+        raise ValueError("Invalid release tag")
+    refs = current_tags()
+    if tag_status(refs, version, commit) != "ok":
+        raise RuntimeError("Annotated release tag missing or conflicting")
+    ref = "refs/tags/v" + version
+    sha = refs[ref]
+    if not SHA.fullmatch(sha) or sha == commit:
+        raise RuntimeError("Expected annotated tag object")
+    obj = api("git/tags/" + sha)
+    target = obj.get("object") or {}
+    if (obj.get("sha") != sha or obj.get("tag") != "v" + version
+            or target.get("type") != "commit" or target.get("sha") != commit
+            or not isinstance(obj.get("message"), str) or not obj["message"].strip()):
+        raise RuntimeError("Release tag object verification failed")
+    return sha
+
+
+def find_release(version):
+    matches = [r for r in pages("releases") if r.get("tag_name") == "v" + version]
+    if len(matches) > 1:
+        raise RuntimeError("Ambiguous release")
+    return matches[0] if matches else None
+
+
+def verify_release_record(record, version, notes):
+    if (not record or record.get("tag_name") != "v" + version
+            or record.get("name") != "v" + version
+            or record.get("draft") is not False or record.get("prerelease") is not False
+            or record.get("body") != notes or not record.get("published_at")
+            or not isinstance(record.get("id"), int)):
+        raise RuntimeError("Existing release differs; never overwrite")
+    return record["id"]
+
+
+def publish_release(version, commit, tip, plan, opened):
+    """Create-only release of the current, fully checked main. No tag-trigger dependency."""
+    if commit != tip or opened or not quality_passed(commit) or not public_passed(commit):
+        raise RuntimeError("Release requires current main, no open PRs and exact quality/public PASS")
+    if git("ls-remote", "origin", "refs/heads/main") != commit + "\trefs/heads/main":
+        raise RuntimeError("Main changed before release")
+    refs = current_tags()
+    if any(tag_status(refs, v, sha) != "ok" for v, sha in plan.items()):
+        raise RuntimeError("Release requires complete, matching version tags")
+    tag_sha = verify_release_tag(version, commit)
+    notes = release_notes(version, commit)
+    existing = find_release(version)
+    if existing is not None:
+        return tag_sha, verify_release_record(existing, version, notes)
+    request = Request(f"https://api.github.com/repos/{REPO}/releases",
+                      data=json.dumps({"tag_name": "v" + version, "target_commitish": commit,
+                                       "name": "v" + version, "body": notes,
+                                       "draft": False, "prerelease": False,
+                                       "generate_release_notes": False}).encode("utf-8"),
+                      headers={"Authorization": "Bearer " + os.environ["GH_TOKEN"],
+                               "Accept": "application/vnd.github+json",
+                               "Content-Type": "application/json",
+                               "X-GitHub-Api-Version": "2022-11-28",
+                               "User-Agent": "21percent-maintenance"},
+                      method="POST")
+    try:
+        with urlopen(request, timeout=20) as response:
+            if response.status != 201:
+                raise RuntimeError("Unexpected release create status")
+            result = json.load(response)
+        verify_release_record(result, version, notes)
+    except (HTTPError, URLError, TimeoutError):
+        # No retry of a write; verify actual server state if the response was lost.
+        if find_release(version) is None:
+            raise
+    record = find_release(version)
+    release_id = verify_release_record(record, version, notes)
+    if verify_release_tag(version, commit) != tag_sha:
+        raise RuntimeError("Release tag changed")
+    return tag_sha, release_id
+
 
 def push(*args):
     subprocess.run(["git", "push", *args], check=True, timeout=90)
@@ -264,7 +368,19 @@ def create_version_tag(version, commit, tip):
         return
     if status != "missing":
         raise RuntimeError("Tag conflict; existing ref untouched")
-    if commit == tip:
+    if is_release_version(version):
+        if commit != tip or not quality_passed(commit) or not public_passed(commit):
+            raise RuntimeError("Release tag requires current main and exact quality/public PASS")
+        release_notes(version, commit)
+        ref = "refs/tags/v" + version
+        # The isolated runner uses a local annotated tag, never force or update.
+        git("-c", "user.name=21percent maintenance", "-c",
+            "user.email=41898282+github-actions[bot]@users.noreply.github.com",
+            "tag", "-a", "v" + version, commit, "-m",
+            git("show", "-s", "--format=%s", commit))
+        push("origin", ref + ":" + ref)
+        verify_release_tag(version, commit)
+    elif commit == tip:
         push("origin", commit + ":refs/tags/v" + version)
     else:
         create_historical_ref(version, commit)
@@ -296,6 +412,12 @@ def main():
     for version, sha in plan.items():
         status = tag_status(refs, version, sha)
         if status == "ok":
+            if is_release_version(version):
+                try:
+                    verify_release_tag(version, sha)
+                except (RuntimeError, HTTPError, URLError, TimeoutError, ValueError) as exc:
+                    errors.append(f"FAILED annotated tag v{version}: {exc}")
+                    continue
             lines.append(f"OK tag v{version}")
         elif status == "conflict":
             errors.append(f"CONFLICT tag v{version}; existing ref untouched")
@@ -353,6 +475,20 @@ def main():
             lines.append(f"DELETED branch {name}: {reason}")
         except (subprocess.SubprocessError, RuntimeError) as exc:
             errors.append(f"FAILED branch {name}: {exc}")
+    current_version = ver(tip)
+    if is_release_version(current_version):
+        if errors:
+            errors.append("BLOCKED release: maintenance has unresolved errors")
+        elif args.apply:
+            try:
+                # Read live open PRs after branch maintenance.
+                tag_sha, release_id = publish_release(current_version, tip, tip, plan,
+                                                     list(pages("pulls", state="open")))
+                lines.append(f"RELEASE_VERIFIED v{current_version} tag {tag_sha} commit {tip} id {release_id}")
+            except (subprocess.SubprocessError, RuntimeError, HTTPError, URLError, TimeoutError, ValueError) as exc:
+                errors.append(f"BLOCKED release v{current_version}: {exc}")
+        else:
+            lines.append(f"DRY RUN verify and publish v{current_version}")
     summary(lines + errors)
     if errors:
         raise SystemExit("Maintenance failed closed; see summary")
