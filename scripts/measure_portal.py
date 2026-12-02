@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Repeatable local Chromium lab measurements; not field Core Web Vitals."""
 import argparse
+from contextlib import contextmanager
+import io
 import json
 import math
 import os
@@ -9,6 +11,7 @@ from pathlib import Path
 import shutil
 import statistics
 import subprocess
+import tarfile
 import tempfile
 import time
 from urllib.request import urlopen
@@ -64,7 +67,7 @@ def endpoint(profile):
         return None
 
 
-def navigate(dev, proc, url, research=False, oasis=False):
+def navigate(dev, proc, url, research=False, oasis=False, resource_rows=False):
     ready = ("document.body?.classList.contains('live-ready')" if research else
              "!document.getElementById('library-controls')?.hidden && "
              "!!document.querySelector('#resource-grid .reader-open')")
@@ -80,11 +83,125 @@ def navigate(dev, proc, url, research=False, oasis=False):
       await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
       const n=performance.getEntriesByType('navigation')[0];
       if(!n||!n.loadEventEnd)throw Error('Missing completed navigation timing');
-      return {dom_content_loaded_ms:n.domContentLoadedEventEnd,
-              load_ms:n.loadEventEnd, ready_sample_ms:performance.now(),
-              transfer_bytes:n.transferSize+performance.getEntriesByType('resource')
-                .reduce((a,r)=>a+r.transferSize,0)};
+      const entries=[n,...performance.getEntriesByType('resource')];
+      const result={dom_content_loaded_ms:n.domContentLoadedEventEnd,
+                    load_ms:n.loadEventEnd, ready_sample_ms:performance.now(),
+                    transfer_bytes:entries.reduce((a,r)=>a+r.transferSize,0)};
+      if(""" + ("true" if resource_rows else "false") + """){
+        result.resources=entries.map(e=>{
+          const u=new URL(e.name);
+          // Keep canonical local paths only; no origins, queries or inline data.
+          const path=u.origin===location.origin?u.pathname:
+            (u.protocol==='data:'||u.protocol==='blob:'?'[inline]':'[external]');
+          return {path,transfer:e.transferSize,encoded:e.encodedBodySize,
+                  decoded:e.decodedBodySize};
+        });
+      }
+      return result;
     })()""")
+
+
+def resource_summary(samples, directory):
+    """Account for each observed byte and zero-fill paths absent in a navigation."""
+    metrics = ("transfer", "encoded", "decoded")
+    per_sample = []
+    for sample in samples:
+        grouped = {}
+        for entry in sample["resources"]:
+            path = entry["path"]
+            if not isinstance(path, str) or not (path.startswith("/") or path in ("[inline]", "[external]")):
+                raise ValueError("Unexpected resource identifier")
+            row = grouped.setdefault(path, dict.fromkeys(metrics + ("requests",), 0))
+            for key in metrics:
+                value = entry[key]
+                if type(value) is not int or value < 0:
+                    raise ValueError("Invalid resource size")
+                row[key] += value
+            row["requests"] += 1
+        if sum(row["transfer"] for row in grouped.values()) != sample["transfer_bytes"]:
+            raise ValueError("Resource bytes do not reconcile")
+        per_sample.append(grouped)
+    if not per_sample:
+        raise ValueError("No resource samples")
+    result = {}
+    root = Path(directory).resolve()
+    for path in sorted(set().union(*(row.keys() for row in per_sample))):
+        static = None
+        if path.startswith("/"):
+            from urllib.parse import unquote
+            file = (root / unquote(path.lstrip("/"))).resolve()
+            if file.is_relative_to(root) and file.is_file():
+                static = file.stat().st_size
+        result[path] = {"static_bytes": static,
+                        **{key: summarize([row.get(path, {}).get(key, 0) for row in per_sample])
+                           for key in metrics + ("requests",)}}
+    return result
+
+
+def compare_resources(before, after):
+    """Report differences in resource medians, not a sum of median totals."""
+    rows = []
+    for path in sorted(set(before) | set(after)):
+        a, b = before.get(path, {}), after.get(path, {})
+        old = a.get("transfer", {}).get("median", 0)
+        new = b.get("transfer", {}).get("median", 0)
+        rows.append({"path": path, "before_transfer": old, "after_transfer": new,
+                     "delta": new - old, "before_static": a.get("static_bytes"),
+                     "after_static": b.get("static_bytes")})
+    return sorted(rows, key=lambda row: (-abs(row["delta"]), row["path"]))
+
+
+@contextmanager
+def historical_docs():
+    """Serve the immutable integrated baseline without changing the checkout."""
+    provenance = json.loads((ROOT / "benchmarks/portal-baseline.json").read_text(
+        encoding="utf-8"))["provenance"]
+    sha = provenance["integrated_sha"]
+    tree = subprocess.check_output(["git", "rev-parse", sha + "^{tree}"],
+                                   cwd=ROOT, text=True, timeout=15).strip()
+    if tree != provenance["tree_sha"]:
+        raise ValueError("Historical baseline tree mismatch")
+    archive = subprocess.check_output(["git", "archive", "--format=tar", sha, "docs"],
+                                      cwd=ROOT, timeout=30)
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp).resolve()
+        with tarfile.open(fileobj=io.BytesIO(archive)) as tar:
+            for member in tar.getmembers():
+                if not (member.isfile() or member.isdir()) or not (root / member.name).resolve().is_relative_to(root):
+                    raise ValueError("Unsafe historical archive")
+            tar.extractall(root, filter="data")
+        yield sha, root / "docs"
+
+
+def paired_resource_measurement(dev, proc, current_url):
+    """Alternate five A/B navigations per cache mode on the same runner."""
+    with historical_docs() as (sha, before_dir), serve(before_dir) as before_url:
+        report = {"schema": 1, "baseline_commit": sha,
+                  "method": "same browser, separate loopback origins, alternating A/B; "
+                            "five navigations per cache mode; one warmup per origin",
+                  "cache_modes": {}}
+        origins = {"baseline": before_url, "current": current_url}
+        directories = {"baseline": before_dir, "current": ROOT / "docs"}
+        for disabled in (True, False):
+            dev.call("Network.setCacheDisabled", cacheDisabled=disabled)
+            if not disabled:
+                for url in origins.values():
+                    navigate(dev, proc, url + "index.html")
+                    ensure(dev.evaluate("window.__labErrors===0"), "Page error during warmup")
+            samples = {key: [] for key in origins}
+            for i in range(NAV_REPEATS):
+                order = ("baseline", "current") if i % 2 == 0 else ("current", "baseline")
+                for key in order:
+                    sample = navigate(dev, proc, origins[key] + "index.html", resource_rows=True)
+                    ensure(dev.evaluate("window.__labErrors===0"), "Page error during paired navigation")
+                    samples[key].append(sample)
+            summaries = {key: resource_summary(rows, directories[key]) for key, rows in samples.items()}
+            navigation = {key: summarize_records([{k: v for k, v in row.items() if k != "resources"}
+                                                   for row in rows]) for key, rows in samples.items()}
+            report["cache_modes"]["disabled" if disabled else "enabled"] = {
+                "navigation": navigation, "resources": summaries,
+                "differences": compare_resources(summaries["baseline"], summaries["current"])}
+        return report
 
 
 def interaction(dev, action, verify):
@@ -113,7 +230,7 @@ def heap(dev):
             if key in values}
 
 
-def measure(chrome):
+def measure(chrome, compare_baseline=False):
     report = {"schema": 1, "commit": subprocess.check_output(
         ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
         "version": (ROOT / "VERSION").read_text(encoding="utf-8").strip(),
@@ -270,6 +387,8 @@ def measure(chrome):
                 report["oasis_scenario_switch"] = summarize_records(interaction(dev, action, verify))
                 report["oasis_heap_after"] = heap(dev)
                 ensure(dev.evaluate("window.__labErrors===0"), "OASIS error during interactions")
+                if compare_baseline:
+                    report["resource_attribution"] = paired_resource_measurement(dev, proc, url)
                 report["page_errors_observed"] = 0
             finally:
                 try:
@@ -288,16 +407,29 @@ def measure(chrome):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, help="Optional JSON report path")
+    parser.add_argument("--resource-baseline", action="store_true",
+                        help="Measure the historical and current portal on the same runner")
     args = parser.parse_args()
     chrome = next((shutil.which(n) for n in ("google-chrome", "chromium", "chromium-browser")
                    if shutil.which(n)), None)
     ensure(chrome, "Chrome or Chromium required")
-    report = measure(chrome)
+    report = measure(chrome, args.resource_baseline)
     data = json.dumps(report, ensure_ascii=False, sort_keys=True)
     if args.out:
         args.out.parent.mkdir(parents=True, exist_ok=True)
         args.out.write_text(data + "\n", encoding="utf-8")
-    print("PORTAL_PERFORMANCE " + data, flush=True)
+    if "resource_attribution" in report:
+        attribution = report["resource_attribution"]
+        summary = {"baseline_commit": attribution["baseline_commit"],
+                   "current_commit": report["commit"],
+                   "method": attribution["method"], "cache_modes": {}}
+        for mode, value in attribution["cache_modes"].items():
+            summary["cache_modes"][mode] = {
+                "navigation": value["navigation"],
+                "changed_resources": [row for row in value["differences"] if row["delta"] != 0]}
+        print("RESOURCE_ATTRIBUTION " + json.dumps(summary, sort_keys=True), flush=True)
+        report = {key: value for key, value in report.items() if key != "resource_attribution"}
+    print("PORTAL_PERFORMANCE " + json.dumps(report, ensure_ascii=False, sort_keys=True), flush=True)
 
 
 if __name__ == "__main__":
