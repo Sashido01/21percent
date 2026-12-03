@@ -304,7 +304,8 @@ test('Owner-approved research scope',()=>{
 test('Root lecture contents: first section, approved registry and permanent route',()=>{
  const home=readFileSync(new URL('../docs/index.html',import.meta.url),'utf8');
  assert.match(home,/<main id="main" class="shell">\s*<section id="research" class="section lecture-index"/);
- assert.ok(home.includes('<h1 id="research-title">Лекции</h1>'));
+ assert.ok(home.includes('<h2 id="research-title">Лекции</h2>')&&home.includes('<h1 id="signal-home-title">'));
+ assert.ok(home.indexOf('<section id="constellation"')<home.indexOf('<section id="research"'));
  assert.equal([...home.matchAll(/<h1\b/g)].length,1);
  assert.equal(syncResearchSections(home),home);
  const ruble=readFileSync(new URL('../docs/ruble/index.html',import.meta.url),'utf8');
@@ -473,7 +474,7 @@ test('Portal navigation uses only Russian labels even without CSS and versions i
  const home=readFileSync(new URL('../docs/index.html',import.meta.url),'utf8');
  const block=home.match(/<!-- ecosystem-nav:start -->([\s\S]*?)<!-- ecosystem-nav:end -->/)[1];
  const links=[...block.matchAll(/<a href="(#[a-z-]+)"><span class="nav-label">([^<]+)<\/span><\/a>/g)];
- assert.deepEqual(links.map(m=>[m[1],m[2]]),[["#research","Лекции"],["#ecosystem","Вселенная"],["#feed","Лента"],["#library","Библиотека"],["#practice","Практикум"],["#projects","Проекты"],["#community","Сообщество"],["#mascot","Помощник"]]);
+ assert.deepEqual(links.map(m=>[m[1],m[2]]),[["#constellation","Главная"],["#research","Лекции"],["#feed","Лента"],["#library","Библиотека"],["#practice","Практикум"],["#projects","Проекты"],["#community","Сообщество"],["#mascot","Помощник"]]);
  assert.equal((block.match(/<a\b/g)||[]).length,8);
  assert.ok(!/<small\b|ENDURANCE|MATRIX|MAXIMUS/.test(block));
  const version=readFileSync(new URL('../VERSION',import.meta.url),'utf8').trim();
@@ -550,15 +551,15 @@ test('Active mascot is unified across portal, universe and README',()=>{
 });
 
 
-test('Home CSS excludes only route-specific blocks and keeps full styles for old URLs',()=>{
+test('Home CSS includes shared scene and excludes secondary route details',()=>{
  const full=readFileSync(new URL('../docs/portal/brand.css',import.meta.url),'utf8');
  const compact=readFileSync(new URL('../docs/portal/brand-home.css',import.meta.url),'utf8');
  const home=readFileSync(new URL('../docs/index.html',import.meta.url),'utf8');
  const pieces=full.split('/* route-only:start */');assert.equal(pieces.length,4);
  assert.equal(compact,'/* Generated from brand.css by build_ecosystem.mjs; do not edit. */\n'+pieces[0]+pieces.slice(1).map(x=>x.split('/* route-only:end */')[1]).join(''));
  assert.ok(Buffer.byteLength(compact)<Buffer.byteLength(full));
- for(const marker of ['.oasis-page','.constellation-map','.universe-detail','@keyframes universe-portal'])assert.ok(full.includes(marker)&&!compact.includes(marker),marker);
- for(const marker of ['.universe-card','#practice .exercise-attempt','.portal-header .nav','.maximus-state','.nav a small'])assert.ok(compact.includes(marker),marker);
+ for(const marker of ['.oasis-page','.universe-detail','@keyframes universe-portal'])assert.ok(full.includes(marker)&&!compact.includes(marker),marker);
+ for(const marker of ['.constellation-map','.scene-field','.signal-home','.universe-card','#practice .exercise-attempt','.portal-header .nav','.maximus-state','.nav a small'])assert.ok(compact.includes(marker),marker);
  assert.ok(!home.includes('href="portal/brand.css?v='));
  const version=readFileSync(new URL('../VERSION',import.meta.url),'utf8').trim();
  assert.ok(readFileSync(new URL('../docs/universe/index.html',import.meta.url),'utf8').includes('href="../portal/brand.css?v='+version+'"'));
@@ -586,22 +587,36 @@ test('SIGNAL ROOM core and six native nodes follow the registry and row-major or
   assert.equal(u.split('id="component-'+id+'"').length,2);
  }
  assert.ok(css.includes('grid-template-areas:"maximus core arena" "endurance core matrix" "zion core oasis"'));
- assert.ok(css.includes('.constellation-core')&&!home.includes('.constellation-core'));
+ assert.ok(css.includes('.constellation-core')&&home.includes('.constellation-core'));
  assert.ok(!map.includes('signal-room-light.webp')&&!map.includes('signal-room-dark.webp'));
  assert.ok(map.includes('class="constellation-core-art" src="../portal/signal-room/core.svg" alt="" width="240" height="300"'));
  assert.ok(map.includes('class="scene-field" viewBox="0 0 1000 520" preserveAspectRatio="none" aria-hidden="true" focusable="false"'));
  assert.equal([...map.matchAll(/class="scene-wire" d="M[^"<]*C/g)].length,6);
  assert.equal([...map.matchAll(/class="scene-halo"/g)].length,6);
- assert.ok(css.includes('.scene-field')&&!home.includes('.scene-field'));
+ assert.ok(css.includes('.scene-field')&&home.includes('.scene-field'));
  assert.ok(css.includes('.constellation-core::before,.constellation-core::after{display:none}'));
  for(const [,id,,body] of nodes){
   const expected=id==='maximus'?'portal/maximus-icon.webp':`portal/signal-room/${id}.svg`;
   assert.ok(body.includes(`src="../${expected}" alt=""`),id);
   assert.ok(readFileSync(new URL('../docs/'+expected,import.meta.url)).length>0);
  }
- assert.ok(css.includes('--scene-bg:#081521')&&css.includes('--scene-bg:#EAE6D9')&&!home.includes('--scene-bg'));
+ assert.ok(css.includes('--scene-bg:#081521')&&css.includes('--scene-bg:#EAE6D9')&&home.includes('--scene-bg'));
  const main=readFileSync(new URL('../docs/index.html',import.meta.url),'utf8');
- assert.ok(!main.includes('portal/signal-room/'),'S2 art must not load on the main route');
+ const landing=main.match(/<!-- signal-home:start -->([\s\S]*?)<!-- signal-home:end -->/)[1];
+ assert.ok(main.indexOf('<section id="constellation"')<main.indexOf('<section id="research"'));
+ const direct=[...landing.matchAll(/<a class="constellation-node" data-component="([^"]+)" href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)];
+ assert.deepEqual(direct.map(n=>n[1]),nodes.map(n=>n[1]));
+ assert.equal((landing.match(/class="scene-wire"/g)||[]).length,6);
+ for(const [,id,target,body] of direct){
+  const c=r.components.find(x=>x.id===id);
+  assert.equal(target,c.href||'universe/#component-'+id);
+  assert.ok(body.includes(c.name)&&body.includes(c.code));
+  assert.ok(body.includes('src="'+(id==='maximus'?c.symbol:'portal/signal-room/'+id+'.svg')+'"'));
+  if(target.startsWith('#'))assert.ok(main.includes('id="'+target.slice(1)+'"'));
+ }
+ assert.ok(landing.includes('id="signal-home-map"')&&landing.includes('href="#signal-home-map"')&&landing.includes('href="#research"'));
+ assert.equal((landing.match(/class="signal-shortcut"/g)||[]).length,4);
+ assert.doesNotMatch(landing,/signal-room-(?:dark|light)\.webp/);
 });
 
 
