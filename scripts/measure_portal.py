@@ -233,6 +233,102 @@ def paired_phase_summary(samples):
             "paired_delta": paired_delta}
 
 
+
+# The metrics are cumulative renderer/session counters, not navigation timing.
+# Compare snapshots only within the same isolate, on a same-origin reload.
+RENDERER_DURATIONS = ("ScriptDuration", "V8CompileDuration", "LayoutDuration",
+                      "RecalcStyleDuration", "TaskDuration", "DevToolsCommandDuration")
+RENDERER_COUNTS = ("LayoutCount", "RecalcStyleCount")
+
+
+def renderer_snapshot(dev):
+    isolate = dev.call("Runtime.getIsolateId")["id"]
+    metrics = dev.call("Performance.getMetrics")["metrics"]
+    return isolate, metrics
+
+
+def renderer_delta(before, after):
+    """Return bounded-window deltas; a changed renderer is not comparable."""
+    before_id, before_rows = before
+    after_id, after_rows = after
+    if not isinstance(before_id, str) or not before_id or not isinstance(after_id, str) or not after_id:
+        raise ValueError("Invalid isolate identity")
+    if before_id != after_id:
+        return None
+
+    def values(rows):
+        required = ("Timestamp",) + RENDERER_DURATIONS + RENDERER_COUNTS
+        result = {}
+        for row in rows:
+            key = row["name"]
+            if key not in required:
+                continue
+            value = row["value"]
+            if key in result or type(value) not in (int, float) or not math.isfinite(value) or value < 0:
+                raise ValueError("Invalid renderer metric")
+            if key in RENDERER_COUNTS and value != int(value):
+                raise ValueError("Invalid renderer count")
+            result[key] = value
+        if set(result) != set(required):
+            raise ValueError("Incomplete renderer metrics")
+        return result
+
+    a, b = values(before_rows), values(after_rows)
+    delta = {key: b[key] - a[key] for key in a}
+    if delta["Timestamp"] <= 0 or any(value < 0 for value in delta.values()):
+        raise ValueError("Renderer metrics are not monotonic")
+    return {"window_ms": delta["Timestamp"] * 1000,
+            **{key + "_ms": delta[key] * 1000 for key in RENDERER_DURATIONS},
+            **{key: int(delta[key]) for key in RENDERER_COUNTS}}
+
+
+def paired_renderer_summary(samples):
+    if set(samples) != {"baseline", "current"} or any(
+            len(rows) != NAV_REPEATS for rows in samples.values()):
+        raise ValueError("Incomplete paired renderer sample")
+    dropped = sum(a is None or b is None for a, b in
+                  zip(samples["baseline"], samples["current"]))
+    method = ("same-origin reload; cumulative CDP metric deltas; same isolate; "
+              "window includes navigation readiness and CDP overhead; not CPU-exclusive")
+    if dropped:
+        return {"status": "NOT_COMPARABLE", "method": method,
+                "changed_isolate_pairs": dropped, "expected_pairs": NAV_REPEATS}
+    baseline, current = samples["baseline"], samples["current"]
+    if any(set(row) != set(baseline[0]) for row in baseline + current):
+        raise ValueError("Inconsistent renderer sample records")
+    deltas = {}
+    for key in baseline[0]:
+        differences = [b[key] - a[key] for a, b in zip(baseline, current)]
+        deltas[key] = {"n": len(differences), "min": round(min(differences), 3),
+                       "median": round(statistics.median(differences), 3),
+                       "max": round(max(differences), 3)}
+    return {"status": "OBSERVED", "method": method, "changed_isolate_pairs": 0,
+            "baseline": summarize_records(baseline), "current": summarize_records(current),
+            "paired_delta": deltas}
+
+
+def measure_renderer_work(dev, proc, origins, route):
+    """Separate diagnostic series: never alter the existing navigation sample."""
+    report = {}
+    for disabled in (True, False):
+        dev.call("Network.setCacheDisabled", cacheDisabled=disabled)
+        samples = {key: [] for key in origins}
+        for i in range(NAV_REPEATS):
+            order = ("baseline", "current") if i % 2 == 0 else ("current", "baseline")
+            for key in order:
+                url = origins[key] + route
+                # Establish this origin before taking a cumulative snapshot.
+                navigate(dev, proc, url)
+                ensure(dev.evaluate("window.__labErrors===0"), "Page error during renderer preload")
+                before = renderer_snapshot(dev)
+                navigate(dev, proc, url)
+                after = renderer_snapshot(dev)
+                ensure(dev.evaluate("window.__labErrors===0"), "Page error during renderer measurement")
+                samples[key].append(renderer_delta(before, after))
+        report["disabled" if disabled else "enabled"] = paired_renderer_summary(samples)
+    return report
+
+
 def baseline_provenance(path):
     provenance = json.loads(path.read_text(encoding="utf-8"))["provenance"]
     for key in ("integrated_sha", "tree_sha"):
@@ -301,6 +397,8 @@ def paired_resource_measurement(dev, proc, current_url, universe=False):
                 "differences": compare_resources(summaries["baseline"], summaries["current"])}
             if not universe:
                 report["cache_modes"]["disabled" if disabled else "enabled"]["phase_attribution"] = paired_phase_summary(samples)
+        if not universe:
+            report["renderer_attribution"] = measure_renderer_work(dev, proc, origins, route)
         return report
 
 
@@ -544,6 +642,10 @@ def main():
                       "cache_modes": {mode: value["phase_attribution"]
                                       for mode, value in attribution["cache_modes"].items()}}
             print("PORTAL_PHASES " + json.dumps(phases, sort_keys=True), flush=True)
+            renderer = {"baseline_commit": attribution["baseline_commit"],
+                        "current_commit": report["commit"],
+                        "cache_modes": attribution["renderer_attribution"]}
+            print("PORTAL_RENDERER " + json.dumps(renderer, sort_keys=True), flush=True)
         report = {name: value for name, value in report.items() if name != key}
     print("PORTAL_PERFORMANCE " + json.dumps(report, ensure_ascii=False, sort_keys=True), flush=True)
 

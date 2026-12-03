@@ -49,3 +49,8 @@ PR CI 46964931242, merge SHA 64e7e24b630318e869ec0b9a2b88e0b8b695927f, main 0bd6
 ## Каркас S1 — 0.0.98
 
 PR CI 46971463338, merge SHA 70d41938313100f0d51d1776d3e8662cc17f955e, main e7c030c6305575b711e787747a336c7412b1aec8. Baseline /universe/ 71080 Б → 74811 Б (+3731 Б, +5,25%), в том числе CSS +3476 Б и HTML +255 Б. С кешем 0 Б; 12 записей Resource Timing, encoded/decoded 67480→71211 Б. Load без кеша 67,9→68,6 мс, с кешем 35,7→35 мс. Главная 196953 Б, 10 предупреждений REVIEW (4 на неизменённой лекции), 0 ошибок. 94 JS, 56 Python, 64 снимка. Не заявлять устранение задержек, исходный baseline сохранён. Main CI 46974096575 проверить. 0.0.99 не меняет интерфейс/графику, только релизный контроль и версии ссылок.
+
+
+## 0.0.100 — работа renderer (кандидат)
+
+PORTAL_RENDERER: отдельная серия после прежней атрибуции, пять пар same-origin навигаций в каждом режиме кеша, чередование A/B, preload той же страницы перед каждым замером. Из Performance.getMetrics берутся разности накопительных ScriptDuration, V8CompileDuration, LayoutDuration, RecalcStyleDuration, TaskDuration, DevToolsCommandDuration (секунды → мс), LayoutCount, RecalcStyleCount; интервал Timestamp включает readiness и накладные расходы CDP. При изменении Runtime.getIsolateId серия NOT_COMPARABLE, без частичной сводки. Не суммировать категории и не считать их эксклюзивным CPU, не приписывать работу конкретному модулю. Источники: [CDP Performance](https://chromedevtools.github.io/devtools-protocol/tot/Performance/), [реализация Chromium](https://github.com/chromium/chromium/blob/main/third_party/blink/renderer/core/inspector/inspector_performance_agent.cc). Результат и точный SHA после CI; исходные JSON baseline не изменены.

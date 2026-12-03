@@ -5,7 +5,9 @@ from pathlib import Path
 
 from measure_portal import (summarize, summarize_records, resource_summary, compare_resources,
                             navigation_resource_totals, baseline_provenance,
-                            navigation_phases, paired_phase_summary, NAV_PHASE_BOUNDARIES)
+                            navigation_phases, paired_phase_summary, NAV_PHASE_BOUNDARIES,
+                            renderer_delta, paired_renderer_summary, RENDERER_DURATIONS,
+                            RENDERER_COUNTS)
 
 
 class MeasurementSummaryTest(unittest.TestCase):
@@ -138,6 +140,49 @@ class NavigationPhasesTest(unittest.TestCase):
             paired_phase_summary({"baseline": baseline, "current": current[:-1]})
         with self.assertRaises(ValueError):
             paired_phase_summary({"baseline": baseline})
+
+
+
+class RendererWorkTest(unittest.TestCase):
+    def snapshot(self, offset=0, isolate="same"):
+        values = {"Timestamp": 100 + offset,
+                  **{key: 10 + offset for key in RENDERER_DURATIONS},
+                  **{key: 3 + offset for key in RENDERER_COUNTS}}
+        return isolate, [{"name": key, "value": value} for key, value in values.items()]
+
+    def test_seconds_and_counts(self):
+        result = renderer_delta(self.snapshot(), self.snapshot(1))
+        self.assertEqual(result["window_ms"], 1000)
+        self.assertEqual(result["ScriptDuration_ms"], 1000)
+        self.assertEqual(result["LayoutCount"], 1)
+
+    def test_changed_isolate_is_not_comparable(self):
+        self.assertIsNone(renderer_delta(self.snapshot(), self.snapshot(1, "other")))
+        row = renderer_delta(self.snapshot(), self.snapshot(1))
+        report = paired_renderer_summary({"baseline": [row] * 5, "current": [None] + [row] * 4})
+        self.assertEqual(report["status"], "NOT_COMPARABLE")
+        self.assertEqual(report["changed_isolate_pairs"], 1)
+        self.assertNotIn("paired_delta", report)
+
+    def test_reject_invalid_snapshots(self):
+        with self.assertRaisesRegex(ValueError, "monotonic"):
+            renderer_delta(self.snapshot(2), self.snapshot(1))
+        isolate, rows = self.snapshot(1)
+        for invalid in (rows[:-1], rows + [rows[0]],
+                        [{**r, "value": True} if r["name"] == "ScriptDuration" else r for r in rows],
+                        [{**r, "value": 1.5} if r["name"] == "LayoutCount" else r for r in rows]):
+            with self.assertRaises(ValueError):
+                renderer_delta(self.snapshot(), (isolate, invalid))
+
+    def test_signed_pairs(self):
+        baseline = [renderer_delta(self.snapshot(), self.snapshot(2)) for _ in range(5)]
+        current = [renderer_delta(self.snapshot(), self.snapshot(i)) for i in (1, 1, 2, 3, 4)]
+        report = paired_renderer_summary({"baseline": baseline, "current": current})
+        self.assertEqual(report["status"], "OBSERVED")
+        self.assertEqual(report["paired_delta"]["LayoutCount"],
+                         {"n": 5, "min": -1, "median": 0, "max": 2})
+        with self.assertRaises(ValueError):
+            paired_renderer_summary({"baseline": baseline, "current": current[:-1]})
 
 
 if __name__ == "__main__":
