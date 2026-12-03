@@ -144,7 +144,10 @@ with tempfile.TemporaryDirectory() as tmp:
                     const vars=getComputedStyle(map),rgb=name=>vars.getPropertyValue(name).trim().match(/[0-9a-f]{2}/gi).map(x=>parseInt(x,16)/255);
                     const lum=name=>rgb(name).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4).reduce((a,x,i)=>a+x*[.2126,.7152,.0722][i],0);
                     const contrast=(a,b)=>{const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
-                    return nodes.length===6&&art.length===7&&art.every(i=>i.complete&&i.naturalWidth>0&&i.naturalHeight>0&&inside(i,i.closest('.constellation-node,.constellation-core-mark')))&&
+                    const field=map.querySelector('.scene-field'),coreArt=core.querySelector('.constellation-core-art');
+                    const desktop=innerWidth>=1000,mid=box(coreArt);
+                    const layoutOk=!desktop||nodes.every((node,i)=>i%2===0?box(node).right<mid.left:box(node).left>mid.right)&&mid.height>=2.1*Math.max(...nodes.map(n=>box(n.querySelector('img')).height));
+                    return field?.querySelectorAll('.scene-wire').length===6&&field.getAttribute('aria-hidden')==='true'&&layoutOk&&nodes.length===6&&art.length===7&&art.every(i=>i.complete&&i.naturalWidth>0&&i.naturalHeight>0&&inside(i,i.closest('.constellation-node,.constellation-core-mark')))&&
                         inside(core,map)&&nodes.every(n=>inside(n,map)&&n.scrollWidth<=n.clientWidth+1&&n.scrollHeight<=n.clientHeight+1&&n.getAttribute('href')==='#component-'+n.dataset.component)&&
                         document.documentElement.scrollWidth<=innerWidth+1&&contrast('--scene-text','--scene-panel')>=4.5&&contrast('--scene-muted','--scene-panel')>=4.5&&
                         contrast('--scene-text','--scene-bg')>=4.5&&contrast('--scene-muted','--scene-bg')>=4.5&&
