@@ -299,7 +299,7 @@ async function run(){
  check(ud.querySelectorAll('.constellation-node').length===6&&ud.querySelectorAll('.connection-list article').length===6,'universe relations');
  for(const theme of ['light','dark']){uw.clubTheme.apply(theme);for(const width of [320,390,768,1024,1440]){uf.width=String(width);await tick();
   check(ud.documentElement.scrollWidth<=ud.documentElement.clientWidth+2,'universe overflow '+theme+' '+width);
-  for(const n of ud.querySelectorAll('.constellation-node,.universe-detail,.constellation-core-mark'))check(n.scrollWidth<=n.clientWidth+2,'universe detail fit '+theme+' '+width);
+  for(const n of ud.querySelectorAll('.constellation-node,.universe-detail,.constellation-core-mark'))check(n.scrollWidth<=n.clientWidth+2,'universe detail fit '+theme+' '+width+' '+n.className+' scroll='+n.scrollWidth+' client='+n.clientWidth);
   const c=universeCore.getBoundingClientRect(),rects=universeNodes.map(n=>n.getBoundingClientRect());
   if(uw.innerWidth>768){for(let i=0;i<6;i+=2){check(rects[i].right<=c.left+1&&rects[i+1].left>=c.right-1&&Math.abs(rects[i].top-rects[i+1].top)<2,'universe desktop row '+theme+' '+width+' '+i);if(i>0)check(rects[i].top>=rects[i-2].bottom,'universe row sequence');}}
   else {check(c.bottom<=rects[0].top+1,'universe mobile core first '+theme+' '+width);for(let i=1;i<6;i++)check(rects[i].top>=rects[i-1].top-1&&(rects[i].top>rects[i-1].top+1||rects[i].left>rects[i-1].left),'universe mobile order '+width+' '+i);}
