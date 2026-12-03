@@ -25,9 +25,9 @@ def check(condition, message):
     if not condition:
         raise ValueError(message)
 
-def fetch(path, nonce=None):
+def fetch(path, nonce=None, *, user_agent="21percent-public-portal-qa", expected_media=None):
     url = urljoin(BASE, path)
-    headers = {"User-Agent": "21percent-public-portal-qa"}
+    headers = {"User-Agent": user_agent}
     if nonce is not None:
         url += ("&" if "?" in url else "?") + "qa=" + str(nonce)
         headers["Cache-Control"] = "no-cache"
@@ -38,10 +38,54 @@ def fetch(path, nonce=None):
               and final.path.startswith("/21percent/"), "Unexpected redirect: " + response.geturl())
         check(response.status == 200, f"{path or '/'}: HTTP {response.status}")
         media = response.headers.get_content_type()
-        check(media in ASSETS[urlsplit(path).path], f"{path or '/'}: unexpected MIME {media}")
+        check(media in (expected_media if expected_media is not None else ASSETS[urlsplit(path).path]), f"{path or '/'}: unexpected MIME {media}")
         body = response.read(2_000_001)
         check(0 < len(body) <= 2_000_000, f"{path or '/'}: invalid size")
         return body, media
+
+# Test only the published portal; never fetch arbitrary URLs or send credentials.
+SHARE_ROUTES = ("", "universe/", "oasis/")
+SHARE_AGENTS = ("21percent-public-portal-qa", "TelegramBot (like TwitterBot)")
+SHARE_IMAGE = "portal/social-preview-dark.png"
+
+
+def share_targets(extra_url=None):
+    targets = [(route, route) for route in SHARE_ROUTES]
+    targets.append(("", "?utm_source=chatgpt.com"))
+    if extra_url:
+        parsed = urlsplit(extra_url)
+        base = urlsplit(BASE)
+        routes = {base.path + route: route for route in SHARE_ROUTES}
+        check(parsed.scheme == base.scheme and parsed.netloc == base.netloc
+              and parsed.path in routes and not parsed.fragment
+              and len(parsed.query) <= 1024 and not any(ord(c) < 32 or ord(c) == 127 for c in extra_url),
+              "Share URL must be a public canonical portal route with optional query and no fragment")
+        route = routes[parsed.path]
+        path = route + ("?" + parsed.query if parsed.query else "")
+        if (route, path) not in targets:
+            targets.append((route, path))
+    return targets
+
+
+def probe_share(extra_url=None):
+    targets = share_targets(extra_url)
+    expected_dark = (ROOT / "docs" / SHARE_IMAGE).read_bytes()
+    legacy_light = (ROOT / "docs/portal/social-preview.png").read_bytes()
+    check(expected_dark != legacy_light, "Dark and light covers must differ")
+    for agent in SHARE_AGENTS:
+        for route, path in targets:
+            body, _ = fetch(path, user_agent=agent, expected_media={"text/html"})
+            expected = (ROOT / "docs" / route / "index.html").read_bytes()
+            check(body == expected, "Share HTML differs from current checkout: " + (route or "/"))
+            check_share_metadata(body.decode("utf-8"), BASE, route)
+            print("SHARE_PAGE " + json.dumps({"route": route or "/", "query": "?" in path,
+                "ua": agent, "sha256": hashlib.sha256(body).hexdigest(), "exact": True}), flush=True)
+        body, _ = fetch(SHARE_IMAGE, user_agent=agent, expected_media={"image/png"})
+        check(body == expected_dark and body != legacy_light, "Dark cover differs from current checkout")
+        print("SHARE_IMAGE " + json.dumps({"ua": agent, "bytes": len(body),
+            "sha256": hashlib.sha256(body).hexdigest(), "exact_dark": True}), flush=True)
+    print("PASS: share HTTP readback; external service rendering requires separate acceptance", flush=True)
+
 
 def probe(expect_current):
     nonce = time.time_ns()
@@ -179,17 +223,27 @@ def probe(expect_current):
         print(f"HTTP 200 / {media} / {len(body)} bytes / {path or '/'}")
     print("PASS: public HTTPS portal, " + str(len(assets)) + " resources, consistent version " + html_version.group(1))
     if expect_current:
+        probe_share()
         print("PASS: published files match the current commit byte-for-byte")
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--expect-current", action="store_true")
     parser.add_argument("--attempts", type=int, default=1)
+    parser.add_argument("--share-preview-only", action="store_true", help="Read back published preview HTML and PNG only")
+    parser.add_argument("--share-url", help="Additional public canonical portal URL including its query")
     args = parser.parse_args()
+    if args.share_url and not args.share_preview_only:
+        parser.error("--share-url requires --share-preview-only")
+    if args.share_preview_only and args.expect_current:
+        parser.error("Choose either --share-preview-only or --expect-current")
     check(1 <= args.attempts <= 40, "Invalid attempts")
     for attempt in range(1, args.attempts + 1):
         try:
-            probe(args.expect_current)
+            if args.share_preview_only:
+                probe_share(args.share_url)
+            else:
+                probe(args.expect_current)
             return
         except (OSError, ValueError) as exc:
             print(f"Attempt {attempt}/{args.attempts}: {exc}", flush=True)
