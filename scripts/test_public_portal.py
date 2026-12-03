@@ -23,6 +23,7 @@ class PublicHomeContractTest(unittest.TestCase):
             ('data-component="matrix" href="#practice"', 'data-component="matrix" href="#wrong"', 'map destinations'),
             ('id="practice"', 'id="wrong"', 'local map target'),
             ('class="signal-shortcut"', 'class="removed-shortcut"', 'home shortcuts'),
+            ('src="portal/signal-room/core-concept.webp"', 'src="portal/signal-room/core.svg"', 'approved concept core'),
             ('<a href="#constellation"><span class="nav-label">Главная</span></a>',
              '<a href="#ecosystem"><span class="nav-label">Вселенная</span></a>', 'navigation labels'),
         )

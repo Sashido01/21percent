@@ -100,6 +100,8 @@ def check_home_contract(html):
     scene = scene.group(1)
     check('id="signal-home-map"' in scene and 'data-layout="signal-room"' in scene
           and 'class="constellation-core"' in scene, "Missing home map")
+    check('class="constellation-core-art" src="portal/signal-room/core-concept.webp" alt="" width="320" height="400"' in scene,
+          "Missing approved concept core")
     links = re.findall(r'<a class="constellation-node" data-component="([^"]+)" href="([^"]+)"', scene)
     check(links == [("maximus", "#mascot"), ("arena", "universe/#component-arena"),
                     ("endurance", "#research"), ("matrix", "#practice"),

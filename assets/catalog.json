@@ -363,6 +363,12 @@
       "git_blob": "fdcd8457235fe89570e7a3886794c0d991936aa3"
     },
     {
+      "path": "docs/portal/signal-room/core-concept.webp",
+      "group": "ecosystem",
+      "bytes": 41290,
+      "git_blob": "81e1f3922dc6631210f855902ef8173b0a4296db"
+    },
+    {
       "path": "docs/portal/signal-room/core.svg",
       "group": "ecosystem",
       "bytes": 19354,
