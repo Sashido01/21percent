@@ -579,7 +579,9 @@ test('SIGNAL ROOM core and six native nodes follow the registry and row-major or
  assert.equal(new Set(nodes.map(n=>n[2])).size,6);
  assert.equal(map.match(/class="constellation-core"/g)?.length,1);
  assert.ok(map.indexOf('class="constellation-core"')<map.indexOf('class="constellation-node"'));
- assert.ok(map.includes('<strong>21%</strong><span>Ядро клуба</span>'));
+ assert.ok(map.includes('<span class="constellation-core-caption">Ядро клуба · Шесть направлений · одна система</span>'));
+ assert.ok(!map.includes('<strong>21%</strong><span>Ядро клуба</span>'));
+ assert.match(css,/\.constellation-core-caption\{[^}]*clip-path:inset\(50%\)/);
  assert.doesNotMatch(map,/tabindex|role="button"|<script|\/42/);
  for(const [,id,target,body] of nodes){
   const c=r.components.find(x=>x.id===id&&x.public);
