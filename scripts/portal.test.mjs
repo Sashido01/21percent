@@ -368,12 +368,12 @@ test('Runtime icon paths match approved SVGs without loading source geometry',as
  assert.ok(app.includes("import {iconPath} from './icon-paths.mjs';")&&!app.includes("'./brand-icons.mjs'"));
 });
 
-test('Cinematic ecosystem registry and truthful availability',()=>{
+test('Ecosystem registry and truthful availability',()=>{
  const r=JSON.parse(readFileSync(new URL('../docs/portal/ecosystem.json',import.meta.url),'utf8'));
  const ids=r.components.map(c=>c.code);assert.equal(new Set(ids).size,ids.length);for(const code of ['MAXIMUS','ARENA','MATRIX','ENDURANCE','ZION','OASIS','/42'])assert.ok(ids.includes(code),code);
  const home=readFileSync(new URL('../docs/index.html',import.meta.url),'utf8');
  const cards=home.match(/<!-- ecosystem-cards:start -->([\s\S]*?)<!-- ecosystem-cards:end -->/)[1];
- for(const c of r.components){assert.ok(c.origin&&c.philosophy&&c.purpose&&c.visual&&c.availability);if(c.public){assert.ok(cards.includes('data-component="'+c.id+'"')&&cards.includes('<h3>'+c.name+'</h3>'));if(c.status==='planned'){assert.equal(c.href,null);assert.ok(!cards.match(new RegExp('data-component="'+c.id+'"[\\s\\S]*?<\\/article>'))[0].includes('<a '));}}else assert.ok(!cards.includes(c.code));}
+ for(const c of r.components){assert.ok(!Object.hasOwn(c,'origin')&&c.philosophy&&c.purpose&&c.visual&&c.availability);if(c.public){assert.ok(cards.includes('data-component="'+c.id+'"')&&cards.includes('<h3>'+c.name+'</h3>'));if(c.status==='planned'){assert.equal(c.href,null);assert.ok(!cards.match(new RegExp('data-component="'+c.id+'"[\\s\\S]*?<\\/article>'))[0].includes('<a '));}}else assert.ok(!cards.includes(c.code));}
  const eggs=JSON.parse(readFileSync(new URL('../docs/portal/easter-eggs.json',import.meta.url),'utf8')).entries;
  assert.equal(new Set(eggs.map(e=>e.id)).size,eggs.length);assert.ok(eggs.every(e=>r.components.some(c=>c.id===e.component)&&e.publicMenu===false));
 });
@@ -382,7 +382,7 @@ test('Universe page and 404 are generated, honest and secret-free',()=>{
  const r=JSON.parse(readFileSync(new URL('../docs/portal/ecosystem.json',import.meta.url),'utf8'));
  const u=readFileSync(new URL('../docs/universe/index.html',import.meta.url),'utf8');const missing=readFileSync(new URL('../docs/404.html',import.meta.url),'utf8');
  assert.ok(u.includes('data-theme="dark"')&&u.includes('href="../#research"')&&!u.includes('/42'));
- for(const c of r.components.filter(c=>c.public)){assert.ok(u.includes('id="component-'+c.id+'"')&&u.includes(c.origin)&&u.includes(c.philosophy)&&u.includes(c.availability));}
+ for(const c of r.components.filter(c=>c.public)){assert.ok(u.includes('id="component-'+c.id+'"')&&u.includes(c.description)&&u.includes(c.purpose)&&u.includes(c.availability));}
  assert.equal(new Set(r.connections.map(c=>c.from+'>'+c.to)).size,r.connections.length);
  assert.ok(missing.includes('id="matrix-not-found"')&&missing.includes('name="robots" content="noindex"')&&missing.includes(r.portalUrl));
 });
@@ -588,4 +588,17 @@ test('SIGNAL ROOM core and six native nodes follow the registry and row-major or
  assert.ok(css.includes('grid-template-areas:"maximus core arena" "endurance core matrix" "zion core oasis"'));
  assert.ok(css.includes('.constellation-core')&&!home.includes('.constellation-core'));
  assert.ok(!map.includes('signal-room-light.webp')&&!map.includes('signal-room-dark.webp'));
+});
+
+
+test('Public ecosystem copy contains functions and availability, not naming backstory',()=>{
+ const banned=/фильм|франшиз|кинематограф|гладиатор|интерстеллар|первому игроку приготовиться|автостопом по галактике|отсылк|происхождение|матрица \(\d{4}/iu;
+ for(const path of ['docs/universe/index.html','docs/index.html','docs/oasis/index.html','docs/portal/ecosystem.json','docs/ECOSYSTEM.md','README.md']){
+  assert.doesNotMatch(readFileSync(new URL('../'+path,import.meta.url),'utf8'),banned,path);
+ }
+ const u=readFileSync(new URL('../docs/universe/index.html',import.meta.url),'utf8');
+ assert.doesNotMatch(u,/<dt>(?:Философия|Визуальный язык)<\/dt>/);
+ assert.equal((u.match(/<dt>Польза участнику<\/dt>/g)||[]).length,6);
+ assert.equal((u.match(/<dt>Фактическое состояние<\/dt>/g)||[]).length,6);
+ assert.ok(u.includes('21% — название клуба, а не обещанная доходность.'));
 });
