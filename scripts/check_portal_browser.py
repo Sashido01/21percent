@@ -145,10 +145,12 @@ with tempfile.TemporaryDirectory() as tmp:
                     const lum=name=>rgb(name).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4).reduce((a,x,i)=>a+x*[.2126,.7152,.0722][i],0);
                     const contrast=(a,b)=>{const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
                     const field=map.querySelector('.scene-field'),coreArt=core.querySelector('.constellation-core-art');
-                    const desktop=innerWidth>=1000,mid=box(coreArt);
+                    const desktop=innerWidth>=1000,mid=box(coreArt),home=map.closest('.signal-home');
+                    const targets={maximus:'#mascot',arena:'universe/#component-arena',endurance:'#research',matrix:'#practice',zion:'universe/#component-zion',oasis:'oasis/'};
+                    const openingOk=!home||(document.querySelector('#main').firstElementChild===home&&(innerWidth<1200||(box(home.querySelector('.signal-home-intro')).right<box(map).left&&box(map).bottom<=innerHeight+1)));
                     const layoutOk=!desktop||nodes.every((node,i)=>i%2===0?box(node).right<mid.left:box(node).left>mid.right)&&mid.height>=2.1*Math.max(...nodes.map(n=>box(n.querySelector('img')).height));
-                    return field?.querySelectorAll('.scene-wire').length===6&&field.getAttribute('aria-hidden')==='true'&&layoutOk&&nodes.length===6&&art.length===7&&art.every(i=>i.complete&&i.naturalWidth>0&&i.naturalHeight>0&&inside(i,i.closest('.constellation-node,.constellation-core-mark')))&&
-                        inside(core,map)&&nodes.every(n=>inside(n,map)&&n.scrollWidth<=n.clientWidth+1&&n.scrollHeight<=n.clientHeight+1&&n.getAttribute('href')==='#component-'+n.dataset.component)&&
+                    return field?.querySelectorAll('.scene-wire').length===6&&field.getAttribute('aria-hidden')==='true'&&layoutOk&&openingOk&&nodes.length===6&&art.length===7&&art.every(i=>i.complete&&i.naturalWidth>0&&i.naturalHeight>0&&inside(i,i.closest('.constellation-node,.constellation-core-mark')))&&
+                        inside(core,map)&&nodes.every(n=>inside(n,map)&&n.scrollWidth<=n.clientWidth+1&&n.scrollHeight<=n.clientHeight+1&&n.getAttribute('href')===(home?targets[n.dataset.component]:'#component-'+n.dataset.component))&&
                         document.documentElement.scrollWidth<=innerWidth+1&&contrast('--scene-text','--scene-panel')>=4.5&&contrast('--scene-muted','--scene-panel')>=4.5&&
                         contrast('--scene-text','--scene-bg')>=4.5&&contrast('--scene-muted','--scene-bg')>=4.5&&
                         (document.documentElement.dataset.theme!=='light'||vars.getPropertyValue('--scene-bg').trim()==='#EAE6D9');
@@ -163,6 +165,25 @@ with tempfile.TemporaryDirectory() as tmp:
                 dev.call("Emulation.clearDeviceMetricsOverride")
                 dev.evaluate("localStorage.removeItem('21percent.theme'); true")
                 print("PASS: SIGNAL ROOM S2 seven loaded images, contrast and geometry in both themes at five widths",flush=True)
+                for theme in ("light", "dark"):
+                    dev.evaluate("localStorage.setItem('21percent.theme',"+json.dumps(theme)+"); true")
+                    open_theme(theme)
+                    for width in (320,390,768,1024,1440):
+                        dev.call("Emulation.setDeviceMetricsOverride",width=width,height=900,deviceScaleFactor=1,mobile=False)
+                        dev.evaluate("window.scrollTo({top:0,behavior:'instant'}); true")
+                        wait_for("innerWidth==="+str(width)+" && "+scene_geometry,"home scene geometry "+theme+" "+str(width))
+                    for component,target in (("endurance","#research"),("matrix","#practice"),("maximus","#mascot")):
+                        dev.evaluate("document.querySelector('#signal-home-map [data-component="+component+"]' ).click(); true")
+                        wait_for("location.hash==="+json.dumps(target)+" && !!document.querySelector(location.hash)", "home map navigation "+component)
+                    open_theme(theme)
+                    dev.evaluate("document.querySelector('#signal-home-map [data-component=oasis]').click(); true")
+                    wait_for("location.pathname.endsWith('/oasis/') && document.body?.dataset.oasisReady==='true'", "home map OASIS navigation")
+                    open_theme(theme)
+                    dev.evaluate("document.querySelector('#signal-home-map [data-component=arena]').click(); true")
+                    wait_for("location.pathname.endsWith('/universe/') && location.hash==='#component-arena' && document.getElementById('component-arena').open", "home map planned direction details")
+                dev.call("Emulation.clearDeviceMetricsOverride")
+                dev.evaluate("localStorage.removeItem('21percent.theme'); true")
+                print("PASS: opening scene, direct links and planned details in both themes at five widths",flush=True)
                 # A missing optional preview must not prevent the portal or original link from working.
                 dev.call("Network.enable")
                 dev.call("Network.setCacheDisabled", cacheDisabled=True)
