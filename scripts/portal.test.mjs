@@ -301,9 +301,10 @@ test('Owner-approved research scope',()=>{
  assert.throws(()=>validateApprovedResearch(researchPublications,[approved[0],approved[0]]));
 });
 
-test('Root lecture contents: first section, approved registry and permanent route',()=>{
+test('Root scene first, approved lectures and permanent route',()=>{
  const home=readFileSync(new URL('../docs/index.html',import.meta.url),'utf8');
- assert.match(home,/<main id="main" class="shell">\s*<section id="research" class="section lecture-index"/);
+ assert.match(home,/<main id="main" class="shell">\s*<!-- signal-home:start -->\s*<section id="constellation" class="section signal-home"/);
+ assert.match(home,/<section id="research" class="section lecture-index"/);
  assert.ok(home.includes('<h2 id="research-title">Лекции</h2>')&&home.includes('<h1 id="signal-home-title">'));
  assert.ok(home.indexOf('<section id="constellation"')<home.indexOf('<section id="research"'));
  assert.equal([...home.matchAll(/<h1\b/g)].length,1);
@@ -312,7 +313,7 @@ test('Root lecture contents: first section, approved registry and permanent rout
  assert.ok(ruble.includes('href="../#research"'));
 });
 
-test('Bot registration uses unified identity and unmodified lecture root',()=>{
+test('Bot registration uses unified identity and unmodified root URL',()=>{
  const doc=readFileSync(new URL('../docs/TELEGRAM.md',import.meta.url),'utf8');
  const design=readFileSync(new URL('../docs/DESIGN.md',import.meta.url),'utf8');
  for(const source of [doc,design]){
