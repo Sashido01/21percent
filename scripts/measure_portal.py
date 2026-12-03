@@ -238,6 +238,31 @@ def paired_phase_summary(samples):
 # Use a bounded trace instead of subtracting counters that may reset on navigation.
 TRACE_START = "21-lab-renderer-start"
 TRACE_END = "21-lab-renderer-end"
+TRACE_DOCUMENT = "21-lab-renderer-document"
+TRACE_INTERACTIVE = "21-lab-renderer-interactive"
+TRACE_DCL = "21-lab-renderer-dcl"
+TRACE_LOAD = "21-lab-renderer-load"
+TRACE_MARKERS = (TRACE_START, TRACE_DOCUMENT, TRACE_INTERACTIVE, TRACE_DCL,
+                 TRACE_LOAD, TRACE_END)
+TRACE_PHASES = ("before_document", "document_to_interactive", "interactive_to_dcl",
+                "dcl_to_load", "load_to_ready")
+# Only installed for the dedicated trace navigation, not ordinary benchmarks.
+TRACE_LIFECYCLE_SCRIPT = """
+(() => {
+  console.timeStamp('21-lab-renderer-document');
+  function ready() {
+    if (document.readyState === 'interactive') {
+      console.timeStamp('21-lab-renderer-interactive');
+      document.removeEventListener('readystatechange', ready);
+    }
+  }
+  document.addEventListener('readystatechange', ready);
+  document.addEventListener('DOMContentLoaded',
+    () => console.timeStamp('21-lab-renderer-dcl'), {once: true});
+  window.addEventListener('load',
+    () => console.timeStamp('21-lab-renderer-load'), {once: true});
+})();
+"""
 TRACE_LIMIT = 8 * 1024 * 1024
 TRACE_GROUPS = {
     "task": {"RunTask"},
@@ -276,17 +301,22 @@ def read_trace(dev, complete):
 
 
 def trace_renderer_sample(dev, proc, url):
-    dev.call("Tracing.start", transferMode="ReturnAsStream", streamFormat="json",
-             traceConfig={"recordMode": "recordUntilFull",
-                          "includedCategories": ["devtools.timeline",
-                              "disabled-by-default-devtools.timeline", "toplevel", "v8"]})
+    script_id = dev.call("Page.addScriptToEvaluateOnNewDocument",
+                         source=TRACE_LIFECYCLE_SCRIPT)["identifier"]
     try:
-        dev.evaluate("console.timeStamp(" + json.dumps(TRACE_START) + ")")
-        navigate(dev, proc, url)
-        dev.evaluate("console.timeStamp(" + json.dumps(TRACE_END) + ")")
+        dev.call("Tracing.start", transferMode="ReturnAsStream", streamFormat="json",
+                 traceConfig={"recordMode": "recordUntilFull",
+                              "includedCategories": ["devtools.timeline",
+                                  "disabled-by-default-devtools.timeline", "toplevel", "v8"]})
+        try:
+            dev.evaluate("console.timeStamp(" + json.dumps(TRACE_START) + ")")
+            navigate(dev, proc, url)
+            dev.evaluate("console.timeStamp(" + json.dumps(TRACE_END) + ")")
+        finally:
+            _, complete = dev.call("Tracing.end", _event="Tracing.tracingComplete")
+            events = read_trace(dev, complete)
     finally:
-        _, complete = dev.call("Tracing.end", _event="Tracing.tracingComplete")
-        events = read_trace(dev, complete)
+        dev.call("Page.removeScriptToEvaluateOnNewDocument", identifier=script_id)
     return renderer_trace_summary(events)
 
 
@@ -302,6 +332,31 @@ def interval_union(intervals):
     return total
 
 
+def trace_phase_summary(groups, boundaries):
+    """Partition layout/style unions; count each clipped event in its start phase."""
+    if len(boundaries) != len(TRACE_PHASES) + 1 or any(
+            b < a for a, b in zip(boundaries, boundaries[1:])):
+        raise ValueError("Nonmonotonic trace phase boundaries")
+    phases = list(zip(TRACE_PHASES, boundaries, boundaries[1:]))
+    result = {name + "_window_ms": (end - start) / 1000
+              for name, start, end in phases}
+    for key in ("layout", "style"):
+        durations, counts = [], []
+        for name, start, end in phases:
+            rows = [(max(a, start), min(b, end)) for a, b in groups[key]
+                    if min(b, end) > max(a, start)]
+            duration = interval_union(rows)
+            count = sum(start <= a < end for a, _ in groups[key])
+            durations.append(duration)
+            counts.append(count)
+            result[f"{name}_{key}_event_ms"] = duration / 1000
+            result[f"{name}_{key}_event_count"] = count
+        if not math.isclose(sum(durations), interval_union(groups[key]),
+                            rel_tol=0, abs_tol=1e-6) or sum(counts) != len(groups[key]):
+            raise ValueError("Trace phases do not reconcile")
+    return result
+
+
 def renderer_trace_summary(events):
     def marker(label):
         matches = [e for e in events if e.get("name") == "TimeStamp"
@@ -315,12 +370,13 @@ def renderer_trace_summary(events):
             raise ValueError("Invalid trace marker thread")
         return event
 
-    a, b = marker(TRACE_START), marker(TRACE_END)
-    start, end = a["ts"], b["ts"]
-    if end <= start:
+    markers = [marker(label) for label in TRACE_MARKERS]
+    boundaries = [event["ts"] for event in markers]
+    start, end = boundaries[0], boundaries[-1]
+    if end <= start or any(b < a for a, b in zip(boundaries, boundaries[1:])):
         raise ValueError("Nonmonotonic trace markers")
-    thread = (a["pid"], a["tid"])
-    if thread != (b["pid"], b["tid"]):
+    thread = (markers[0]["pid"], markers[0]["tid"])
+    if any((event["pid"], event["tid"]) != thread for event in markers):
         return None
     groups = {key: [] for key in TRACE_GROUPS}
     names = {name: key for key, values in TRACE_GROUPS.items() for name in values}
@@ -342,7 +398,8 @@ def renderer_trace_summary(events):
                          ",".join(key for key in ("task", "script", "layout", "style") if not groups[key]))
     return {"window_ms": (end - start) / 1000,
             **{key + "_event_ms": interval_union(rows) / 1000 for key, rows in groups.items()},
-            **{key + "_event_count": len(rows) for key, rows in groups.items()}}
+            **{key + "_event_count": len(rows) for key, rows in groups.items()},
+            **trace_phase_summary(groups, boundaries)}
 
 
 def paired_renderer_summary(samples):
@@ -352,7 +409,9 @@ def paired_renderer_summary(samples):
     dropped = sum(a is None or b is None for a, b in
                   zip(samples["baseline"], samples["current"]))
     method = ("same-origin reload; trace marker window on one renderer thread; "
-              "union of completed events within each category; overlapping categories not additive")
+              "union of completed events within each category; overlapping categories not additive; "
+              "injected document/interactive/DCL/load markers partition layout/style; "
+              "counts assigned to the phase of each clipped event start")
     if dropped:
         return {"status": "NOT_COMPARABLE", "method": method,
                 "changed_thread_pairs": dropped, "expected_pairs": NAV_REPEATS}
