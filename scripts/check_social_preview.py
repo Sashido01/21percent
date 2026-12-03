@@ -97,3 +97,47 @@ for label, bad in invalid.items():
     else:
         raise AssertionError(f"Incorrect metadata accepted: {label}")
 print("PASS: dark social metadata for home, universe, OASIS; six negative checks")
+
+# Exercise the exact reusable readback without network access in PR CI.
+from unittest.mock import patch
+from check_public_portal import BASE, SHARE_AGENTS, SHARE_IMAGE, probe_share, share_targets
+
+extra = BASE + "universe/?qa=preview"
+assert share_targets(extra)[-1] == ("universe/", "universe/?qa=preview")
+assert len(share_targets(BASE + "?utm_source=chatgpt.com")) == 4
+for invalid_url in (BASE.replace("https:", "http:"), "https://example.com/",
+                    BASE + "ruble/", BASE + "#research", BASE + "../",
+                    "https://sashido01.github.io@evil.example/21percent/"):
+    try:
+        share_targets(invalid_url)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("Unexpected external or unsupported share URL")
+
+def fixture_fetch(path, *, user_agent, expected_media):
+    assert user_agent in SHARE_AGENTS
+    route = path.split("?", 1)[0]
+    if route == SHARE_IMAGE:
+        assert expected_media == {"image/png"}
+        return (ROOT / "docs" / SHARE_IMAGE).read_bytes(), "image/png"
+    assert expected_media == {"text/html"}
+    return (ROOT / "docs" / route / "index.html").read_bytes(), "text/html"
+
+with patch("check_public_portal.fetch", side_effect=fixture_fetch) as mocked:
+    probe_share(extra)
+    assert mocked.call_count == 12
+
+def light_fetch(path, **kwargs):
+    if path == SHARE_IMAGE:
+        return (ROOT / "docs/portal/social-preview.png").read_bytes(), "image/png"
+    return fixture_fetch(path, **kwargs)
+
+with patch("check_public_portal.fetch", side_effect=light_fetch):
+    try:
+        probe_share()
+    except ValueError as exc:
+        assert "Dark cover differs" in str(exc)
+    else:
+        raise AssertionError("Light preview accepted")
+print("PASS: share readback route validation, two user agents and light-image rejection")
