@@ -589,6 +589,11 @@ test('SIGNAL ROOM core and six native nodes follow the registry and row-major or
  assert.ok(css.includes('.constellation-core')&&!home.includes('.constellation-core'));
  assert.ok(!map.includes('signal-room-light.webp')&&!map.includes('signal-room-dark.webp'));
  assert.ok(map.includes('class="constellation-core-art" src="../portal/signal-room/core.svg" alt="" width="240" height="300"'));
+ assert.ok(map.includes('class="scene-field" viewBox="0 0 1000 520" preserveAspectRatio="none" aria-hidden="true" focusable="false"'));
+ assert.equal([...map.matchAll(/class="scene-wire" d="M[^"<]*C/g)].length,6);
+ assert.equal([...map.matchAll(/class="scene-halo"/g)].length,6);
+ assert.ok(css.includes('.scene-field')&&!home.includes('.scene-field'));
+ assert.ok(css.includes('.constellation-core::before,.constellation-core::after{display:none}'));
  for(const [,id,,body] of nodes){
   const expected=id==='maximus'?'portal/maximus-icon.webp':`portal/signal-room/${id}.svg`;
   assert.ok(body.includes(`src="../${expected}" alt=""`),id);
