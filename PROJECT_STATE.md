@@ -14,7 +14,9 @@
 
 PERF-PORTAL #92 — REVIEW. PR #110 CI 47062440961/public 47062441074 PASS, 0.0.100 интегрирована `a74ff0fb03680e726ad0fb896353a4fa4502d80e`. 95 JS, 67 Python, 64 снимка, 0 ошибок. Обе trace-серии OBSERVED, cold/warm парные median delta layout +4,907/+3,486 мс, style +3,118/+2,739, script −0,115/+0,113; положительные диапазоны layout/style, причина не локализована. Главная 196958 Б, /universe/ 71618 Б, 5 предупреждений REVIEW. Baseline сохранить. Main 0.0.100/тег отдельно. ASSET-IMPORT, TAG-RECOVERY, SIGNAL-REFS и STACK-ACTIONS — DONE. NORM-REMOTE — репозиторные проверки PASS, локальная часть DEFERRED. Цифровой рубль, исходные ассеты и MAXIMUS защищены.
 
-Активная независимая линия MAINT-HTTP #108 — IN_PROGRESS: 0.0.101, ранее подготовленный source-only commit `4745f25dddc8e96a1cb3fd2258531ae78b9d9046`. Синтетический HTTPError 403 в CI 0.0.99 оставлял ResourceWarning. (1) Закрыть response для GET retry/отказа и POST readback; не менять права, число попыток, тип исключения и политику create-only. (2) Два новых теста GET и проверки закрытия прежних POST. (3) Полный CI, отсутствие прежнего предупреждения, интеграция только после main CI/точного v0.0.100; затем main/Pages/public/maintenance/tag. Навыки TESSERA repository-workflow и microversion-release. Следующая независимая линия #92: фазовая атрибуция trace. RELEASE-010: ручная приёмка S1 #103 обязательна; только после неё и проверки блокеров выпуск 0.1.0.
+MAINT-HTTP — DONE: PR #111, CI 47069863150/public 47069863034 PASS, main `14eebd818d3bed81bd1ee38de3971b95ae9e9267`, quality 47072409863, Pages 47072407624, public 47072409782, maintenance 47073457761 и точный v0.0.101 PASS. 95 JS, 69 Python, 64 скриншота, 0 ошибок страницы, прежний ResourceWarning отсутствует. Clean recovery PASS: 201 файл, 6711007 логических байт, 423,151 мс. Main 0.0.100 quality 47069516135, Pages/public, maintenance 47070624128 и точный тег PASS. Main 0.0.101: четыре предупреждения REVIEW (одно на неизменённой лекции), главная 196958 Б; trace OBSERVED, парные median delta layout +3,536/+1,026 мс, style +2,444/+1,015 мс, script −1,070/−0,053 мс. Причина задержек не локализована. Исходные критерии #92 выполнены; остаточная диагностика DEFERRED до 0.1.0, source-only `62ce472e48222056d33aa21a59a783c865113a9e` сохранён на qa/renderer-phases.
+
+RELEASE-010 — WAITING: после принятия S1 владельцем подготовить содержательный 0.1.0, не создавать новую рабочую версию ради документации. Открытых PR нет. Подготовка безопасной очистки #98: единственный diff pin upload-artifact `cf430e030ddbb5b0abf93d22962f4752f3646cd9` совпадает с #99 и текущим main; #99 merge d449409b2b2c2b0b7411b0340ccfc0185e864c9e, дерево совпало с head, push-CI 46905283918 PASS. Узкое правило SUPERSEDED и регрессионный тест включить в релизный PR после обязательной приёмки, проверить CI/maintenance и точный ref; без ручного удаления без lease. #106 закрыт, уникальное отменённое изменение сохранено по решению о сохранении ветки, не удалять. Фактический write аннотированного релиза ещё не проверен. TESSERA repository-workflow и microversion-release. Только GitHub.
 
 ## Закрытие рабочего дня
 
@@ -31,12 +33,12 @@ PERF-PORTAL #92 — REVIEW. PR #110 CI 47062440961/public 47062441074 PASS, 0.0.
 
 | Цель | Статус | Следующее действие / условие |
 | --- | --- | --- |
-| PERF-PORTAL | REVIEW | #92, 0.0.100 интегрирована; рост layout/style наблюдается в обеих сериях, причина не локализована. |
-| MAINT-HTTP | IN_PROGRESS | #108, 0.0.101: освобождение HTTP response при ошибках, CI и точный предыдущий тег обязательны. |
+| PERF-PORTAL | DEFERRED | #92, первоначальные критерии выполнены; остаточная диагностика после 0.1.0, ветка qa/renderer-phases сохранена. |
+| MAINT-HTTP | DONE | #111, 0.0.101 main quality, Pages, public, maintenance и точный тег PASS. |
 | SIGNAL-REFS | DONE | #95 закрыта, оригиналы, тег и maintenance PASS. |
 | ASSET-IMPORT | DONE | #101, main CI, тег и обслуживание PASS. |
 | SIGNAL-S1 | REVIEW | #103, PR/main CI, публикация, тег и maintenance PASS; ручная приёмка открыта. |
-| RELEASE-010 | WAITING | #108, 0.0.99 принята, 0.0.100 интегрирована; 0.1.0 после обязательной приёмки. |
+| RELEASE-010 | WAITING | #108, 0.0.101 технически принята; 0.1.0 после обязательной визуальной приёмки #103. |
 | TAG-RECOVERY | DONE | Точный ref v0.0.93 восстановлен владельцем, maintenance PASS. |
 | CINEMA-01 / LECTURES-01 | WAITING | Реальные команды, Menu Button/Main App, клиент и постоянный учёт достижений не приняты. Защита сессии одного checkout не гарантирует exactly-once. Правовая и внешняя приёмка отдельно. Не хранить токены в Git. |
 | UI-HEADER | REVIEW | В 0.0.84 убраны коды из верхнего меню, CI PASS; ручная приёмка именно навигации отдельно. Кеш на устройстве не подтверждён. |
