@@ -136,6 +136,30 @@ with tempfile.TemporaryDirectory() as tmp:
                 dev.call("Emulation.setEmulatedMedia", features=[{"name":"prefers-reduced-motion","value":"reduce"}])
                 wait_for("document.documentElement.dataset.motion==='paused' && document.getElementById('universe-motion').disabled && getComputedStyle(document.querySelector('#component-endurance .universe-symbol')).animationName==='none'", "universe system reduced motion")
                 print("PASS: universe animation, manual pause, resume and reduced motion",flush=True)
+                # S2: loaded art, link geometry and palette contrast, independently of screenshots.
+                scene_geometry = """(() => {
+                    const map=document.querySelector('.constellation-map'),core=map?.querySelector('.constellation-core');
+                    const nodes=[...map.querySelectorAll('.constellation-node')],art=[...map.querySelectorAll('.constellation-art,.constellation-core-art')];
+                    const box=el=>el.getBoundingClientRect(),inside=(el,parent)=>{const a=box(el),b=box(parent);return a.width>0&&a.height>0&&a.left>=b.left-1&&a.right<=b.right+1&&a.top>=b.top-1&&a.bottom<=b.bottom+1};
+                    const vars=getComputedStyle(map),rgb=name=>vars.getPropertyValue(name).trim().match(/[0-9a-f]{2}/gi).map(x=>parseInt(x,16)/255);
+                    const lum=name=>rgb(name).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4).reduce((a,x,i)=>a+x*[.2126,.7152,.0722][i],0);
+                    const contrast=(a,b)=>{const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+                    return nodes.length===6&&art.length===7&&art.every(i=>i.complete&&i.naturalWidth>0&&i.naturalHeight>0&&inside(i,i.closest('.constellation-node,.constellation-core-mark')))&&
+                        inside(core,map)&&nodes.every(n=>inside(n,map)&&n.scrollWidth<=n.clientWidth+1&&n.scrollHeight<=n.clientHeight+1&&n.getAttribute('href')==='#component-'+n.dataset.component)&&
+                        document.documentElement.scrollWidth<=innerWidth+1&&contrast('--scene-text','--scene-panel')>=4.5&&contrast('--scene-muted','--scene-panel')>=4.5&&
+                        contrast('--scene-text','--scene-bg')>=4.5&&contrast('--scene-muted','--scene-bg')>=4.5&&
+                        (document.documentElement.dataset.theme!=='light'||vars.getPropertyValue('--scene-bg').trim()==='#EAE6D9');
+                })()"""
+                for theme in ("light", "dark"):
+                    dev.evaluate("localStorage.setItem('21percent.theme',"+json.dumps(theme)+"); true")
+                    dev.call("Page.navigate", url=url+"universe/?scene="+theme)
+                    wait_for("document.body?.dataset.universeReady==='true' && document.documentElement.dataset.theme==="+json.dumps(theme), "S2 theme "+theme)
+                    for width in (320,390,768,1024,1440):
+                        dev.call("Emulation.setDeviceMetricsOverride",width=width,height=900,deviceScaleFactor=1,mobile=False)
+                        wait_for("innerWidth==="+str(width)+" && "+scene_geometry,"S2 art, contrast and geometry "+theme+" "+str(width))
+                dev.call("Emulation.clearDeviceMetricsOverride")
+                dev.evaluate("localStorage.removeItem('21percent.theme'); true")
+                print("PASS: SIGNAL ROOM S2 seven loaded images, contrast and geometry in both themes at five widths",flush=True)
                 # A missing optional preview must not prevent the portal or original link from working.
                 dev.call("Network.enable")
                 dev.call("Network.setCacheDisabled", cacheDisabled=True)

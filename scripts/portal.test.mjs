@@ -588,6 +588,15 @@ test('SIGNAL ROOM core and six native nodes follow the registry and row-major or
  assert.ok(css.includes('grid-template-areas:"maximus core arena" "endurance core matrix" "zion core oasis"'));
  assert.ok(css.includes('.constellation-core')&&!home.includes('.constellation-core'));
  assert.ok(!map.includes('signal-room-light.webp')&&!map.includes('signal-room-dark.webp'));
+ assert.ok(map.includes('class="constellation-core-art" src="../portal/signal-room/core.svg" alt="" width="240" height="300"'));
+ for(const [,id,,body] of nodes){
+  const expected=id==='maximus'?'portal/maximus-icon.webp':`portal/signal-room/${id}.svg`;
+  assert.ok(body.includes(`src="../${expected}" alt=""`),id);
+  assert.ok(readFileSync(new URL('../docs/'+expected,import.meta.url)).length>0);
+ }
+ assert.ok(css.includes('--scene-bg:#081521')&&css.includes('--scene-bg:#EAE6D9')&&!home.includes('--scene-bg'));
+ const main=readFileSync(new URL('../docs/index.html',import.meta.url),'utf8');
+ assert.ok(!main.includes('portal/signal-room/'),'S2 art must not load on the main route');
 });
 
 

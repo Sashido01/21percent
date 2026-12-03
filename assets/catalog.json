@@ -357,6 +357,42 @@
       "git_blob": "5ebec40e17744c392bbbf192dcb60780ac330183"
     },
     {
+      "path": "docs/portal/signal-room/arena.svg",
+      "group": "ecosystem",
+      "bytes": 1233,
+      "git_blob": "78594516046b62efe140a4e891f85d7ed1188d14"
+    },
+    {
+      "path": "docs/portal/signal-room/core.svg",
+      "group": "ecosystem",
+      "bytes": 3613,
+      "git_blob": "90b7363ec6ebe59d78865683d88673d0ee443947"
+    },
+    {
+      "path": "docs/portal/signal-room/endurance.svg",
+      "group": "ecosystem",
+      "bytes": 1276,
+      "git_blob": "0e705c653eee2ec194c4e307b1005f5b07fffdcd"
+    },
+    {
+      "path": "docs/portal/signal-room/matrix.svg",
+      "group": "ecosystem",
+      "bytes": 1146,
+      "git_blob": "3ba4f985ea116774ab616e28be5ec2706786ee4d"
+    },
+    {
+      "path": "docs/portal/signal-room/oasis.svg",
+      "group": "ecosystem",
+      "bytes": 1225,
+      "git_blob": "c214a2d877f79de0642d964ea35146d3786ca15d"
+    },
+    {
+      "path": "docs/portal/signal-room/zion.svg",
+      "group": "ecosystem",
+      "bytes": 1237,
+      "git_blob": "237dafcc58a50051e72194449f15dba412b05c70"
+    },
+    {
       "path": "docs/portal/social-preview-dark.png",
       "group": "social",
       "bytes": 30850,
