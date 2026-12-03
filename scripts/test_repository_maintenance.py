@@ -137,9 +137,35 @@ class MaintenanceTests(unittest.TestCase):
                 m.create_historical_ref("main", self.sha)
             post.assert_not_called()
 
+    def test_get_retry_closes_http_response(self):
+        bodies = [io.BytesIO(b"") for _ in range(3)]
+        errors = [HTTPError("https://api.github.com", 503, "Unavailable", {}, body)
+                  for body in bodies]
+        with patch.dict(m.os.environ, {"GH_TOKEN": "fixture"}), \
+                patch.object(m, "urlopen", side_effect=errors) as get, \
+                patch.object(m.time, "sleep") as sleep:
+            with self.assertRaises(HTTPError):
+                m.api("branches")
+            self.assertEqual(get.call_count, 3)
+            self.assertEqual(sleep.call_count, 2)
+        self.assertTrue(all(body.closed for body in bodies))
+
+    def test_get_denial_closes_without_retry(self):
+        body = io.BytesIO(b"")
+        denial = HTTPError("https://api.github.com", 403, "Forbidden", {}, body)
+        with patch.dict(m.os.environ, {"GH_TOKEN": "fixture"}), \
+                patch.object(m, "urlopen", side_effect=denial) as get, \
+                patch.object(m.time, "sleep") as sleep:
+            with self.assertRaises(HTTPError):
+                m.api("branches")
+            get.assert_called_once()
+            sleep.assert_not_called()
+        self.assertTrue(body.closed)
+
     def test_historical_ref_permission_rejection_no_retry(self):
         ref = "refs/tags/v0.0.93"
-        denial = HTTPError("https://api.github.com", 403, "Forbidden", {}, io.BytesIO(b""))
+        body = io.BytesIO(b"")
+        denial = HTTPError("https://api.github.com", 403, "Forbidden", {}, body)
         with patch.dict(m.os.environ, {"GH_TOKEN": "fixture"}), \
                 patch.object(m, "current_tags", return_value={}), \
                 patch.object(m, "urlopen", side_effect=denial) as post, \
@@ -148,6 +174,7 @@ class MaintenanceTests(unittest.TestCase):
                 m.create_historical_ref("0.0.93", self.sha)
             post.assert_called_once()
             push.assert_not_called()
+        self.assertTrue(body.closed)
         # A lost response is accepted only if an exact ref is observed.
         with patch.dict(m.os.environ, {"GH_TOKEN": "fixture"}), \
                 patch.object(m, "current_tags", side_effect=[{}, {ref: self.sha}]), \
@@ -283,7 +310,8 @@ class MaintenanceTests(unittest.TestCase):
     def test_release_never_overwrites_or_retries_denial(self):
         notes = "# 0.1.0\n\nРезультат\nОграничения"
         refs = {"refs/tags/v0.1.0": self.merge, "refs/tags/v0.1.0^{}": self.sha}
-        denial = HTTPError("https://api.github.com", 403, "Forbidden", {}, io.BytesIO(b""))
+        body = io.BytesIO(b"")
+        denial = HTTPError("https://api.github.com", 403, "Forbidden", {}, body)
         with patch.dict(m.os.environ, {"GH_TOKEN": "fixture"}), \
                 patch.object(m, "quality_passed", return_value=True), \
                 patch.object(m, "public_passed", return_value=True), \
@@ -299,6 +327,7 @@ class MaintenanceTests(unittest.TestCase):
             with self.assertRaises(HTTPError):
                 m.publish_release("0.1.0", self.sha, self.sha, {"0.1.0": self.sha}, [])
             post.assert_called_once()
+        self.assertTrue(body.closed)
 
     def test_version_plan(self):
         chain=[self.sha,*reversed(list(m.HISTORICAL.values()))]
