@@ -23,7 +23,7 @@ def is_asset(name):
 def group(name):
     for prefix, category in [
         ("design/references/", "references"), ("assets/brand/", "brand"),
-        ("docs/portal/ecosystem/", "ecosystem"), ("docs/portal/achievements/", "achievements"),
+        ("docs/portal/ecosystem/", "ecosystem"), ("docs/portal/signal-room/", "ecosystem"), ("docs/portal/achievements/", "achievements"),
         ("docs/portal/icons/", "icons"), ("docs/ruble/", "research"),
     ]:
         if name.startswith(prefix):
