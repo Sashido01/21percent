@@ -43,6 +43,8 @@ jobs:
           python3 -B -m unittest discover -s scripts -p test_asset_catalog.py -v
           node --test scripts/asset_transport.test.mjs
           python3 -B scripts/asset_catalog.py --check --baseline "$BASELINE"
+      - name: Test public home contract against generated page
+        run: python3 -m unittest discover -s scripts -p test_public_portal.py -v
       - name: Validate repository
         run: python3 scripts/check_repository.py
       - name: Test resource inventory and clean recovery

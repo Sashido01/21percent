@@ -87,6 +87,35 @@ def probe_share(extra_url=None):
     print("PASS: share HTTP readback; external service rendering requires separate acceptance", flush=True)
 
 
+def check_home_contract(html):
+    """The opening scene is navigation; approved lectures retain their permanent anchor."""
+    check(re.search(r'<main id="main" class="shell">\s*<!-- signal-home:start -->\s*<section id="constellation" class="section signal-home"', html)
+          and '<h1 id="signal-home-title">' in html, "Missing opening SIGNAL ROOM scene")
+    check('<section id="research" class="section lecture-index"' in html
+          and '<h2 id="research-title">Лекции</h2>' in html
+          and 'id="research-catalog"' in html and 'id="research-feed"' in html and 'href="ruble/"' in html,
+          "Missing permanent lecture contents")
+    scene = re.search(r'<!-- signal-home:start -->(.*?)<!-- signal-home:end -->', html, re.S)
+    check(scene is not None, "Missing generated home scene")
+    scene = scene.group(1)
+    check('id="signal-home-map"' in scene and 'data-layout="signal-room"' in scene
+          and 'class="constellation-core"' in scene, "Missing home map")
+    links = re.findall(r'<a class="constellation-node" data-component="([^"]+)" href="([^"]+)"', scene)
+    check(links == [("maximus", "#mascot"), ("arena", "universe/#component-arena"),
+                    ("endurance", "#research"), ("matrix", "#practice"),
+                    ("zion", "universe/#component-zion"), ("oasis", "oasis/")],
+          "Public map destinations differ")
+    check(all('id="' + target[1:] + '"' in html for _, target in links if target.startswith("#")),
+          "Missing local map target")
+    check(scene.count('class="signal-shortcut"') == 4, "Missing home shortcuts")
+    nav = re.search(r'<!-- ecosystem-nav:start -->(.*?)<!-- ecosystem-nav:end -->', html, re.S)
+    labels = re.findall(r'<a href="(#[a-z-]+)"><span class="nav-label">([^<]+)</span></a>', nav.group(1)) if nav else []
+    check(labels == [("#constellation","Главная"),("#research","Лекции"),("#feed","Лента"),
+                     ("#library","Библиотека"),("#practice","Практикум"),("#projects","Проекты"),
+                     ("#community","Сообщество"),("#mascot","Помощник")], "Public navigation labels differ")
+    check(nav.group(1).count("<a ") == 8 and "<small" not in nav.group(1), "Unexpected public menu markup")
+
+
 def probe(expect_current):
     nonce = time.time_ns()
     if expect_current:
@@ -152,8 +181,7 @@ def probe(expect_current):
     check(html_version and js_version and html_version.group(1) == js_version.group(1),
           "Inconsistent deployed versions")
     if expect_current:
-        check('id="research-catalog"' in html and 'id="research-feed"' in html and 'href="ruble/"' in html, 'Missing catalog/feed navigation')
-        check(re.search(r'<main id="main" class="shell">\s*<section id="research" class="section lecture-index"', html) and '<h1 id="research-title">Лекции</h1>' in html, 'Missing root lecture contents')
+        check_home_contract(html)
         check('href="../#research"' in assets['ruble/index.html'][0].decode('utf-8'), 'Missing return to root lecture contents')
         check(re.search(r'<html[^>]+data-theme="dark"', html) and '<meta name="theme-color" content="#0B1016">' in html, 'Missing static dark default')
         check('<h2 id="mascot-title">MAXIMUS</h2>' in html and '@MaximusMD_bot' in html, 'Missing mascot identity or registered username')
@@ -184,10 +212,6 @@ def probe(expect_current):
         # A cache-busting probe alone cannot establish what an ordinary URL serves.
         ordinary_html, _ = fetch("")
         check(ordinary_html == assets[""][0], "Canonical portal differs from fresh probe")
-        nav = re.search(r'<!-- ecosystem-nav:start -->(.*?)<!-- ecosystem-nav:end -->', html, re.S)
-        labels = re.findall(r'<a href="(#[a-z-]+)"><span class="nav-label">([^<]+)</span></a>', nav.group(1)) if nav else []
-        check(labels == [("#research","Лекции"),("#ecosystem","Вселенная"),("#feed","Лента"),("#library","Библиотека"),("#practice","Практикум"),("#projects","Проекты"),("#community","Сообщество"),("#mascot","Помощник")], "Public navigation labels differ")
-        check(nav.group(1).count("<a ") == 8 and "<small" not in nav.group(1), "Unexpected public menu markup")
         css_path = "portal/brand-home.css?v=" + expected
         check('href="' + css_path + '"' in html, "Versioned CSS link missing")
         ordinary_css, _ = fetch(css_path)
