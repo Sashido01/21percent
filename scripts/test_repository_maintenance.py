@@ -65,6 +65,32 @@ class MaintenanceTests(unittest.TestCase):
             successor["merged_at"]="time"
             self.branch["commit"]["sha"]="e"*40
             self.assertIsNone(decide())
+    def test_reviewed_dependabot_duplicate(self):
+        name, sha, replacement = m.SUPERSEDED[98]
+        branch = {"name": name, "commit": {"sha": sha}, "protected": False}
+        pr = {"number": 98, "state": "closed", "merged_at": None,
+              "head": {"ref": name, "sha": sha, "repo": {"full_name": m.REPO}},
+              "base": {"ref": "main", "repo": {"full_name": m.REPO}}}
+        successor = {"number": replacement, "state": "closed", "merged_at": "time",
+                     "merge_commit_sha": self.merge,
+                     "head": {"sha": "d" * 40, "repo": {"full_name": m.REPO}},
+                     "base": {"ref": "main", "repo": {"full_name": m.REPO}}}
+        def decide(opened=(), quality=True, tree="tree"):
+            return m.superseded_branch(branch, pr, set(opened), self.trees,
+                                       [successor], lambda _: tree, lambda _: quality)
+        self.assertIn("verified PR #99", decide())
+        self.assertIsNone(decide([name]))
+        self.assertIsNone(decide(quality=False))
+        self.assertIsNone(decide(tree="different"))
+        branch["protected"] = True
+        self.assertIsNone(decide())
+        branch["protected"] = False
+        branch["commit"]["sha"] = "e" * 40
+        self.assertIsNone(decide())
+        branch["commit"]["sha"] = sha
+        pr["head"]["repo"]["full_name"] = "other/repo"
+        self.assertIsNone(decide())
+
     def test_owner_cancelled_exact_head(self):
         with patch.object(m,"CANCELLED_HEADS",{9:self.sha}):
             def decide(opened=set()):

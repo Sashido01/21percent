@@ -35,7 +35,12 @@ VERSION = re.compile(r"(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\Z")
 SHA = re.compile(r"[0-9a-f]{40}\Z")
 MANAGED = re.compile(r"(?:feature|design|qa|fix|docs|chore|release)/[A-Za-z0-9][A-Za-z0-9._/-]*\Z")
 # Explicitly reviewed duplicate, not a general rule for closed PRs.
-SUPERSEDED = {19: ("feature/unified-visual-research", "98ff4ee772b45231f2382ee5e5a828b6ec55012a", 18)}
+SUPERSEDED = {
+    19: ("feature/unified-visual-research", "98ff4ee772b45231f2382ee5e5a828b6ec55012a", 18),
+    # #98 changes only the upload-artifact pin, included unchanged in #99.
+    98: ("dependabot/github_actions/actions/upload-artifact-7.0.2",
+         "2477c5b3874584e2143b8c172d2560ce8ab966d1", 99),
+}
 
 # Owner explicitly cancelled this closed PR on 01.12.2026; exact immutable head only.
 CANCELLED_HEADS = {66: "ad1423049f71391ade5a6a0ad83abbd0fbbbce70"}
