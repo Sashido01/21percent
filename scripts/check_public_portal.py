@@ -187,6 +187,40 @@ def main():
     parser.add_argument("--attempts", type=int, default=1)
     args = parser.parse_args()
     check(1 <= args.attempts <= 40, "Invalid attempts")
+    # Temporary read-only evidence for the blocking release discrepancy (#108).
+    # No credentials or mutations; remove this diagnostic after collecting the result.
+    if not args.expect_current:
+        try:
+            expected_body = (ROOT / "releases/v0.1.0.md").read_text(encoding="utf-8").strip()
+            request = Request("https://api.github.com/repos/Sashido01/21percent/releases/tags/v0.1.0",
+                              headers={"Accept": "application/vnd.github+json",
+                                       "User-Agent": "21percent-release-readback",
+                                       "X-GitHub-Api-Version": "2022-11-28"})
+            with urlopen(request, timeout=15) as response:
+                release = json.loads(response.read(250_001))
+            body = release.get("body")
+            evidence = {
+                "id_is_int": isinstance(release.get("id"), int),
+                "tag_name": release.get("tag_name"),
+                "name": release.get("name"),
+                "draft": release.get("draft"),
+                "prerelease": release.get("prerelease"),
+                "published": bool(release.get("published_at")),
+                "body_exact": body == expected_body,
+                "body_trimmed_equal": isinstance(body, str) and body.strip() == expected_body,
+                "body_crlf_normalized_equal": isinstance(body, str) and body.replace("\r\n", "\n") == expected_body,
+                "body_len": len(body) if isinstance(body, str) else None,
+                "expected_len": len(expected_body),
+                "body_sha256": hashlib.sha256(body.encode()).hexdigest() if isinstance(body, str) else None,
+                "expected_sha256": hashlib.sha256(expected_body.encode()).hexdigest(),
+            }
+            print("RELEASE_READBACK " + json.dumps(evidence, ensure_ascii=True), flush=True)
+        except (OSError, ValueError, TypeError) as exc:
+            if isinstance(exc, HTTPError):
+                print("RELEASE_READBACK HTTP " + str(exc.code), flush=True)
+                exc.close()
+            else:
+                print("RELEASE_READBACK " + type(exc).__name__, flush=True)
     for attempt in range(1, args.attempts + 1):
         try:
             probe(args.expect_current)
