@@ -56,8 +56,10 @@ def api(path, **params):
             with urlopen(request, timeout=20) as response:
                 return json.load(response)
         except (HTTPError, URLError, TimeoutError) as exc:
-            if isinstance(exc, HTTPError) and exc.code not in (429, 500, 502, 503, 504):
-                raise
+            if isinstance(exc, HTTPError):
+                exc.close()  # HTTPError owns a response body even on failure.
+                if exc.code not in (429, 500, 502, 503, 504):
+                    raise
             if attempt == 2:
                 raise
             time.sleep(2 ** attempt)
@@ -306,7 +308,9 @@ def publish_release(version, commit, tip, plan, opened):
                 raise RuntimeError("Unexpected release create status")
             result = json.load(response)
         verify_release_record(result, version, notes)
-    except (HTTPError, URLError, TimeoutError):
+    except (HTTPError, URLError, TimeoutError) as exc:
+        if isinstance(exc, HTTPError):
+            exc.close()
         # No retry of a write; verify actual server state if the response was lost.
         if find_release(version) is None:
             raise
@@ -348,7 +352,9 @@ def create_historical_ref(version, commit):
             if response.status != 201:
                 raise RuntimeError("Unexpected create-ref status")
             result = json.load(response)
-    except (HTTPError, URLError, TimeoutError):
+    except (HTTPError, URLError, TimeoutError) as exc:
+        if isinstance(exc, HTTPError):
+            exc.close()
         # A concurrent creator or uncertain network result may have made the
         # exact tag. Inspect only; never perform a second write.
         if tag_status(current_tags(), version, commit) == "ok":
