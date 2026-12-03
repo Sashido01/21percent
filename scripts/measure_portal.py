@@ -448,6 +448,64 @@ def measure_renderer_work(dev, proc, origins, route):
     return report
 
 
+
+# Temporary #92 experiment. The variant is served from a private temporary directory,
+# never written to the deployed checkout. Identical image bytes; delivery only changes.
+def experiment_icon_delivery(dev, proc, current_url):
+    paths = ["portal/maximus-icon.webp","portal/ecosystem/arena.svg","portal/ecosystem/matrix.svg","portal/ecosystem/endurance.svg","portal/ecosystem/zion.svg","portal/ecosystem/oasis.svg"]
+    with tempfile.TemporaryDirectory(prefix="21-icon-delivery-") as tmp:
+        variant = Path(tmp) / "docs"
+        shutil.copytree(ROOT / "docs", variant)
+        home = variant / "index.html"
+        html = home.read_text(encoding="utf-8")
+        original_size = len(html.encode("utf-8"))
+        icon_bytes = 0
+        for path in paths:
+            raw = (variant / path).read_bytes()
+            icon_bytes += len(raw)
+            mime = "image/webp" if path.endswith(".webp") else "image/svg+xml"
+            old = 'src="' + path + '"'
+            ensure(html.count(old) == 1, "Expected exactly one ecosystem icon")
+            html = html.replace(old, 'src="data:' + mime + ';base64,' +
+                                base64.b64encode(raw).decode("ascii") + '"', 1)
+        home.write_text(html, encoding="utf-8")
+        report = {"scope": "six ecosystem icons only; exact bytes, different delivery",
+                  "icon_count": len(paths), "icon_bytes": icon_bytes,
+                  "external_html_bytes": original_size,
+                  "inline_html_bytes": len(html.encode("utf-8")),
+                  "cache_modes": {}}
+        with serve(variant) as inline_url:
+            origins = {"baseline": current_url, "current": inline_url}
+            for disabled in (True, False):
+                dev.call("Network.setCacheDisabled", cacheDisabled=disabled)
+                samples = {key: [] for key in origins}
+                nav_samples = {key: [] for key in origins}
+                for i in range(NAV_REPEATS):
+                    for key in (("baseline", "current") if i % 2 == 0 else ("current", "baseline")):
+                        url = origins[key] + "index.html"
+                        navigate(dev, proc, url)
+                        ensure(dev.evaluate("window.__labErrors===0"), "Icon preload error")
+                        sample = trace_renderer_sample(dev, proc, url)
+                        ensure(dev.evaluate("window.__labErrors===0"), "Icon experiment page error")
+                        ensure(dev.evaluate("""(()=>{const icons=[...document.querySelectorAll('.universe-symbol img')];
+                            return icons.length===6 && icons.every(i=>i.complete&&i.naturalWidth>0&&i.naturalHeight>0&&i.width===64&&i.height===64);})()"""),
+                            "Icon experiment: incomplete or changed icon dimensions")
+                        samples[key].append(sample)
+                        nav_samples[key].append(dev.evaluate("""(()=>{const n=performance.getEntriesByType('navigation')[0];
+                            return {dcl_ms:n.domContentLoadedEventEnd,load_ms:n.loadEventEnd,
+                                transfer_bytes:[n,...performance.getEntriesByType('resource')].reduce((a,r)=>a+r.transferSize,0)};})()"""))
+                nav_delta = {}
+                for metric in nav_samples["baseline"][0]:
+                    delta = [b[metric]-a[metric] for a,b in zip(nav_samples["baseline"],nav_samples["current"])]
+                    nav_delta[metric] = {"n":len(delta),"min":round(min(delta),3),
+                        "median":round(statistics.median(delta),3),"max":round(max(delta),3)}
+                report["cache_modes"]["disabled" if disabled else "enabled"] = {
+                    "trace": paired_renderer_summary(samples),
+                    "navigation": {k:summarize_records(v) for k,v in nav_samples.items()},
+                    "navigation_delta": nav_delta}
+        return report
+
+
 def baseline_provenance(path):
     provenance = json.loads(path.read_text(encoding="utf-8"))["provenance"]
     for key in ("integrated_sha", "tree_sha"):
@@ -708,6 +766,8 @@ def measure(chrome, compare_baseline=False, compare_universe=False):
                     report["resource_attribution"] = paired_resource_measurement(dev, proc, url)
                 if compare_universe:
                     report["universe_attribution"] = paired_resource_measurement(dev, proc, url, universe=True)
+                if compare_baseline:
+                    report["icon_delivery_experiment"] = experiment_icon_delivery(dev, proc, url)
                 report["page_errors_observed"] = 0
             finally:
                 try:
@@ -766,6 +826,8 @@ def main():
                         "cache_modes": attribution["renderer_attribution"]}
             print("PORTAL_RENDERER " + json.dumps(renderer, sort_keys=True), flush=True)
         report = {name: value for name, value in report.items() if name != key}
+    if "icon_delivery_experiment" in report:
+        print("ICON_DELIVERY_EXPERIMENT " + json.dumps(report.pop("icon_delivery_experiment"), sort_keys=True), flush=True)
     print("PORTAL_PERFORMANCE " + json.dumps(report, ensure_ascii=False, sort_keys=True), flush=True)
 
 
