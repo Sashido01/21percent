@@ -8,7 +8,9 @@ from measure_portal import (summarize, summarize_records, resource_summary, comp
                             navigation_resource_totals, baseline_provenance,
                             navigation_phases, paired_phase_summary, NAV_PHASE_BOUNDARIES,
                             renderer_trace_summary, paired_renderer_summary, interval_union,
-                            read_trace, TRACE_START, TRACE_END)
+                            read_trace, trace_phase_summary, trace_renderer_sample,
+                            TRACE_START, TRACE_END, TRACE_DOCUMENT, TRACE_INTERACTIVE,
+                            TRACE_DCL, TRACE_LOAD, TRACE_PHASES)
 
 
 class MeasurementSummaryTest(unittest.TestCase):
@@ -154,6 +156,8 @@ class RendererWorkTest(unittest.TestCase):
 
     def trace(self):
         return [self.marker(TRACE_START, 1000), self.marker(TRACE_END, 11000),
+                self.marker(TRACE_DOCUMENT, 2000), self.marker(TRACE_INTERACTIVE, 4000),
+                self.marker(TRACE_DCL, 7000), self.marker(TRACE_LOAD, 9000),
                 self.event("RunTask", 500, 7000), self.event("RunTask", 8000, 4000),
                 self.event("EvaluateScript", 2000, 3000), self.event("FunctionCall", 3000, 3000),
                 self.event("Layout", 6000, 500), self.event("UpdateLayoutTree", 6500, 700),
@@ -174,9 +178,9 @@ class RendererWorkTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 renderer_trace_summary(trace)
         with self.assertRaisesRegex(ValueError, "Missing required"):
-            renderer_trace_summary(self.trace()[:2])
+            renderer_trace_summary(self.trace()[:6])
         trace = self.trace()
-        trace[2]["dur"] = -1
+        next(e for e in trace if e["name"] == "RunTask")["dur"] = -1
         with self.assertRaises(ValueError):
             renderer_trace_summary(trace)
 
@@ -196,6 +200,47 @@ class RendererWorkTest(unittest.TestCase):
                          {"n": 5, "min": -2, "median": 0, "max": 2})
         with self.assertRaises(ValueError):
             paired_renderer_summary({"baseline": [row] * 5, "current": current[:-1]})
+
+    def test_phase_partition_crossing_overlap_and_zero_window(self):
+        groups = {"layout": [(1000, 4000), (3000, 7000), (7000, 8000)],
+                  "style": [(2500, 5000), (4000, 7500)]}
+        result = trace_phase_summary(groups, [1000, 2000, 4000, 4000, 7000, 8000])
+        self.assertEqual(result["interactive_to_dcl_window_ms"], 0)
+        self.assertEqual(result["interactive_to_dcl_layout_event_ms"], 0)
+        self.assertEqual(result["before_document_layout_event_count"], 1)
+        self.assertEqual(result["document_to_interactive_layout_event_count"], 1)
+        self.assertEqual(result["load_to_ready_layout_event_count"], 1)
+        self.assertEqual(sum(result[f"{p}_layout_event_count"] for p in TRACE_PHASES), 3)
+        self.assertAlmostEqual(sum(result[f"{p}_layout_event_ms"] for p in TRACE_PHASES), 7)
+        self.assertAlmostEqual(sum(result[f"{p}_style_event_ms"] for p in TRACE_PHASES), 5)
+        with self.assertRaisesRegex(ValueError, "Nonmonotonic"):
+            trace_phase_summary(groups, [1000, 2000, 4000, 3000, 7000, 8000])
+
+    def test_missing_or_changed_lifecycle_marker(self):
+        trace = self.trace()
+        trace.pop(2)
+        with self.assertRaisesRegex(ValueError, "marker"):
+            renderer_trace_summary(trace)
+        trace = self.trace()
+        trace[3]["tid"] = 9
+        self.assertIsNone(renderer_trace_summary(trace))
+
+    def test_lifecycle_script_removed_on_trace_failure(self):
+        from unittest.mock import patch
+        dev = Mock()
+        dev.call.side_effect = [{"identifier": "fixture"}, RuntimeError("trace failed"), {}]
+        with self.assertRaisesRegex(RuntimeError, "trace failed"):
+            trace_renderer_sample(dev, Mock(), "http://127.0.0.1/")
+        dev.call.assert_called_with("Page.removeScriptToEvaluateOnNewDocument",
+                                    identifier="fixture")
+        with patch("measure_portal.navigate", side_effect=ValueError("navigation failed")), \
+                patch("measure_portal.read_trace", return_value=[]):
+            dev = Mock()
+            dev.call.side_effect = [{"identifier": "fixture"}, {}, ({}, {"stream": "s"}), {}]
+            with self.assertRaisesRegex(ValueError, "navigation failed"):
+                trace_renderer_sample(dev, Mock(), "http://127.0.0.1/")
+            dev.call.assert_called_with("Page.removeScriptToEvaluateOnNewDocument",
+                                        identifier="fixture")
 
     def test_trace_stream_closed_on_success_and_failure(self):
         dev = Mock()
