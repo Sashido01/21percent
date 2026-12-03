@@ -187,6 +187,26 @@ def main():
     parser.add_argument("--attempts", type=int, default=1)
     args = parser.parse_args()
     check(1 <= args.attempts <= 40, "Invalid attempts")
+    # Read-only diagnostic for the exact URL reported by the owner in #113.
+    if not args.expect_current:
+        expected_html = (ROOT / "docs/index.html").read_bytes()
+        expected_image = (ROOT / "docs/portal/social-preview-dark.png").read_bytes()
+        legacy_image = (ROOT / "docs/portal/social-preview.png").read_bytes()
+        for ua in ("21percent-public-portal-qa", "TelegramBot (like TwitterBot)"):
+            for suffix in ("", "?utm_source=chatgpt.com"):
+                request = Request(BASE + suffix, headers={"User-Agent": ua})
+                with urlopen(request, timeout=15) as response:
+                    body = response.read(2_000_001)
+                    check(response.status == 200 and response.headers.get_content_type() == "text/html", "Invalid page response")
+                    check(body == expected_html, "Unexpected HTML bytes for " + suffix + " / " + ua)
+                    check_share_metadata(body.decode("utf-8"), BASE)
+                    print("TELEGRAM_PAGE_READBACK " + json.dumps({"ua": ua, "suffix": suffix, "sha256": hashlib.sha256(body).hexdigest(), "final_url": response.geturl(), "cache": response.headers.get("Age"), "exact": True}), flush=True)
+            request = Request(BASE + "portal/social-preview-dark.png", headers={"User-Agent": ua})
+            with urlopen(request, timeout=15) as response:
+                body = response.read(500_001)
+                check(response.status == 200 and response.headers.get_content_type() == "image/png", "Invalid preview image response")
+                check(body == expected_image and body != legacy_image, "Incorrect dark image bytes")
+                print("TELEGRAM_IMAGE_READBACK " + json.dumps({"ua": ua, "sha256": hashlib.sha256(body).hexdigest(), "bytes": len(body), "exact_dark": True, "matches_legacy_light": False, "cache": response.headers.get("Age")}), flush=True)
     for attempt in range(1, args.attempts + 1):
         try:
             probe(args.expect_current)
