@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Repeatable local Chromium lab measurements; not field Core Web Vitals."""
 import argparse
+import base64
 from contextlib import contextmanager
 import io
 import json
@@ -234,52 +235,114 @@ def paired_phase_summary(samples):
 
 
 
-# The metrics are cumulative renderer/session counters, not navigation timing.
-# Compare snapshots only within the same isolate, on a same-origin reload.
-RENDERER_DURATIONS = ("ScriptDuration", "V8CompileDuration", "LayoutDuration",
-                      "RecalcStyleDuration", "TaskDuration", "DevToolsCommandDuration")
-RENDERER_COUNTS = ("LayoutCount", "RecalcStyleCount")
+# Use a bounded trace instead of subtracting counters that may reset on navigation.
+TRACE_START = "21-lab-renderer-start"
+TRACE_END = "21-lab-renderer-end"
+TRACE_LIMIT = 8 * 1024 * 1024
+TRACE_GROUPS = {
+    "task": {"RunTask"},
+    "script": {"EvaluateScript", "FunctionCall"},
+    "compile": {"V8.CompileScript", "V8.CompileCode", "CompileScript"},
+    "layout": {"Layout"},
+    "style": {"UpdateLayoutTree", "RecalculateStyles"},
+}
 
 
-def renderer_snapshot(dev):
-    isolate = dev.call("Runtime.getIsolateId")["id"]
-    metrics = dev.call("Performance.getMetrics")["metrics"]
-    return isolate, metrics
+def read_trace(dev, complete):
+    handle = complete.get("stream")
+    if not isinstance(handle, str) or not handle:
+        raise ValueError("Missing trace stream")
+    try:
+        if complete.get("dataLossOccurred") is not False:
+            raise ValueError("Trace data loss or missing status")
+        data = bytearray()
+        for _ in range(TRACE_LIMIT // 65536 + 1):
+            row = dev.call("IO.read", handle=handle, size=65536)
+            text = row["data"]
+            chunk = base64.b64decode(text, validate=True) if row.get("base64Encoded") else text.encode("utf-8")
+            data.extend(chunk)
+            if len(data) > TRACE_LIMIT:
+                raise ValueError("Trace exceeds bounded size")
+            if row.get("eof"):
+                result = json.loads(data)
+                if not isinstance(result.get("traceEvents"), list):
+                    raise ValueError("Missing trace events")
+                return result["traceEvents"]
+            if not chunk:
+                raise ValueError("Empty trace chunk before EOF")
+        raise ValueError("Trace exceeds bounded read count")
+    finally:
+        dev.call("IO.close", handle=handle)
 
 
-def renderer_delta(before, after):
-    """Return bounded-window deltas; a changed renderer is not comparable."""
-    before_id, before_rows = before
-    after_id, after_rows = after
-    if not isinstance(before_id, str) or not before_id or not isinstance(after_id, str) or not after_id:
-        raise ValueError("Invalid isolate identity")
-    if before_id != after_id:
+def trace_renderer_sample(dev, proc, url):
+    dev.call("Tracing.start", transferMode="ReturnAsStream", streamFormat="json",
+             traceConfig={"recordMode": "recordUntilFull",
+                          "includedCategories": ["devtools.timeline",
+                              "disabled-by-default-devtools.timeline", "toplevel", "v8"]})
+    try:
+        dev.evaluate("console.timeStamp(" + json.dumps(TRACE_START) + ")")
+        navigate(dev, proc, url)
+        dev.evaluate("console.timeStamp(" + json.dumps(TRACE_END) + ")")
+    finally:
+        _, complete = dev.call("Tracing.end", _event="Tracing.tracingComplete")
+        events = read_trace(dev, complete)
+    return renderer_trace_summary(events)
+
+
+def interval_union(intervals):
+    total = 0
+    right = -1
+    for start, end in sorted(intervals):
+        if start > right:
+            total += end - start
+        elif end > right:
+            total += end - right
+        right = max(right, end)
+    return total
+
+
+def renderer_trace_summary(events):
+    def marker(label):
+        matches = [e for e in events if e.get("name") == "TimeStamp"
+                   and e.get("args", {}).get("data", {}).get("message") == label]
+        if len(matches) != 1:
+            raise ValueError("Missing or duplicate renderer trace marker")
+        event = matches[0]
+        if type(event.get("ts")) not in (int, float) or not math.isfinite(event["ts"]):
+            raise ValueError("Invalid trace marker timestamp")
+        if type(event.get("pid")) is not int or type(event.get("tid")) is not int:
+            raise ValueError("Invalid trace marker thread")
+        return event
+
+    a, b = marker(TRACE_START), marker(TRACE_END)
+    start, end = a["ts"], b["ts"]
+    if end <= start:
+        raise ValueError("Nonmonotonic trace markers")
+    thread = (a["pid"], a["tid"])
+    if thread != (b["pid"], b["tid"]):
         return None
-
-    def values(rows):
-        required = ("Timestamp",) + RENDERER_DURATIONS + RENDERER_COUNTS
-        result = {}
-        for row in rows:
-            key = row["name"]
-            if key not in required:
-                continue
-            value = row["value"]
-            if key in result or type(value) not in (int, float) or not math.isfinite(value) or value < 0:
-                raise ValueError("Invalid renderer metric")
-            if key in RENDERER_COUNTS and value != int(value):
-                raise ValueError("Invalid renderer count")
-            result[key] = value
-        if set(result) != set(required):
-            raise ValueError("Incomplete renderer metrics")
-        return result
-
-    a, b = values(before_rows), values(after_rows)
-    delta = {key: b[key] - a[key] for key in a}
-    if delta["Timestamp"] <= 0 or any(value < 0 for value in delta.values()):
-        raise ValueError("Renderer metrics are not monotonic")
-    return {"window_ms": delta["Timestamp"] * 1000,
-            **{key + "_ms": delta[key] * 1000 for key in RENDERER_DURATIONS},
-            **{key: int(delta[key]) for key in RENDERER_COUNTS}}
+    groups = {key: [] for key in TRACE_GROUPS}
+    names = {name: key for key, values in TRACE_GROUPS.items() for name in values}
+    for event in events:
+        if (event.get("pid"), event.get("tid")) != thread or event.get("name") not in names:
+            continue
+        if event.get("ph") != "X":
+            continue  # Only completed duration events; no guesses about async spans.
+        ts, dur = event.get("ts"), event.get("dur")
+        if any(type(x) not in (int, float) or not math.isfinite(x) or x < 0 for x in (ts, dur)):
+            raise ValueError("Invalid trace duration")
+        left, right = max(start, ts), min(end, ts + dur)
+        if right > left:
+            groups[names[event["name"]]].append((left, right))
+    # A loaded portal must produce task, script, layout and style events.
+    # Compilation may legitimately be absent (e.g. cached code).
+    if any(not groups[key] for key in ("task", "script", "layout", "style")):
+        raise ValueError("Missing required renderer trace events: " +
+                         ",".join(key for key in ("task", "script", "layout", "style") if not groups[key]))
+    return {"window_ms": (end - start) / 1000,
+            **{key + "_event_ms": interval_union(rows) / 1000 for key, rows in groups.items()},
+            **{key + "_event_count": len(rows) for key, rows in groups.items()}}
 
 
 def paired_renderer_summary(samples):
@@ -288,11 +351,11 @@ def paired_renderer_summary(samples):
         raise ValueError("Incomplete paired renderer sample")
     dropped = sum(a is None or b is None for a, b in
                   zip(samples["baseline"], samples["current"]))
-    method = ("same-origin reload; cumulative CDP metric deltas; same isolate; "
-              "window includes navigation readiness and CDP overhead; not CPU-exclusive")
+    method = ("same-origin reload; trace marker window on one renderer thread; "
+              "union of completed events within each category; overlapping categories not additive")
     if dropped:
         return {"status": "NOT_COMPARABLE", "method": method,
-                "changed_isolate_pairs": dropped, "expected_pairs": NAV_REPEATS}
+                "changed_thread_pairs": dropped, "expected_pairs": NAV_REPEATS}
     baseline, current = samples["baseline"], samples["current"]
     if any(set(row) != set(baseline[0]) for row in baseline + current):
         raise ValueError("Inconsistent renderer sample records")
@@ -302,7 +365,7 @@ def paired_renderer_summary(samples):
         deltas[key] = {"n": len(differences), "min": round(min(differences), 3),
                        "median": round(statistics.median(differences), 3),
                        "max": round(max(differences), 3)}
-    return {"status": "OBSERVED", "method": method, "changed_isolate_pairs": 0,
+    return {"status": "OBSERVED", "method": method, "changed_thread_pairs": 0,
             "baseline": summarize_records(baseline), "current": summarize_records(current),
             "paired_delta": deltas}
 
@@ -317,14 +380,11 @@ def measure_renderer_work(dev, proc, origins, route):
             order = ("baseline", "current") if i % 2 == 0 else ("current", "baseline")
             for key in order:
                 url = origins[key] + route
-                # Establish this origin before taking a cumulative snapshot.
                 navigate(dev, proc, url)
                 ensure(dev.evaluate("window.__labErrors===0"), "Page error during renderer preload")
-                before = renderer_snapshot(dev)
-                navigate(dev, proc, url)
-                after = renderer_snapshot(dev)
+                sample = trace_renderer_sample(dev, proc, url)
                 ensure(dev.evaluate("window.__labErrors===0"), "Page error during renderer measurement")
-                samples[key].append(renderer_delta(before, after))
+                samples[key].append(sample)
         report["disabled" if disabled else "enabled"] = paired_renderer_summary(samples)
     return report
 

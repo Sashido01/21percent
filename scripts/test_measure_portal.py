@@ -1,13 +1,14 @@
 import json
 import tempfile
 import unittest
+from unittest.mock import Mock
 from pathlib import Path
 
 from measure_portal import (summarize, summarize_records, resource_summary, compare_resources,
                             navigation_resource_totals, baseline_provenance,
                             navigation_phases, paired_phase_summary, NAV_PHASE_BOUNDARIES,
-                            renderer_delta, paired_renderer_summary, RENDERER_DURATIONS,
-                            RENDERER_COUNTS)
+                            renderer_trace_summary, paired_renderer_summary, interval_union,
+                            read_trace, TRACE_START, TRACE_END)
 
 
 class MeasurementSummaryTest(unittest.TestCase):
@@ -144,45 +145,68 @@ class NavigationPhasesTest(unittest.TestCase):
 
 
 class RendererWorkTest(unittest.TestCase):
-    def snapshot(self, offset=0, isolate="same"):
-        values = {"Timestamp": 100 + offset,
-                  **{key: 10 + offset for key in RENDERER_DURATIONS},
-                  **{key: 3 + offset for key in RENDERER_COUNTS}}
-        return isolate, [{"name": key, "value": value} for key, value in values.items()]
+    def marker(self, label, ts, pid=1, tid=2):
+        return {"name": "TimeStamp", "ts": ts, "pid": pid, "tid": tid,
+                "args": {"data": {"message": label}}}
 
-    def test_seconds_and_counts(self):
-        result = renderer_delta(self.snapshot(), self.snapshot(1))
-        self.assertEqual(result["window_ms"], 1000)
-        self.assertEqual(result["ScriptDuration_ms"], 1000)
-        self.assertEqual(result["LayoutCount"], 1)
+    def event(self, name, ts, dur, pid=1, tid=2):
+        return {"name": name, "ts": ts, "dur": dur, "pid": pid, "tid": tid, "ph": "X"}
 
-    def test_changed_isolate_is_not_comparable(self):
-        self.assertIsNone(renderer_delta(self.snapshot(), self.snapshot(1, "other")))
-        row = renderer_delta(self.snapshot(), self.snapshot(1))
+    def trace(self):
+        return [self.marker(TRACE_START, 1000), self.marker(TRACE_END, 11000),
+                self.event("RunTask", 500, 7000), self.event("RunTask", 8000, 4000),
+                self.event("EvaluateScript", 2000, 3000), self.event("FunctionCall", 3000, 3000),
+                self.event("Layout", 6000, 500), self.event("UpdateLayoutTree", 6500, 700),
+                self.event("Layout", 1000, 9000, pid=9)]
+
+    def test_trace_union_clipping_and_thread_filter(self):
+        report = renderer_trace_summary(self.trace())
+        self.assertEqual(report["window_ms"], 10)
+        self.assertEqual(report["task_event_ms"], 9.5)
+        self.assertEqual(report["script_event_ms"], 4)
+        self.assertEqual(report["layout_event_ms"], .5)
+        self.assertEqual(report["compile_event_count"], 0)
+        self.assertEqual(interval_union([(0, 2), (1, 3), (4, 5)]), 4)
+
+    def test_missing_duplicate_and_bad_markers(self):
+        for trace in (self.trace()[1:], self.trace() + [self.marker(TRACE_START, 5)],
+                      [self.marker(TRACE_START, 30), self.marker(TRACE_END, 20)]):
+            with self.assertRaises(ValueError):
+                renderer_trace_summary(trace)
+        with self.assertRaisesRegex(ValueError, "Missing required"):
+            renderer_trace_summary(self.trace()[:2])
+        trace = self.trace()
+        trace[2]["dur"] = -1
+        with self.assertRaises(ValueError):
+            renderer_trace_summary(trace)
+
+    def test_changed_thread_not_comparable_and_signed_pairs(self):
+        trace = self.trace()
+        trace[1]["pid"] = 9
+        self.assertIsNone(renderer_trace_summary(trace))
+        row = renderer_trace_summary(self.trace())
         report = paired_renderer_summary({"baseline": [row] * 5, "current": [None] + [row] * 4})
         self.assertEqual(report["status"], "NOT_COMPARABLE")
-        self.assertEqual(report["changed_isolate_pairs"], 1)
+        self.assertEqual(report["changed_thread_pairs"], 1)
         self.assertNotIn("paired_delta", report)
-
-    def test_reject_invalid_snapshots(self):
-        with self.assertRaisesRegex(ValueError, "monotonic"):
-            renderer_delta(self.snapshot(2), self.snapshot(1))
-        isolate, rows = self.snapshot(1)
-        for invalid in (rows[:-1], rows + [rows[0]],
-                        [{**r, "value": True} if r["name"] == "ScriptDuration" else r for r in rows],
-                        [{**r, "value": 1.5} if r["name"] == "LayoutCount" else r for r in rows]):
-            with self.assertRaises(ValueError):
-                renderer_delta(self.snapshot(), (isolate, invalid))
-
-    def test_signed_pairs(self):
-        baseline = [renderer_delta(self.snapshot(), self.snapshot(2)) for _ in range(5)]
-        current = [renderer_delta(self.snapshot(), self.snapshot(i)) for i in (1, 1, 2, 3, 4)]
-        report = paired_renderer_summary({"baseline": baseline, "current": current})
-        self.assertEqual(report["status"], "OBSERVED")
-        self.assertEqual(report["paired_delta"]["LayoutCount"],
-                         {"n": 5, "min": -1, "median": 0, "max": 2})
+        current = [{**row, "task_event_ms": row["task_event_ms"] + delta}
+                   for delta in (-2, -1, 0, 1, 2)]
+        report = paired_renderer_summary({"baseline": [row] * 5, "current": current})
+        self.assertEqual(report["paired_delta"]["task_event_ms"],
+                         {"n": 5, "min": -2, "median": 0, "max": 2})
         with self.assertRaises(ValueError):
-            paired_renderer_summary({"baseline": baseline, "current": current[:-1]})
+            paired_renderer_summary({"baseline": [row] * 5, "current": current[:-1]})
+
+    def test_trace_stream_closed_on_success_and_failure(self):
+        dev = Mock()
+        dev.call.side_effect = [{"data": '{"traceEvents":[]}', "eof": True}, {}]
+        self.assertEqual(read_trace(dev, {"stream": "s", "dataLossOccurred": False}), [])
+        dev.call.assert_called_with("IO.close", handle="s")
+        dev.reset_mock(side_effect=True)
+        with self.assertRaisesRegex(ValueError, "data loss"):
+            read_trace(dev, {"stream": "s", "dataLossOccurred": True})
+        dev.call.assert_called_once_with("IO.close", handle="s")
+
 
 
 if __name__ == "__main__":

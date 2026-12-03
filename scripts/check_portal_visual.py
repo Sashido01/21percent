@@ -170,14 +170,24 @@ class DevTools:
             if opcode==10: continue
             chunks.append(payload)
             if a&128: return json.loads(b"".join(chunks))
-    def call(self,method,**params):
+    def call(self,method,*,_event=None,**params):
         self.seq+=1
         self.send(json.dumps({"id":self.seq,"method":method,"params":params}).encode())
+        result=event=None
+        deadline=time.monotonic()+20
         while True:
+            if _event:
+                ensure(time.monotonic()<deadline,f"{method}: event timeout")
             data=self.read_message()
             if data.get("id")==self.seq:
                 ensure("error" not in data,f"{method}: {data.get('error')}")
-                return data["result"]
+                result=data["result"]
+                if _event is None:
+                    return result
+            elif _event and data.get("method")==_event:
+                event=data["params"]
+            if result is not None and event is not None:
+                return result,event
     def evaluate(self,expression):
         data=self.call("Runtime.evaluate",expression=expression,returnByValue=True,awaitPromise=True)
         ensure("exceptionDetails" not in data,"JavaScript evaluation failed: "+expression)
