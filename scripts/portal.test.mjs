@@ -590,7 +590,8 @@ test('SIGNAL ROOM core and six native nodes follow the registry and row-major or
  assert.ok(css.includes('grid-template-areas:"maximus core arena" "endurance core matrix" "zion core oasis"'));
  assert.ok(css.includes('.constellation-core')&&home.includes('.constellation-core'));
  assert.ok(!map.includes('signal-room-light.webp')&&!map.includes('signal-room-dark.webp'));
- assert.ok(map.includes('class="constellation-core-art" src="../portal/signal-room/core.svg" alt="" width="240" height="300"'));
+ assert.ok(map.includes('class="constellation-core-art" src="../portal/signal-room/core-concept.webp" alt="" width="320" height="400"'));
+ assert.ok(map.includes('class="constellation-core-caption"')&&!map.includes('src="../portal/signal-room/core.svg"'));
  assert.ok(map.includes('class="scene-field" viewBox="0 0 1000 520" preserveAspectRatio="none" aria-hidden="true" focusable="false"'));
  assert.equal([...map.matchAll(/class="scene-wire" d="M[^"<]*C/g)].length,6);
  assert.equal([...map.matchAll(/class="scene-halo"/g)].length,6);
@@ -631,4 +632,21 @@ test('Public ecosystem copy contains functions and availability, not naming back
  assert.equal((u.match(/<dt>Польза участнику<\/dt>/g)||[]).length,6);
  assert.equal((u.match(/<dt>Фактическое состояние<\/dt>/g)||[]).length,6);
  assert.ok(u.includes('21% — название клуба, а не обещанная доходность.'));
+});
+
+test('Concept core is the exact isolated transparent 320×400 asset on both routes',async()=>{
+ const {createHash}=await import('node:crypto');
+ const bytes=readFileSync(new URL('../docs/portal/signal-room/core-concept.webp',import.meta.url));
+ assert.equal(bytes.length,41290);
+ assert.equal(createHash('sha256').update(bytes).digest('hex'),'6e0d778de41a5a5a79b9cfe4b0e12919b469fef8042b7c0fd4c5b338811eb8ba');
+ assert.equal(bytes.toString('ascii',0,4),'RIFF');
+ assert.equal(bytes.toString('ascii',8,16),'WEBPVP8X');
+ assert.equal(bytes[20]&16,16,'alpha channel');
+ assert.equal(bytes.readUIntLE(24,3)+1,320);
+ assert.equal(bytes.readUIntLE(27,3)+1,400);
+ for(const [path,prefix] of [['index.html',''],['universe/index.html','../']]){
+  const html=readFileSync(new URL('../docs/'+path,import.meta.url),'utf8');
+  assert.ok(html.includes('class="constellation-core-art" src="'+prefix+'portal/signal-room/core-concept.webp" alt="" width="320" height="400"'));
+  assert.ok(!html.includes('src="'+prefix+'portal/signal-room/core.svg"'));
+ }
 });
