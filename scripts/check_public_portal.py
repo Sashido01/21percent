@@ -9,6 +9,7 @@ import time
 from urllib.parse import urljoin, urlsplit
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError
+from social_metadata import check_share_metadata
 
 ROOT = Path(__file__).resolve().parents[1]
 BASE = "https://sashido01.github.io/21percent/"
@@ -116,7 +117,8 @@ def probe(expect_current):
         universe_html = assets['universe/'][0].decode('utf-8')
         check(universe_html.count('src="../portal/maximus-icon.webp"') == 2 and 'src="../portal/mascot.svg"' not in universe_html, 'Missing active MAXIMUS on public universe')
         check('id="community-idea"' in html and 'href="https://github.com/Sashido01/21percent/issues/new?template=idea.md"' in html and 'href="https://t.me/MaximusMD_bot"' in html, 'Missing community entry links')
-        check('property="og:image" content="' + BASE + 'portal/social-preview-dark.png"' in html, 'Missing dark social preview')
+        for route in ("", "universe/", "oasis/"):
+            check_share_metadata(assets[route][0].decode("utf-8"), BASE, route)
         check('id="live-text"' in assets['ruble/index.html'][0].decode('utf-8') and 'data-faq-item' in assets['ruble/index.html'][0].decode('utf-8') and 'data-presentation-mode="living-canvas"' in assets['ruble/index.html'][0].decode('utf-8'), 'Missing single visual-first living map or full content')
         check('href="universe/"' in html and 'id="constellation"' in assets['universe/'][0].decode('utf-8'), 'Missing universe route')
         check('href="oasis/"' in html and 'id="oasis-form"' in assets['oasis/'][0].decode('utf-8'), 'Missing OASIS route')
@@ -162,6 +164,10 @@ def probe(expect_current):
         check(("from './content.mjs?v=" + expected + "';").encode("utf-8") in ordinary_app, "Versioned content import missing")
         ordinary_content, _ = fetch(content_path)
         check(ordinary_content == assets["portal/content.mjs"][0], "Linked content differs from fresh probe")
+        for path in ("oasis/", "portal/social-preview-dark.png"):
+            ordinary, _ = fetch(path)
+            check(ordinary == assets[path][0], "Canonical preview resource differs from fresh probe: " + path)
+        print("PASS: dark social metadata and ordinary preview URL match fresh bytes", flush=True)
         print("PASS: canonical portal and exact linked CSS/app/content match fresh bytes; eight Russian menu labels", flush=True)
         for path, (body, _) in assets.items():
             local = ROOT / "docs" / (path or "index.html")
