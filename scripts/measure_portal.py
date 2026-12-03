@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Repeatable local Chromium lab measurements; not field Core Web Vitals."""
 import argparse
+import base64
 from contextlib import contextmanager
 import io
 import json
@@ -233,6 +234,161 @@ def paired_phase_summary(samples):
             "paired_delta": paired_delta}
 
 
+
+# Use a bounded trace instead of subtracting counters that may reset on navigation.
+TRACE_START = "21-lab-renderer-start"
+TRACE_END = "21-lab-renderer-end"
+TRACE_LIMIT = 8 * 1024 * 1024
+TRACE_GROUPS = {
+    "task": {"RunTask"},
+    "script": {"EvaluateScript", "FunctionCall"},
+    "compile": {"V8.CompileScript", "V8.CompileCode", "CompileScript"},
+    "layout": {"Layout"},
+    "style": {"UpdateLayoutTree", "RecalculateStyles"},
+}
+
+
+def read_trace(dev, complete):
+    handle = complete.get("stream")
+    if not isinstance(handle, str) or not handle:
+        raise ValueError("Missing trace stream")
+    try:
+        if complete.get("dataLossOccurred") is not False:
+            raise ValueError("Trace data loss or missing status")
+        data = bytearray()
+        for _ in range(TRACE_LIMIT // 65536 + 1):
+            row = dev.call("IO.read", handle=handle, size=65536)
+            text = row["data"]
+            chunk = base64.b64decode(text, validate=True) if row.get("base64Encoded") else text.encode("utf-8")
+            data.extend(chunk)
+            if len(data) > TRACE_LIMIT:
+                raise ValueError("Trace exceeds bounded size")
+            if row.get("eof"):
+                result = json.loads(data)
+                if not isinstance(result.get("traceEvents"), list):
+                    raise ValueError("Missing trace events")
+                return result["traceEvents"]
+            if not chunk:
+                raise ValueError("Empty trace chunk before EOF")
+        raise ValueError("Trace exceeds bounded read count")
+    finally:
+        dev.call("IO.close", handle=handle)
+
+
+def trace_renderer_sample(dev, proc, url):
+    dev.call("Tracing.start", transferMode="ReturnAsStream", streamFormat="json",
+             traceConfig={"recordMode": "recordUntilFull",
+                          "includedCategories": ["devtools.timeline",
+                              "disabled-by-default-devtools.timeline", "toplevel", "v8"]})
+    try:
+        dev.evaluate("console.timeStamp(" + json.dumps(TRACE_START) + ")")
+        navigate(dev, proc, url)
+        dev.evaluate("console.timeStamp(" + json.dumps(TRACE_END) + ")")
+    finally:
+        _, complete = dev.call("Tracing.end", _event="Tracing.tracingComplete")
+        events = read_trace(dev, complete)
+    return renderer_trace_summary(events)
+
+
+def interval_union(intervals):
+    total = 0
+    right = -1
+    for start, end in sorted(intervals):
+        if start > right:
+            total += end - start
+        elif end > right:
+            total += end - right
+        right = max(right, end)
+    return total
+
+
+def renderer_trace_summary(events):
+    def marker(label):
+        matches = [e for e in events if e.get("name") == "TimeStamp"
+                   and e.get("args", {}).get("data", {}).get("message") == label]
+        if len(matches) != 1:
+            raise ValueError("Missing or duplicate renderer trace marker")
+        event = matches[0]
+        if type(event.get("ts")) not in (int, float) or not math.isfinite(event["ts"]):
+            raise ValueError("Invalid trace marker timestamp")
+        if type(event.get("pid")) is not int or type(event.get("tid")) is not int:
+            raise ValueError("Invalid trace marker thread")
+        return event
+
+    a, b = marker(TRACE_START), marker(TRACE_END)
+    start, end = a["ts"], b["ts"]
+    if end <= start:
+        raise ValueError("Nonmonotonic trace markers")
+    thread = (a["pid"], a["tid"])
+    if thread != (b["pid"], b["tid"]):
+        return None
+    groups = {key: [] for key in TRACE_GROUPS}
+    names = {name: key for key, values in TRACE_GROUPS.items() for name in values}
+    for event in events:
+        if (event.get("pid"), event.get("tid")) != thread or event.get("name") not in names:
+            continue
+        if event.get("ph") != "X":
+            continue  # Only completed duration events; no guesses about async spans.
+        ts, dur = event.get("ts"), event.get("dur")
+        if any(type(x) not in (int, float) or not math.isfinite(x) or x < 0 for x in (ts, dur)):
+            raise ValueError("Invalid trace duration")
+        left, right = max(start, ts), min(end, ts + dur)
+        if right > left:
+            groups[names[event["name"]]].append((left, right))
+    # A loaded portal must produce task, script, layout and style events.
+    # Compilation may legitimately be absent (e.g. cached code).
+    if any(not groups[key] for key in ("task", "script", "layout", "style")):
+        raise ValueError("Missing required renderer trace events: " +
+                         ",".join(key for key in ("task", "script", "layout", "style") if not groups[key]))
+    return {"window_ms": (end - start) / 1000,
+            **{key + "_event_ms": interval_union(rows) / 1000 for key, rows in groups.items()},
+            **{key + "_event_count": len(rows) for key, rows in groups.items()}}
+
+
+def paired_renderer_summary(samples):
+    if set(samples) != {"baseline", "current"} or any(
+            len(rows) != NAV_REPEATS for rows in samples.values()):
+        raise ValueError("Incomplete paired renderer sample")
+    dropped = sum(a is None or b is None for a, b in
+                  zip(samples["baseline"], samples["current"]))
+    method = ("same-origin reload; trace marker window on one renderer thread; "
+              "union of completed events within each category; overlapping categories not additive")
+    if dropped:
+        return {"status": "NOT_COMPARABLE", "method": method,
+                "changed_thread_pairs": dropped, "expected_pairs": NAV_REPEATS}
+    baseline, current = samples["baseline"], samples["current"]
+    if any(set(row) != set(baseline[0]) for row in baseline + current):
+        raise ValueError("Inconsistent renderer sample records")
+    deltas = {}
+    for key in baseline[0]:
+        differences = [b[key] - a[key] for a, b in zip(baseline, current)]
+        deltas[key] = {"n": len(differences), "min": round(min(differences), 3),
+                       "median": round(statistics.median(differences), 3),
+                       "max": round(max(differences), 3)}
+    return {"status": "OBSERVED", "method": method, "changed_thread_pairs": 0,
+            "baseline": summarize_records(baseline), "current": summarize_records(current),
+            "paired_delta": deltas}
+
+
+def measure_renderer_work(dev, proc, origins, route):
+    """Separate diagnostic series: never alter the existing navigation sample."""
+    report = {}
+    for disabled in (True, False):
+        dev.call("Network.setCacheDisabled", cacheDisabled=disabled)
+        samples = {key: [] for key in origins}
+        for i in range(NAV_REPEATS):
+            order = ("baseline", "current") if i % 2 == 0 else ("current", "baseline")
+            for key in order:
+                url = origins[key] + route
+                navigate(dev, proc, url)
+                ensure(dev.evaluate("window.__labErrors===0"), "Page error during renderer preload")
+                sample = trace_renderer_sample(dev, proc, url)
+                ensure(dev.evaluate("window.__labErrors===0"), "Page error during renderer measurement")
+                samples[key].append(sample)
+        report["disabled" if disabled else "enabled"] = paired_renderer_summary(samples)
+    return report
+
+
 def baseline_provenance(path):
     provenance = json.loads(path.read_text(encoding="utf-8"))["provenance"]
     for key in ("integrated_sha", "tree_sha"):
@@ -301,6 +457,8 @@ def paired_resource_measurement(dev, proc, current_url, universe=False):
                 "differences": compare_resources(summaries["baseline"], summaries["current"])}
             if not universe:
                 report["cache_modes"]["disabled" if disabled else "enabled"]["phase_attribution"] = paired_phase_summary(samples)
+        if not universe:
+            report["renderer_attribution"] = measure_renderer_work(dev, proc, origins, route)
         return report
 
 
@@ -544,6 +702,10 @@ def main():
                       "cache_modes": {mode: value["phase_attribution"]
                                       for mode, value in attribution["cache_modes"].items()}}
             print("PORTAL_PHASES " + json.dumps(phases, sort_keys=True), flush=True)
+            renderer = {"baseline_commit": attribution["baseline_commit"],
+                        "current_commit": report["commit"],
+                        "cache_modes": attribution["renderer_attribution"]}
+            print("PORTAL_RENDERER " + json.dumps(renderer, sort_keys=True), flush=True)
         report = {name: value for name, value in report.items() if name != key}
     print("PORTAL_PERFORMANCE " + json.dumps(report, ensure_ascii=False, sort_keys=True), flush=True)
 

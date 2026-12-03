@@ -1,11 +1,14 @@
 import json
 import tempfile
 import unittest
+from unittest.mock import Mock
 from pathlib import Path
 
 from measure_portal import (summarize, summarize_records, resource_summary, compare_resources,
                             navigation_resource_totals, baseline_provenance,
-                            navigation_phases, paired_phase_summary, NAV_PHASE_BOUNDARIES)
+                            navigation_phases, paired_phase_summary, NAV_PHASE_BOUNDARIES,
+                            renderer_trace_summary, paired_renderer_summary, interval_union,
+                            read_trace, TRACE_START, TRACE_END)
 
 
 class MeasurementSummaryTest(unittest.TestCase):
@@ -138,6 +141,72 @@ class NavigationPhasesTest(unittest.TestCase):
             paired_phase_summary({"baseline": baseline, "current": current[:-1]})
         with self.assertRaises(ValueError):
             paired_phase_summary({"baseline": baseline})
+
+
+
+class RendererWorkTest(unittest.TestCase):
+    def marker(self, label, ts, pid=1, tid=2):
+        return {"name": "TimeStamp", "ts": ts, "pid": pid, "tid": tid,
+                "args": {"data": {"message": label}}}
+
+    def event(self, name, ts, dur, pid=1, tid=2):
+        return {"name": name, "ts": ts, "dur": dur, "pid": pid, "tid": tid, "ph": "X"}
+
+    def trace(self):
+        return [self.marker(TRACE_START, 1000), self.marker(TRACE_END, 11000),
+                self.event("RunTask", 500, 7000), self.event("RunTask", 8000, 4000),
+                self.event("EvaluateScript", 2000, 3000), self.event("FunctionCall", 3000, 3000),
+                self.event("Layout", 6000, 500), self.event("UpdateLayoutTree", 6500, 700),
+                self.event("Layout", 1000, 9000, pid=9)]
+
+    def test_trace_union_clipping_and_thread_filter(self):
+        report = renderer_trace_summary(self.trace())
+        self.assertEqual(report["window_ms"], 10)
+        self.assertEqual(report["task_event_ms"], 9.5)
+        self.assertEqual(report["script_event_ms"], 4)
+        self.assertEqual(report["layout_event_ms"], .5)
+        self.assertEqual(report["compile_event_count"], 0)
+        self.assertEqual(interval_union([(0, 2), (1, 3), (4, 5)]), 4)
+
+    def test_missing_duplicate_and_bad_markers(self):
+        for trace in (self.trace()[1:], self.trace() + [self.marker(TRACE_START, 5)],
+                      [self.marker(TRACE_START, 30), self.marker(TRACE_END, 20)]):
+            with self.assertRaises(ValueError):
+                renderer_trace_summary(trace)
+        with self.assertRaisesRegex(ValueError, "Missing required"):
+            renderer_trace_summary(self.trace()[:2])
+        trace = self.trace()
+        trace[2]["dur"] = -1
+        with self.assertRaises(ValueError):
+            renderer_trace_summary(trace)
+
+    def test_changed_thread_not_comparable_and_signed_pairs(self):
+        trace = self.trace()
+        trace[1]["pid"] = 9
+        self.assertIsNone(renderer_trace_summary(trace))
+        row = renderer_trace_summary(self.trace())
+        report = paired_renderer_summary({"baseline": [row] * 5, "current": [None] + [row] * 4})
+        self.assertEqual(report["status"], "NOT_COMPARABLE")
+        self.assertEqual(report["changed_thread_pairs"], 1)
+        self.assertNotIn("paired_delta", report)
+        current = [{**row, "task_event_ms": row["task_event_ms"] + delta}
+                   for delta in (-2, -1, 0, 1, 2)]
+        report = paired_renderer_summary({"baseline": [row] * 5, "current": current})
+        self.assertEqual(report["paired_delta"]["task_event_ms"],
+                         {"n": 5, "min": -2, "median": 0, "max": 2})
+        with self.assertRaises(ValueError):
+            paired_renderer_summary({"baseline": [row] * 5, "current": current[:-1]})
+
+    def test_trace_stream_closed_on_success_and_failure(self):
+        dev = Mock()
+        dev.call.side_effect = [{"data": '{"traceEvents":[]}', "eof": True}, {}]
+        self.assertEqual(read_trace(dev, {"stream": "s", "dataLossOccurred": False}), [])
+        dev.call.assert_called_with("IO.close", handle="s")
+        dev.reset_mock(side_effect=True)
+        with self.assertRaisesRegex(ValueError, "data loss"):
+            read_trace(dev, {"stream": "s", "dataLossOccurred": True})
+        dev.call.assert_called_once_with("IO.close", handle="s")
+
 
 
 if __name__ == "__main__":

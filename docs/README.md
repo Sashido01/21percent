@@ -81,3 +81,8 @@ HTML портала ссылается на app.mjs с параметром те
 ### SIGNAL ROOM S1
 
 Карта /universe/ генерируется из ecosystem.json; шесть ссылок в нативном порядке строк, нефокусируемое ядро, маршрутный CSS и версионная ссылка. Новых сетевых ресурсов нет, полный CSS для других маршрутов сохраняется; brand-home.css не меняется. Проверки: генератор, DOM, все узлы, no-JS, Tab/Enter, две темы и пять ширин, reduced motion, public readback и UNIVERSE_ATTRIBUTION. Визуальная приёмка отдельно.
+
+
+### Диагностика работы renderer
+
+Существующий `measure_portal.py --resource-baseline` сохраняет `PORTAL_RENDERER` и `resource_attribution.renderer_attribution`. Отдельная серия использует same-origin reload после preload; каждый trace ограничен 8 МиБ и читается через CDP stream с обязательным закрытием. Две console.timeStamp метки определяют окно и renderer thread. Время завершённых событий объединяется внутри категории без двойного учёта вложенности; категории могут перекрываться. Потеря данных, отсутствие обязательных событий или меток — FAIL; смена thread — NOT_COMPARABLE. Это лабораторная диагностика, не чистое CPU и не доказательство конкретной причины задержки. Исходные baseline сохраняются. См. [методику](../benchmarks/README.md).
