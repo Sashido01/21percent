@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Independent PNG decoding and geometry checks for PIXEL SIGNAL."""
 from pathlib import Path
-from html.parser import HTMLParser
+from social_metadata import check_share_metadata
 import struct
 import zlib
 import re
@@ -72,19 +72,28 @@ for args in [
 ]:
     decode(*args)
 
-class Meta(HTMLParser):
-    def __init__(self):
-        super().__init__()
-        self.meta={}
-    def handle_starttag(self, tag, attrs):
-        a=dict(attrs)
-        if tag=="meta" and ("property" in a or "name" in a):
-            self.meta[a.get("property",a.get("name"))]=a.get("content")
-m=Meta()
-m.feed((ROOT/"docs/index.html").read_text(encoding="utf-8"))
-base="https://sashido01.github.io/21percent/"
-assert m.meta["og:url"] == base
-assert m.meta["og:image"] == m.meta["twitter:image"] == base+"portal/social-preview-dark.png"
-assert m.meta["og:image:width"] == "1280" and m.meta["og:image:height"] == "640"
-assert m.meta["og:image:type"] == "image/png" and m.meta["og:image:alt"]
-print("PASS: Open Graph metadata consistent")
+base = "https://sashido01.github.io/21percent/"
+for route in ("", "universe/", "oasis/"):
+    path = ROOT / "docs" / route / "index.html"
+    check_share_metadata(path.read_text(encoding="utf-8"), base, route)
+
+# Negative checks: missing, conflicting, duplicated or light metadata must fail.
+home = (ROOT / "docs/index.html").read_text(encoding="utf-8")
+dark_tag = f'<meta property="og:image" content="{base}portal/social-preview-dark.png">'
+assert home.count(dark_tag) == 1
+invalid = {
+    "missing image": home.replace(dark_tag, "", 1),
+    "duplicated image": home.replace(dark_tag, dark_tag + dark_tag, 1),
+    "light image": home.replace(dark_tag, dark_tag.replace("-dark.png", ".png"), 1),
+    "light default": home.replace('data-theme="dark"', 'data-theme="light"', 1),
+    "conflicting alias": home.replace(dark_tag, dark_tag + f'<meta property="og:image:secure_url" content="{base}portal/social-preview.png">', 1),
+    "wrong canonical": home.replace(f'rel="canonical" href="{base}"', f'rel="canonical" href="{base}oasis/"', 1),
+}
+for label, bad in invalid.items():
+    try:
+        check_share_metadata(bad, base)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError(f"Incorrect metadata accepted: {label}")
+print("PASS: dark social metadata for home, universe, OASIS; six negative checks")
