@@ -423,6 +423,18 @@
       "git_blob": "511a27f878de4bafaa5de45ad98e2d00ec641c81"
     },
     {
+      "path": "docs/portal/signal-room/oasis-dark.webp",
+      "group": "ecosystem",
+      "bytes": 9644,
+      "git_blob": "1a39a8cce7665a6d04cca3ea59f97892550f104b"
+    },
+    {
+      "path": "docs/portal/signal-room/oasis-light.webp",
+      "group": "ecosystem",
+      "bytes": 11860,
+      "git_blob": "5c92333765b5574a24139262b3f56137181b2694"
+    },
+    {
       "path": "docs/portal/signal-room/oasis.svg",
       "group": "ecosystem",
       "bytes": 6056,
