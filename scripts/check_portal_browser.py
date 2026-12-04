@@ -148,8 +148,8 @@ with tempfile.TemporaryDirectory() as tmp:
                     const desktop=innerWidth>=1000,mid=box(coreArt),home=map.closest('.signal-home');
                     const targets={maximus:'#mascot',arena:'universe/#component-arena',endurance:'#research',matrix:'#practice',zion:'universe/#component-zion',oasis:'oasis/'};
                     const openingOk=!home||(document.querySelector('#main').firstElementChild===home&&(innerWidth<1200||(box(home.querySelector('.signal-home-intro')).right<box(map).left&&box(map).bottom<=innerHeight+1)));
-                    const layoutOk=!desktop||nodes.every((node,i)=>i%2===0?box(node).right<mid.left:box(node).left>mid.right)&&mid.height>=2.1*Math.max(...nodes.map(n=>box(n.querySelector('img')).height));
-                    return field?.querySelectorAll('.scene-wire').length===6&&field.getAttribute('aria-hidden')==='true'&&layoutOk&&openingOk&&nodes.length===6&&art.length===7&&art.every(i=>i.complete&&i.naturalWidth>0&&i.naturalHeight>0&&inside(i,i.closest('.constellation-node,.constellation-core-mark')))&&
+                    const layoutOk=!desktop||nodes.every((node,i)=>i%2===0?box(node).right<mid.left:box(node).left>mid.right)&&mid.height>=2.1*Math.max(...nodes.map(n=>box(n.querySelector('.constellation-art')).height));
+                    return field?.querySelectorAll('.scene-wire').length===6&&field.getAttribute('aria-hidden')==='true'&&layoutOk&&openingOk&&nodes.length===6&&art.length===7&&art.every(i=>{const loaded=i.tagName==='IMG'?i.complete&&i.naturalWidth>0&&i.naturalHeight>0:(()=>{const name='endurance-'+document.documentElement.dataset.theme+'.webp';const url=new URL((home?'portal/':'../portal/')+'signal-room/'+name,location.href).href;return i.classList.contains('constellation-art-endurance')&&i.getAttribute('aria-hidden')==='true'&&getComputedStyle(i).backgroundImage.includes(url)&&performance.getEntriesByName(url,'resource').some(e=>e.decodedBodySize>0)})();return loaded&&inside(i,i.closest('.constellation-node,.constellation-core-mark'))})&&
                         inside(core,map)&&nodes.every(n=>inside(n,map)&&n.scrollWidth<=n.clientWidth+1&&n.scrollHeight<=n.clientHeight+1&&n.getAttribute('href')===(home?targets[n.dataset.component]:'#component-'+n.dataset.component))&&
                         document.documentElement.scrollWidth<=innerWidth+1&&contrast('--scene-text','--scene-panel')>=4.5&&contrast('--scene-muted','--scene-panel')>=4.5&&
                         contrast('--scene-text','--scene-bg')>=4.5&&contrast('--scene-muted','--scene-bg')>=4.5&&
@@ -164,7 +164,7 @@ with tempfile.TemporaryDirectory() as tmp:
                         wait_for("innerWidth==="+str(width)+" && "+scene_geometry,"S2 art, contrast and geometry "+theme+" "+str(width))
                 dev.call("Emulation.clearDeviceMetricsOverride")
                 dev.evaluate("localStorage.removeItem('21percent.theme'); true")
-                print("PASS: SIGNAL ROOM S2 seven loaded images, contrast and geometry in both themes at five widths",flush=True)
+                print("PASS: SIGNAL ROOM S2 seven loaded art resources, contrast and geometry in both themes at five widths",flush=True)
                 for theme in ("light", "dark"):
                     dev.evaluate("localStorage.setItem('21percent.theme',"+json.dumps(theme)+"); true")
                     open_theme(theme)

@@ -601,7 +601,8 @@ test('SIGNAL ROOM core and six native nodes follow the registry and row-major or
  assert.ok(css.includes('.constellation-core::before,.constellation-core::after{display:none}'));
  for(const [,id,,body] of nodes){
   const expected=id==='maximus'?'portal/maximus-icon.webp':`portal/signal-room/${id}.svg`;
-  assert.ok(body.includes(`src="../${expected}" alt=""`),id);
+  if(id==='endurance')assert.ok(body.includes('<span class="constellation-art constellation-art-endurance" aria-hidden="true"></span>')&&!body.includes('signal-room/endurance.svg'),id);
+  else assert.ok(body.includes(`src="../${expected}" alt=""`),id);
   assert.ok(readFileSync(new URL('../docs/'+expected,import.meta.url)).length>0);
  }
  assert.ok(css.includes('--scene-bg:#081521')&&css.includes('--scene-bg:#EAE6D9')&&home.includes('--scene-bg'));
@@ -615,7 +616,8 @@ test('SIGNAL ROOM core and six native nodes follow the registry and row-major or
   const c=r.components.find(x=>x.id===id);
   assert.equal(target,c.href||'universe/#component-'+id);
   assert.ok(body.includes(c.name)&&body.includes(c.code));
-  assert.ok(body.includes('src="'+(id==='maximus'?c.symbol:'portal/signal-room/'+id+'.svg')+'"'));
+  if(id==='endurance')assert.ok(body.includes('<span class="constellation-art constellation-art-endurance" aria-hidden="true"></span>')&&!body.includes('signal-room/endurance.svg'));
+  else assert.ok(body.includes('src="'+(id==='maximus'?c.symbol:'portal/signal-room/'+id+'.svg')+'"'));
   if(target.startsWith('#'))assert.ok(main.includes('id="'+target.slice(1)+'"'));
  }
  assert.ok(landing.includes('id="signal-home-map"')&&landing.includes('href="#signal-home-map"')&&landing.includes('href="#research"'));
@@ -650,5 +652,18 @@ test('Concept core is the exact isolated transparent 320×400 asset on both rout
   const html=readFileSync(new URL('../docs/'+path,import.meta.url),'utf8');
   assert.ok(html.includes('class="constellation-core-art" src="'+prefix+'portal/signal-room/core-concept.webp" alt="" width="320" height="400"'));
   assert.ok(!html.includes('src="'+prefix+'portal/signal-room/core.svg"'));
+ }
+});
+
+
+test('ENDURANCE uses exact transparent theme-specific concept assets',async()=>{
+ const {createHash}=await import('node:crypto');
+ const specs=[['dark',9288,'73cfbb35f81efe570fa61f1b31a4e1443a67e3af27f2ed6590d1ba97c7668379'],['light',10170,'19a2d36dc76977833d5195267b2b7fb3f90dbe7c72d44bf1c7903723c2f23209']];
+ for(const [theme,size,sha] of specs){
+  const bytes=readFileSync(new URL('../docs/portal/signal-room/endurance-'+theme+'.webp',import.meta.url));
+  assert.equal(bytes.length,size);assert.equal(createHash('sha256').update(bytes).digest('hex'),sha);
+  assert.equal(bytes.toString('ascii',0,4),'RIFF');assert.equal(bytes.toString('ascii',8,16),'WEBPVP8X');
+  assert.equal(bytes[20]&16,16);assert.equal(bytes.readUIntLE(24,3)+1,192);assert.equal(bytes.readUIntLE(27,3)+1,144);
+  for(const name of ['brand.css','brand-home.css'])assert.ok(readFileSync(new URL('../docs/portal/'+name,import.meta.url),'utf8').includes('url("signal-room/endurance-'+theme+'.webp")'));
  }
 });
