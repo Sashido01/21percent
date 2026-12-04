@@ -27,7 +27,7 @@ function sceneField(){
  ["scene-land-near","M0 505h22v-7h26v-8h26v-11h29v-8h26v-10h30v-4h30v9h32v10h28v10h23v10h29v16h26v8H0zM785 520v-15h26v-11h24v-10h28v-14h26v-13h26v-14h26v-16h25v-17h24v-13h30v123z"]
  ];
  let stars="";for(let i=0;i<36;i++){const x=17+(i*137)%964,y=12+(i*73)%488;if(x>360&&x<640&&y>65&&y<460)continue;const s=i%5===0?4:2;stars+=`M${x} ${y}h${s}v${s}h-${s}z`;}
- return `<svg class="scene-field" viewBox="0 0 1000 520" preserveAspectRatio="none" aria-hidden="true" focusable="false"><g class="scene-orbits" fill="none"><ellipse cx="510" cy="254" rx="440" ry="206"/><ellipse cx="510" cy="254" rx="361" ry="166"/></g>${terrain.map(([c,d])=>`<path class="${c}" d="${d}"/>`).join("")}<path class="scene-stars" d="${stars}"/><g class="scene-routes">${routes.map(([d,x,y,id])=>`<g class="scene-route scene-route-${id}"><path class="scene-halo" d="${d}"/><path class="scene-wire" d="${d}"/><circle cx="${x}" cy="${y}" r="5"/></g>`).join("")}</g></svg>`;
+ return `<svg class="scene-field" viewBox="0 0 1000 520" preserveAspectRatio="none" aria-hidden="true" focusable="false"><g class="scene-orbits" fill="none"><ellipse cx="510" cy="254" rx="440" ry="206"/><ellipse cx="510" cy="254" rx="361" ry="166"/></g>${terrain.map(([c,d])=>`<path class="${c}" d="${d}"/>`).join("")}<path class="scene-stars" d="${stars}"/><g class="scene-routes">${routes.map(([d,x,y,id])=>`<g class="scene-route scene-route-${id}"><path class="scene-halo" d="${d}"/><path class="scene-wire" d="${d}"/><path class="scene-wire-highlight" d="${d}"/><circle cx="${x}" cy="${y}" r="5"/></g>`).join("")}</g></svg>`;
 }
 function renderScene(r,home=false){
  const items=r.components.filter(c=>c.public),by=id=>items.find(c=>c.id===id);
