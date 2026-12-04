@@ -597,6 +597,7 @@ test('SIGNAL ROOM core and six native nodes follow the registry and row-major or
  assert.ok(map.includes('class="scene-field" viewBox="0 0 1000 520" preserveAspectRatio="none" aria-hidden="true" focusable="false"'));
  assert.equal([...map.matchAll(/class="scene-wire" d="M[^"<]*C/g)].length,6);
  assert.equal([...map.matchAll(/class="scene-halo"/g)].length,6);
+ assert.equal([...map.matchAll(/class="scene-wire-highlight"/g)].length,6);
  assert.ok(css.includes('.scene-field')&&home.includes('.scene-field'));
  assert.ok(css.includes('.constellation-core::before,.constellation-core::after{display:none}'));
  for(const [,id,,body] of nodes){
@@ -612,6 +613,7 @@ test('SIGNAL ROOM core and six native nodes follow the registry and row-major or
  const direct=[...landing.matchAll(/<a class="constellation-node" data-component="([^"]+)" href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)];
  assert.deepEqual(direct.map(n=>n[1]),nodes.map(n=>n[1]));
  assert.equal((landing.match(/class="scene-wire"/g)||[]).length,6);
+ assert.equal((landing.match(/class="scene-wire-highlight"/g)||[]).length,6);
  for(const [,id,target,body] of direct){
   const c=r.components.find(x=>x.id===id);
   assert.equal(target,c.href||'universe/#component-'+id);
@@ -730,5 +732,18 @@ test('SIGNAL ROOM uses exact transparent terrain fragments, not a flattened page
   assert.equal(bytes.toString('ascii',0,4),'RIFF');assert.equal(bytes.toString('ascii',8,16),'WEBPVP8X');
   assert.equal(bytes[20]&16,16);assert.equal(bytes.readUIntLE(24,3)+1,566);assert.equal(bytes.readUIntLE(27,3)+1,480);
   for(const name of ['brand.css','brand-home.css'])assert.ok(readFileSync(new URL('../docs/portal/'+name,import.meta.url),'utf8').includes('url("signal-room/environment-'+theme+'.webp")'));
+ }
+});
+
+
+test('SIGNAL ROOM uses exact transparent lower panorama assets',async()=>{
+ const {createHash}=await import('node:crypto');
+ const specs=[['dark',2154,'25c5777a1323f37dd3cf1ca7e5be6230627de1d35dd394b8e66437e2b1e16b4c'],['light',23646,'c13761c94c7a3395d56f21de9cac39fb229944abb493351feaad8467c56b5534']];
+ for(const [theme,size,sha] of specs){
+  const bytes=readFileSync(new URL('../docs/portal/signal-room/panorama-'+theme+'.webp',import.meta.url));
+  assert.equal(bytes.length,size);assert.equal(createHash('sha256').update(bytes).digest('hex'),sha);
+  assert.equal(bytes.toString('ascii',0,4),'RIFF');assert.equal(bytes.toString('ascii',8,16),'WEBPVP8X');
+  assert.equal(bytes[20]&16,16);assert.equal(bytes.readUIntLE(24,3)+1,1446);assert.equal(bytes.readUIntLE(27,3)+1,182);
+  for(const name of ['brand.css','brand-home.css'])assert.ok(readFileSync(new URL('../docs/portal/'+name,import.meta.url),'utf8').includes('url("signal-room/panorama-'+theme+'.webp")'));
  }
 });

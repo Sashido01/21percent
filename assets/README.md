@@ -17,7 +17,7 @@
 [Порядок импорта исходных бинарных файлов](../docs/ASSET_IMPORT.md).
 
 <!-- asset-catalog:start -->
-Всего **81 файлов**, 4876781 байт. Контрольные суммы Git blob и размеры — в [catalog.json](catalog.json).
+Всего **83 файлов**, 4902581 байт. Контрольные суммы Git blob и размеры — в [catalog.json](catalog.json).
 
 ### Эталоны и архивы
 
@@ -72,6 +72,8 @@
 - [oasis-dark.webp](../docs/portal/signal-room/oasis-dark.webp) — 9644 Б
 - [oasis-light.webp](../docs/portal/signal-room/oasis-light.webp) — 11860 Б
 - [oasis.svg](../docs/portal/signal-room/oasis.svg) — 6056 Б
+- [panorama-dark.webp](../docs/portal/signal-room/panorama-dark.webp) — 2154 Б
+- [panorama-light.webp](../docs/portal/signal-room/panorama-light.webp) — 23646 Б
 - [zion-dark.webp](../docs/portal/signal-room/zion-dark.webp) — 7238 Б
 - [zion-light.webp](../docs/portal/signal-room/zion-light.webp) — 7932 Б
 - [zion.svg](../docs/portal/signal-room/zion.svg) — 8723 Б
