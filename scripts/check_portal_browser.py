@@ -67,7 +67,7 @@ with tempfile.TemporaryDirectory() as tmp:
                                 return {url:location.href,theme:document.documentElement.dataset.theme,width:innerWidth,scrollWidth:document.documentElement.scrollWidth,
                                     art:[...map.querySelectorAll('.constellation-art,.constellation-core-art')].map(e=>({tag:e.tagName,component:e.closest('[data-component]')?.dataset.component||'core',rect:rect(e),parent:rect(e.closest('.constellation-node,.constellation-core-mark')),complete:e.complete||false,naturalWidth:e.naturalWidth||0,background:getComputedStyle(e).backgroundImage,hidden:e.getAttribute('aria-hidden')})),
                                     nodes:[...map.querySelectorAll('.constellation-node')].map(e=>({id:e.dataset.component,rect:rect(e),client:[e.clientWidth,e.clientHeight],scroll:[e.scrollWidth,e.scrollHeight]})),
-                                    resources:performance.getEntriesByType('resource').filter(e=>/endurance|zion|arena/.test(e.name)).map(e=>({name:e.name,decoded:e.decodedBodySize,transfer:e.transferSize,initiator:e.initiatorType}))};
+                                    resources:performance.getEntriesByType('resource').filter(e=>/endurance|zion|arena|matrix/.test(e.name)).map(e=>({name:e.name,decoded:e.decodedBodySize,transfer:e.transferSize,initiator:e.initiatorType}))};
                             })()""")
                             print("SCENE_GEOMETRY_DIAGNOSTIC " + json.dumps(detail, ensure_ascii=False), flush=True)
                         except (RuntimeError, ValueError) as exc:
@@ -162,7 +162,7 @@ with tempfile.TemporaryDirectory() as tmp:
                     const targets={maximus:'#mascot',arena:'universe/#component-arena',endurance:'#research',matrix:'#practice',zion:'universe/#component-zion',oasis:'oasis/'};
                     const openingOk=!home||(document.querySelector('#main').firstElementChild===home&&(innerWidth<1200||(box(home.querySelector('.signal-home-intro')).right<box(map).left&&box(map).bottom<=innerHeight+1)));
                     const layoutOk=!desktop||nodes.every((node,i)=>i%2===0?box(node).right<mid.left:box(node).left>mid.right)&&mid.height>=2.1*Math.max(...nodes.map(n=>box(n.querySelector('.constellation-art')).height));
-                    return field?.querySelectorAll('.scene-wire').length===6&&field.getAttribute('aria-hidden')==='true'&&layoutOk&&openingOk&&nodes.length===6&&art.length===7&&art.every(i=>{const loaded=i.tagName==='IMG'?i.complete&&i.naturalWidth>0&&i.naturalHeight>0:(()=>{const id=i.closest('[data-component]')?.dataset.component;if(!['endurance','zion','arena'].includes(id))return false;const name=id+'-'+document.documentElement.dataset.theme+'.webp';const url=new URL((home?'portal/':'../portal/')+'signal-room/'+name,location.href).href;return i.classList.contains('constellation-art-'+id)&&i.getAttribute('aria-hidden')==='true'&&getComputedStyle(i).backgroundImage.includes(url)&&performance.getEntriesByName(url,'resource').some(e=>e.initiatorType==='css')})();return loaded&&inside(i,i.closest('.constellation-node,.constellation-core-mark'))})&&
+                    return field?.querySelectorAll('.scene-wire').length===6&&field.getAttribute('aria-hidden')==='true'&&layoutOk&&openingOk&&nodes.length===6&&art.length===7&&art.every(i=>{const loaded=i.tagName==='IMG'?i.complete&&i.naturalWidth>0&&i.naturalHeight>0:(()=>{const id=i.closest('[data-component]')?.dataset.component;if(!['endurance','zion','arena','matrix'].includes(id))return false;const name=id+'-'+document.documentElement.dataset.theme+'.webp';const url=new URL((home?'portal/':'../portal/')+'signal-room/'+name,location.href).href;return i.classList.contains('constellation-art-'+id)&&i.getAttribute('aria-hidden')==='true'&&getComputedStyle(i).backgroundImage.includes(url)&&performance.getEntriesByName(url,'resource').some(e=>e.initiatorType==='css')})();return loaded&&inside(i,i.closest('.constellation-node,.constellation-core-mark'))})&&
                         inside(core,map)&&nodes.every(n=>inside(n,map)&&n.scrollWidth<=n.clientWidth+1&&n.scrollHeight<=n.clientHeight+1&&n.getAttribute('href')===(home?targets[n.dataset.component]:'#component-'+n.dataset.component))&&
                         document.documentElement.scrollWidth<=innerWidth+1&&contrast('--scene-text','--scene-panel')>=4.5&&contrast('--scene-muted','--scene-panel')>=4.5&&
                         contrast('--scene-text','--scene-bg')>=4.5&&contrast('--scene-muted','--scene-bg')>=4.5&&
@@ -172,7 +172,7 @@ with tempfile.TemporaryDirectory() as tmp:
                 # Require the actual CSS request and independently decode its selected URL.
                 themed_art_decoded = """(async()=>{
                     const theme=document.documentElement.dataset.theme;
-                    for(const [id,w,h] of [['endurance',192,144],['zion',168,160],['arena',216,140]]){
+                    for(const [id,w,h] of [['endurance',192,144],['zion',168,160],['arena',216,140],['matrix',216,132]]){
                         const art=document.querySelector('.constellation-art-'+id);
                         if(!art)return false;
                         const home=art.closest('.signal-home');

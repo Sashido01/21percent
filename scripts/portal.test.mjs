@@ -601,7 +601,7 @@ test('SIGNAL ROOM core and six native nodes follow the registry and row-major or
  assert.ok(css.includes('.constellation-core::before,.constellation-core::after{display:none}'));
  for(const [,id,,body] of nodes){
   const expected=id==='maximus'?'portal/maximus-icon.webp':`portal/signal-room/${id}.svg`;
-  if(['endurance','zion','arena'].includes(id))assert.ok(body.includes('<span class="constellation-art constellation-art-'+id+'" aria-hidden="true"></span>')&&!body.includes('signal-room/'+id+'.svg'),id);
+  if(['endurance','zion','arena','matrix'].includes(id))assert.ok(body.includes('<span class="constellation-art constellation-art-'+id+'" aria-hidden="true"></span>')&&!body.includes('signal-room/'+id+'.svg'),id);
   else assert.ok(body.includes(`src="../${expected}" alt=""`),id);
   assert.ok(readFileSync(new URL('../docs/'+expected,import.meta.url)).length>0);
  }
@@ -616,7 +616,7 @@ test('SIGNAL ROOM core and six native nodes follow the registry and row-major or
   const c=r.components.find(x=>x.id===id);
   assert.equal(target,c.href||'universe/#component-'+id);
   assert.ok(body.includes(c.name)&&body.includes(c.code));
-  if(['endurance','zion','arena'].includes(id))assert.ok(body.includes('<span class="constellation-art constellation-art-'+id+'" aria-hidden="true"></span>')&&!body.includes('signal-room/'+id+'.svg'));
+  if(['endurance','zion','arena','matrix'].includes(id))assert.ok(body.includes('<span class="constellation-art constellation-art-'+id+'" aria-hidden="true"></span>')&&!body.includes('signal-room/'+id+'.svg'));
   else assert.ok(body.includes('src="'+(id==='maximus'?c.symbol:'portal/signal-room/'+id+'.svg')+'"'));
   if(target.startsWith('#'))assert.ok(main.includes('id="'+target.slice(1)+'"'));
  }
@@ -691,5 +691,18 @@ test('ARENA uses exact transparent theme-specific concept assets',async()=>{
   assert.equal(bytes.toString('ascii',0,4),'RIFF');assert.equal(bytes.toString('ascii',8,16),'WEBPVP8X');
   assert.equal(bytes[20]&16,16);assert.equal(bytes.readUIntLE(24,3)+1,216);assert.equal(bytes.readUIntLE(27,3)+1,140);
   for(const name of ['brand.css','brand-home.css'])assert.ok(readFileSync(new URL('../docs/portal/'+name,import.meta.url),'utf8').includes('url("signal-room/arena-'+theme+'.webp")'));
+ }
+});
+
+
+test('MATRIX uses exact transparent theme-specific concept assets',async()=>{
+ const {createHash}=await import('node:crypto');
+ const specs=[['dark',9492,'c64d00fdaec5210de72826bfe67d35aa91f2381338b376bba74f79bf564bdec6'],['light',10404,'89feea4a9b3ddf33565f15b3e3dced583d814704a54fcb4b08049bd2bea6ac7b']];
+ for(const [theme,size,sha] of specs){
+  const bytes=readFileSync(new URL('../docs/portal/signal-room/matrix-'+theme+'.webp',import.meta.url));
+  assert.equal(bytes.length,size);assert.equal(createHash('sha256').update(bytes).digest('hex'),sha);
+  assert.equal(bytes.toString('ascii',0,4),'RIFF');assert.equal(bytes.toString('ascii',8,16),'WEBPVP8X');
+  assert.equal(bytes[20]&16,16);assert.equal(bytes.readUIntLE(24,3)+1,216);assert.equal(bytes.readUIntLE(27,3)+1,132);
+  for(const name of ['brand.css','brand-home.css'])assert.ok(readFileSync(new URL('../docs/portal/'+name,import.meta.url),'utf8').includes('url("signal-room/matrix-'+theme+'.webp")'));
  }
 });
