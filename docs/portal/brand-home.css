@@ -205,6 +205,8 @@ body{background:radial-gradient(ellipse at 86% 0%,#A970FF12,transparent 46rem),v
 .signal-value small{font-size:11px;line-height:1.2;color:var(--scene-muted)}
 :root[data-theme=dark] .signal-home{background:radial-gradient(ellipse at 68% 32%,#0B263228,transparent 58%),var(--scene-bg)}
 .signal-home .constellation-map{min-width:0;scroll-margin-top:100px;border-color:transparent;box-shadow:none}
+/* Home is a continuous scene; preserve the standalone map's opaque surface. */
+.signal-home .constellation-map[data-layout=signal-room],:root[data-theme=light] .signal-home .constellation-map[data-layout=signal-room]{background-color:transparent}
 .signal-home-shortcuts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:18px}
 .signal-shortcut{display:grid;grid-template-columns:64px minmax(0,1fr) 18px;gap:10px;align-items:center;min-width:0;min-height:100px;padding:12px;border:1px solid var(--scene-edge);border-radius:14px;background:linear-gradient(125deg,var(--scene-card-start),var(--scene-panel));color:var(--scene-text)}
 .signal-shortcut>img{display:block;width:64px;height:64px;object-fit:contain}
