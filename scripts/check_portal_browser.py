@@ -180,7 +180,20 @@ with tempfile.TemporaryDirectory() as tmp:
                     const horizonUrl=new URL('portal/signal-room/horizon-'+document.documentElement.dataset.theme+'.webp',location.href).href;
                     const horizonOk=!home||(valueItems.length===3&&valueItems.every(e=>inside(e,values)&&e.scrollWidth<=e.clientWidth+1&&e.scrollHeight<=e.clientHeight+1&&e.querySelector('svg')?.getAttribute('aria-hidden')==='true')&&(innerWidth>=1200?getComputedStyle(values,'::before').backgroundImage.includes(horizonUrl)&&getComputedStyle(values,'::before').pointerEvents==='none'&&performance.getEntriesByName(horizonUrl,'resource').some(e=>e.initiatorType==='css')&&valueItems.every(e=>box(e).top>=box(values).top+parseFloat(getComputedStyle(values,'::before').height)):getComputedStyle(values,'::before').backgroundImage==='none'));
                     const compactOk=!home||innerWidth<1440||box(map).height<465;
-                    return horizonOk&&compactOk&&discoverOk&&shortcutsOk&&compositionOk&&panoramaOk&&lightWires&&terrainOk&&field?.querySelectorAll('.scene-wire').length===6&&field.getAttribute('aria-hidden')==='true'&&layoutOk&&openingOk&&nodes.length===6&&art.length===7&&art.every(i=>{const loaded=i.tagName==='IMG'?i.complete&&i.naturalWidth>0&&i.naturalHeight>0:(()=>{const id=i.closest('[data-component]')?.dataset.component;if(!['endurance','zion','arena','matrix','oasis'].includes(id))return false;const name=id+'-'+document.documentElement.dataset.theme+'.webp';const url=new URL((home?'portal/':'../portal/')+'signal-room/'+name,location.href).href;return i.classList.contains('constellation-art-'+id)&&i.getAttribute('aria-hidden')==='true'&&getComputedStyle(i).backgroundImage.includes(url)&&performance.getEntriesByName(url,'resource').some(e=>e.initiatorType==='css')})();return loaded&&inside(i,i.closest('.constellation-node,.constellation-core-mark'))})&&
+                    const enduranceTitleOk=()=>{
+                        if(!home||innerWidth<1200)return true;
+                        const title=map.querySelector('[data-component=endurance] .constellation-copy strong'),text=title?.firstChild;
+                        if(!text||text.nodeType!==Node.TEXT_NODE)return false;
+                        const word='Исследовательская';
+                        if(!text.data.startsWith(word+' '))return false;
+                        const range=document.createRange(),tops=[];
+                        for(let i=0;i<word.length;i++){
+                            range.setStart(text,i);range.setEnd(text,i+1);
+                            tops.push(range.getBoundingClientRect().top);
+                        }
+                        return Math.max(...tops)-Math.min(...tops)<=1;
+                    };
+                    return enduranceTitleOk()&&horizonOk&&compactOk&&discoverOk&&shortcutsOk&&compositionOk&&panoramaOk&&lightWires&&terrainOk&&field?.querySelectorAll('.scene-wire').length===6&&field.getAttribute('aria-hidden')==='true'&&layoutOk&&openingOk&&nodes.length===6&&art.length===7&&art.every(i=>{const loaded=i.tagName==='IMG'?i.complete&&i.naturalWidth>0&&i.naturalHeight>0:(()=>{const id=i.closest('[data-component]')?.dataset.component;if(!['endurance','zion','arena','matrix','oasis'].includes(id))return false;const name=id+'-'+document.documentElement.dataset.theme+'.webp';const url=new URL((home?'portal/':'../portal/')+'signal-room/'+name,location.href).href;return i.classList.contains('constellation-art-'+id)&&i.getAttribute('aria-hidden')==='true'&&getComputedStyle(i).backgroundImage.includes(url)&&performance.getEntriesByName(url,'resource').some(e=>e.initiatorType==='css')})();return loaded&&inside(i,i.closest('.constellation-node,.constellation-core-mark'))})&&
                         inside(core,map)&&nodes.every(n=>inside(n,map)&&n.scrollWidth<=n.clientWidth+1&&n.scrollHeight<=n.clientHeight+1&&n.getAttribute('href')===(home?targets[n.dataset.component]:'#component-'+n.dataset.component))&&
                         document.documentElement.scrollWidth<=innerWidth+1&&contrast('--scene-text','--scene-panel')>=4.5&&contrast('--scene-muted','--scene-panel')>=4.5&&
                         contrast('--scene-text','--scene-bg')>=4.5&&contrast('--scene-muted','--scene-bg')>=4.5&&
