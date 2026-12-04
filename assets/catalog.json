@@ -417,6 +417,18 @@
       "git_blob": "2d8796db42dcd69fd66cf201f9bd6c0659af2a73"
     },
     {
+      "path": "docs/portal/signal-room/horizon-dark.webp",
+      "group": "ecosystem",
+      "bytes": 3172,
+      "git_blob": "4ea5b97a9c238f042c188cb304b02cc30531b37d"
+    },
+    {
+      "path": "docs/portal/signal-room/horizon-light.webp",
+      "group": "ecosystem",
+      "bytes": 5158,
+      "git_blob": "9b9f1301ce0eed2089c2a573df7a099764065643"
+    },
+    {
       "path": "docs/portal/signal-room/matrix-dark.webp",
       "group": "ecosystem",
       "bytes": 9492,

@@ -766,3 +766,19 @@ test('SIGNAL ROOM uses exact transparent shortcut sprites in both themes',async(
   for(const name of ['brand.css','brand-home.css'])assert.ok(readFileSync(new URL('../docs/portal/'+name,import.meta.url),'utf8').includes('url("signal-room/shortcuts-'+theme+'.webp")'));
  }
 });
+
+
+test('SIGNAL ROOM uses exact decorative horizon assets and factual value labels',async()=>{
+ const {createHash}=await import('node:crypto');
+ const specs=[['dark',3172,'0ce69d69e0b9365832c1139c44e13d1190f75b1258bdc24c8b23743b289a3f1d'],['light',5158,'669344869d9eb613eb574aefea02e1f4f3f3c94371fea606bd3fb743b412a6fe']];
+ for(const [theme,size,sha] of specs){
+  const bytes=readFileSync(new URL('../docs/portal/signal-room/horizon-'+theme+'.webp',import.meta.url));
+  assert.equal(bytes.length,size);assert.equal(createHash('sha256').update(bytes).digest('hex'),sha);
+  assert.equal(bytes.toString('ascii',0,4),'RIFF');assert.equal(bytes.toString('ascii',8,16),'WEBPVP8X');
+  assert.equal(bytes[20]&16,16);assert.equal(bytes.readUIntLE(24,3)+1,350);assert.equal(bytes.readUIntLE(27,3)+1,80);
+  for(const name of ['brand.css','brand-home.css'])assert.ok(readFileSync(new URL('../docs/portal/'+name,import.meta.url),'utf8').includes('url("signal-room/horizon-'+theme+'.webp")'));
+ }
+ const html=readFileSync(new URL('../docs/index.html',import.meta.url),'utf8');
+ assert.deepEqual([...html.matchAll(/class="signal-value" data-value="([^"]+)"/g)].map(m=>m[1]),['learning','practice','community']);
+ for(const [title,desc] of [['Обучение','Лекции и материалы'],['Практика','Учебные задачи'],['Сообщество','Встречи клуба']])assert.ok(html.includes('<strong>'+title+'</strong><small>'+desc+'</small>'));
+});

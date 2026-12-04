@@ -200,8 +200,13 @@ body{background:radial-gradient(ellipse at 86% 0%,#A970FF12,transparent 46rem),v
 .signal-home-lead{font-size:clamp(15px,1.3vw,18px);line-height:1.5;color:var(--scene-muted);margin:0 0 18px}
 .signal-home-intro .actions{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
 .signal-home-intro .actions a{white-space:normal;min-height:44px}
-.signal-home-values{display:flex;flex-wrap:wrap;gap:8px 14px;font-size:12px;font-weight:650;color:var(--scene-muted)}
-.signal-home-values span::before{content:"";display:inline-block;width:7px;height:7px;background:var(--scene-core-label);margin-right:6px;vertical-align:1px}
+.signal-home-values{display:flex;flex-wrap:wrap;gap:10px 14px;min-width:0;color:var(--scene-muted)}
+.signal-value{display:grid;grid-template-columns:22px minmax(0,1fr);align-items:center;gap:6px;min-width:0;max-width:100%}
+.signal-value svg{display:block;width:22px;height:22px;fill:none;stroke:var(--scene-core-label);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.signal-value span{display:grid;gap:2px;min-width:0;overflow-wrap:anywhere}
+.signal-value strong{font-size:12px;line-height:1.2;color:var(--scene-text);font-weight:700}
+.signal-value small{font-size:11px;line-height:1.2;color:var(--scene-muted)}
+:root[data-theme=dark] .signal-home{background:radial-gradient(ellipse at 68% 32%,#0B263228,transparent 58%),var(--scene-bg)}
 .signal-home .constellation-map{min-width:0;scroll-margin-top:100px;border-color:transparent;box-shadow:none}
 .signal-home-shortcuts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:18px}
 .signal-shortcut{display:grid;grid-template-columns:64px minmax(0,1fr) 18px;gap:10px;align-items:center;min-width:0;min-height:100px;padding:12px;border:1px solid var(--scene-edge);border-radius:14px;background:linear-gradient(125deg,var(--scene-card-start),var(--scene-panel));color:var(--scene-text)}
@@ -249,19 +254,27 @@ body{background:radial-gradient(ellipse at 86% 0%,#A970FF12,transparent 46rem),v
 @media(min-width:1200px){
  .signal-home{padding-top:14px}
  .signal-landing{grid-template-columns:minmax(0,1fr) minmax(0,2.85fr);align-items:start;gap:clamp(14px,1.3vw,20px)}
- .signal-home-intro{padding:clamp(22px,3vw,44px) 0 0}
+ .signal-home-intro{padding:clamp(2px,.55vw,8px) 0 0}
  .signal-home-intro h1{font-size:clamp(30px,2.5vw,38px)}
- .signal-home .constellation-map[data-layout=signal-room]{padding:10px 6px;gap:14px;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(0,1.08fr);grid-auto-rows:minmax(140px,1fr);background:radial-gradient(ellipse at 50% 49%,var(--scene-glow),transparent 62%)}
- .signal-home .constellation-map[data-layout=signal-room] .constellation-node{grid-template-columns:minmax(0,48%) minmax(0,1fr);min-height:132px;padding:8px;gap:7px;background:linear-gradient(100deg,color-mix(in srgb,var(--scene-panel) 30%,transparent),var(--scene-panel) 56%);border-radius:16px}
+ .signal-home .constellation-map[data-layout=signal-room]{padding:6px;gap:12px;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(0,1.08fr);grid-auto-rows:minmax(122px,1fr);background:radial-gradient(ellipse at 50% 49%,var(--scene-glow),transparent 62%)}
+ .signal-home .constellation-map[data-layout=signal-room] .constellation-node{grid-template-columns:minmax(0,48%) minmax(0,1fr);min-height:120px;padding:7px;gap:7px;background:linear-gradient(100deg,color-mix(in srgb,var(--scene-panel) 30%,transparent),var(--scene-panel) 56%);border-radius:16px}
  .signal-home .constellation-map[data-layout=signal-room] .constellation-node[data-component=maximus],.signal-home .constellation-map[data-layout=signal-room] .constellation-node[data-component=zion]{width:94%;justify-self:end}
  .signal-home .constellation-map[data-layout=signal-room] .constellation-node[data-component=arena]{width:94%;justify-self:start}
- .signal-home .constellation-map[data-layout=signal-room] .constellation-art,.signal-home .constellation-map[data-layout=signal-room] .constellation-node[data-component=maximus] .constellation-art{width:100%;height:clamp(108px,8.6vw,124px)}
+ .signal-home .constellation-map[data-layout=signal-room] .constellation-art,.signal-home .constellation-map[data-layout=signal-room] .constellation-node[data-component=maximus] .constellation-art{width:100%;height:clamp(100px,7.6vw,110px)}
  .signal-home .constellation-map[data-layout=signal-room] .constellation-art-arena{background-size:124% auto}
  .signal-home .constellation-map[data-layout=signal-room] .constellation-art-oasis{background-size:124% auto;background-position:70% center}
  .signal-home .constellation-copy{padding-right:0}
  .signal-home .constellation-copy .micro{font-size:clamp(14px,1.15vw,17px)}
  .signal-home .constellation-copy strong{font-size:clamp(13px,1vw,15px)}
  .signal-home-intro .actions .button{padding-inline:11px}
+ .signal-home-intro .actions{margin-bottom:8px}
+ .signal-home-values{position:relative;--horizon-height:clamp(46px,4.6vw,66px);padding-top:calc(var(--horizon-height) + 4px);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+ .signal-home-values::before{content:"";position:absolute;inset:0 0 auto;height:var(--horizon-height);background:url("signal-room/horizon-dark.webp") left center/100% auto no-repeat;pointer-events:none}
+ :root[data-theme=light] .signal-home-values::before{background-image:url("signal-room/horizon-light.webp")}
+ .signal-value{grid-template-columns:18px minmax(0,1fr);gap:4px}
+ .signal-value svg{width:18px;height:18px}
+ .signal-value strong{font-size:clamp(10px,.82vw,12px)}
+ .signal-value small{font-size:clamp(10px,.76vw,11px)}
  .signal-shortcut{grid-template-columns:minmax(0,36%) minmax(0,1fr) 18px;min-height:118px}
  .signal-shortcut>img,.signal-shortcut>.signal-shortcut-art{width:100%;height:auto;aspect-ratio:1}
 }
