@@ -59,6 +59,19 @@ with tempfile.TemporaryDirectory() as tmp:
                         except (RuntimeError, ValueError):
                             pass  # The execution context can change during navigation.
                         time.sleep(.1)
+                    if description.startswith(("S2 art, contrast and geometry ", "home scene geometry ")):
+                        try:
+                            detail = dev.evaluate("""(() => {
+                                const map=document.querySelector('.constellation-map');
+                                const rect=e=>{const r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height]};
+                                return {url:location.href,theme:document.documentElement.dataset.theme,width:innerWidth,scrollWidth:document.documentElement.scrollWidth,
+                                    art:[...map.querySelectorAll('.constellation-art,.constellation-core-art')].map(e=>({tag:e.tagName,component:e.closest('[data-component]')?.dataset.component||'core',rect:rect(e),parent:rect(e.closest('.constellation-node,.constellation-core-mark')),complete:e.complete||false,naturalWidth:e.naturalWidth||0,background:getComputedStyle(e).backgroundImage,hidden:e.getAttribute('aria-hidden')})),
+                                    nodes:[...map.querySelectorAll('.constellation-node')].map(e=>({id:e.dataset.component,rect:rect(e),client:[e.clientWidth,e.clientHeight],scroll:[e.scrollWidth,e.scrollHeight]})),
+                                    resources:performance.getEntriesByType('resource').filter(e=>e.name.includes('endurance')).map(e=>({name:e.name,decoded:e.decodedBodySize,transfer:e.transferSize,initiator:e.initiatorType}))};
+                            })()""")
+                            print("SCENE_GEOMETRY_DIAGNOSTIC " + json.dumps(detail, ensure_ascii=False), flush=True)
+                        except (RuntimeError, ValueError) as exc:
+                            print("SCENE_GEOMETRY_DIAGNOSTIC_UNAVAILABLE " + str(exc), flush=True)
                     raise RuntimeError("Browser check failed: " + description)
 
                 def open_theme(expected):
