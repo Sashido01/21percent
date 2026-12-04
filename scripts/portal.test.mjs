@@ -719,3 +719,16 @@ test('OASIS uses exact transparent theme-specific concept assets',async()=>{
   for(const name of ['brand.css','brand-home.css'])assert.ok(readFileSync(new URL('../docs/portal/'+name,import.meta.url),'utf8').includes('url("signal-room/oasis-'+theme+'.webp")'));
  }
 });
+
+
+test('SIGNAL ROOM uses exact transparent terrain fragments, not a flattened page',async()=>{
+ const {createHash}=await import('node:crypto');
+ const specs=[['dark',14116,'0c5731c51e39972c5e9f2fbbeb974509fa432013df6e7425a27f55a9c86c5329'],['light',15156,'fa114c4518d994ad4a610fc4ca4ff3bf2076f8cbaf85b85705a1e1fc0873f1c0']];
+ for(const [theme,size,sha] of specs){
+  const bytes=readFileSync(new URL('../docs/portal/signal-room/environment-'+theme+'.webp',import.meta.url));
+  assert.equal(bytes.length,size);assert.equal(createHash('sha256').update(bytes).digest('hex'),sha);
+  assert.equal(bytes.toString('ascii',0,4),'RIFF');assert.equal(bytes.toString('ascii',8,16),'WEBPVP8X');
+  assert.equal(bytes[20]&16,16);assert.equal(bytes.readUIntLE(24,3)+1,566);assert.equal(bytes.readUIntLE(27,3)+1,480);
+  for(const name of ['brand.css','brand-home.css'])assert.ok(readFileSync(new URL('../docs/portal/'+name,import.meta.url),'utf8').includes('url("signal-room/environment-'+theme+'.webp")'));
+ }
+});
