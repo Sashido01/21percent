@@ -271,8 +271,10 @@ async function run(){
   check(links.map(a=>a.dataset.component+':'+a.getAttribute('href')).join(',')==='maximus:#mascot,arena:universe/#component-arena,endurance:#research,matrix:#practice,zion:universe/#component-zion,oasis:oasis/','native home map destinations');
   check(links.filter(a=>a.hash&&a.getAttribute('href').startsWith('#')).every(a=>doc.getElementById(a.hash.slice(1))),'native home map anchors');
   check(doc.querySelectorAll('.signal-shortcut').length===4,'quick links remain available');
-  const enduranceArt=doc.querySelector('#signal-home-map .constellation-node[data-component=endurance] .constellation-art-endurance');
-  check(enduranceArt?.getAttribute('aria-hidden')==='true'&&doc.defaultView.getComputedStyle(enduranceArt).backgroundImage.includes('endurance-'+doc.documentElement.dataset.theme+'.webp'),'native theme-specific ENDURANCE art');
+  for(const id of ['endurance','zion']){
+   const art=doc.querySelector('#signal-home-map .constellation-node[data-component='+id+'] .constellation-art-'+id);
+   check(art?.getAttribute('aria-hidden')==='true'&&doc.defaultView.getComputedStyle(art).backgroundImage.includes(id+'-'+doc.documentElement.dataset.theme+'.webp'),'native theme-specific '+id+' art');
+  }
   for(const [id,limit] of [['research-catalog',researchPublications.length],['research-feed',3]])check([...doc.querySelectorAll('#'+id+' .research-entry a')].map(a=>a.getAttribute('href')).join(',')===recentResearch(limit).map(x=>x.page).join(','),'research order '+id);
   for(const item of researchPublications){const card=[...doc.querySelectorAll('#resource-grid .resource')].find(x=>x.querySelector('a[href="'+item.page+'"]'));check(card&&(!item.questionAnchor||card.querySelector('a[href="'+item.page+item.questionAnchor+'"]')),'research library links '+item.id);}
  }

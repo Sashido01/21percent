@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Package approved PIXEL SIGNAL originals and verified screenshots for offline review."""
+"""Package approved SIGNAL ROOM and PIXEL SIGNAL originals and verified screenshots for offline review."""
 import argparse
 import hashlib
 from html import escape
@@ -9,7 +9,7 @@ import re
 import struct
 import subprocess
 
-from import_design_references import EXPECTED, REL, ROOT, validate
+from import_design_references import EXPECTED, REL, ROOT, validate, SIGNAL_EXPECTED, SIGNAL_REL, validate_signal_room
 
 VIEWS = {
     "desktop-home": ("Главная / компьютер", 1440, 1000, ""),
@@ -72,6 +72,13 @@ def build_review(out):
         data = path.read_bytes()
         validate(name, data)
         originals[name] = data
+    validate_signal_room()
+    signal_originals = {}
+    for name, (size, digest, dims) in SIGNAL_EXPECTED.items():
+        data = (ROOT / SIGNAL_REL / name).read_bytes()
+        if len(data) != size or hashlib.sha256(data).hexdigest() != digest:
+            raise ValueError(f"Original SIGNAL ROOM changed: {name}")
+        signal_originals[name] = data
     sections = []
     hashes = []
     for theme, title in (("light", "Светлая тема"), ("dark", "Тёмная тема")):
@@ -95,15 +102,21 @@ def build_review(out):
         ref = f"reference-{theme}.png"
         digest = EXPECTED[theme + ".png"][1]
         hashes.append(f"{digest}  {ref}")
+        concept = f"signal-room-{theme}.webp"
+        _, concept_digest, (cw, ch) = SIGNAL_EXPECTED[concept]
+        hashes.append(f"{concept_digest}  {concept}")
         sections.append(f'<section class="{theme}" id="{theme}"><h2>{title}</h2><div class="compare">'
-                        f'<aside><h3>Утверждённая карта</h3><a href="{ref}"><img src="{ref}" alt="Оригинал: {title}"></a>'
+                        f'<aside><h3>Утверждённая главная SIGNAL ROOM</h3><a href="{concept}"><img src="{concept}" alt="SIGNAL ROOM: {title}"></a>'
+                        f'<p>{cw} × {ch} · <a href="{concept}">Открыть в полном размере</a></p>'
+                        f'<details><summary>SHA-256 концепта</summary><code>{concept_digest}</code></details>'
+                        f'<h3>Ранее утверждённая карта PIXEL SIGNAL</h3><a href="{ref}"><img src="{ref}" alt="PIXEL SIGNAL: {title}"></a>'
                         f'<p>1672 × 941 · <a href="{ref}">Открыть в полном размере</a></p>'
                         f'<details><summary>SHA-256 оригинала</summary><code>{digest}</code></details></aside>'
                         f'<div class="screens"><h3>Реализация</h3>{"".join(figures)}</div></div></section>')
     # All inputs have been checked. Write only generated files in the evidence directory.
     html = """<!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PIXEL SIGNAL / Визуальная сверка</title><style>
+<title>SIGNAL ROOM / Визуальная сверка</title><style>
 *{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,sans-serif;background:#eef2f7;color:#1d2430}
 header,section,footer{padding:clamp(16px,3vw,40px);max-width:1800px;margin:auto}
 h1,h2,h3{line-height:1.2}nav{display:flex;gap:18px;flex-wrap:wrap}a{color:inherit;text-underline-offset:3px}
@@ -114,7 +127,7 @@ aside{position:sticky;top:12px}figure{margin:0 0 24px}figcaption{font-weight:600
 img{display:block;width:100%;height:auto;border:1px solid #a4b1c4}code{overflow-wrap:anywhere}
 @media(max-width:850px){.compare{grid-template-columns:1fr}aside{position:static}}
 @media print{aside{position:static}.compare{display:block}}
-</style></head><body><header><p>21% / PIXEL SIGNAL</p><h1>Визуальная сверка</h1>
+</style></head><body><header><p>21% / SIGNAL ROOM</p><h1>Визуальная сверка</h1>
 <p>Оригиналы и снимки одной версии. Нажмите на изображение, чтобы открыть его в полном размере.</p>
 <p><strong>Статус: эмблемы и паттерн утверждены 30.11.2026; новый образ MAXIMUS выбран владельцем 01.12.2026. Реализация на портале и экспортные носители проверяются отдельно.</strong> Контрольные суммы подтверждают целостность, а не визуальное соответствие.</p>
 <nav><a href="#light">Светлая тема</a><a href="#dark">Тёмная тема</a><a href="#criteria">Критерии</a><a href="design-review-sha256.txt">Контрольные суммы</a></nav>
@@ -122,13 +135,14 @@ img{display:block;width:100%;height:auto;border:1px solid #a4b1c4}code{overflow-
     html += f'<p>Коммит: <code>{escape(commit)}</code><br>Браузер: {escape(str(report["browser"]))}</p></header>'
     html += "".join(sections)
     html += """<footer id="criteria"><h2>Критерии ручной приёмки</h2>
-<p>Сверить по обеим картам, записать отличия и причины. Не считать непроверенные элементы готовыми.</p>
+<p>Главную и карту сверить с утверждёнными SIGNAL ROOM WebP обеих тем; прежние PIXEL SIGNAL PNG использовать для исторической сверки. Записать отличия и причины. Не считать непроверенные элементы готовыми.</p>
 <ul><li>Геометрия знака и читаемость.</li><li>Палитра, типографика, модульность и контраст.</li>
 <li>Иконки, эмблемы, маскот, паттерны и носители; отсутствующие элементы отметить отдельно.</li>
 <li>Адаптивность компьютера, планшета и телефона.</li>
 <li>Движение и reduced motion — проверить отдельно в браузере, статичные снимки этого не доказывают.</li></ul>
 <p>Цифровой рубль проверяется отдельно и не является объектом редизайна.</p></footer></body></html>"""
     outputs = {f"reference-{name}": data for name, data in originals.items()}
+    outputs.update(signal_originals)
     outputs["design-review.html"] = html.encode("utf-8")
     outputs["design-review-sha256.txt"] = ("\n".join(hashes) + "\n").encode("utf-8")
     for name in outputs:
@@ -139,7 +153,7 @@ img{display:block;width:100%;height:auto;border:1px solid #a4b1c4}code{overflow-
         (out / name).write_bytes(data)
         if (out / name).read_bytes() != data:
             raise ValueError(f"Output differs: {name}")
-    print(f"PASS: offline design review, 2 original PNGs and {2*len(VIEWS)} verified screenshots; remaining manual acceptance separate")
+    print(f"PASS: offline design review, 2 SIGNAL ROOM WebPs, 2 original PNGs and {2*len(VIEWS)} verified screenshots; remaining manual acceptance separate")
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
