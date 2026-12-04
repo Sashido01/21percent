@@ -136,6 +136,12 @@ body{background:radial-gradient(ellipse at 86% 0%,#A970FF12,transparent 46rem),v
 :root[data-theme=light] .constellation-map[data-layout=signal-room]{background-color:var(--scene-bg)}
 .scene-field{position:absolute;inset:0;width:100%;height:100%;border-radius:inherit;pointer-events:none;z-index:0;overflow:hidden}
 .scene-land-far{fill:var(--scene-land-far);opacity:.48}.scene-land-mid{fill:var(--scene-land-mid);opacity:.55}.scene-land-near{fill:var(--scene-land-near);opacity:.48}
+/* Separate original terrain fragments: the actual map stays SVG and HTML. */
+@media(min-width:769px){
+ .scene-field{background:url("signal-room/environment-dark.webp") right center/auto 100% no-repeat;background-size:contain}
+ :root[data-theme=light] .scene-field{background-image:url("signal-room/environment-light.webp")}
+ .scene-land-far,.scene-land-mid,.scene-land-near{display:none}
+}
 .scene-orbits{stroke:var(--scene-orbit);stroke-width:1}.scene-stars{fill:var(--scene-star);opacity:.55}
 .scene-route{--wire:#B5FF3D;fill:var(--wire)}.scene-route-arena{--wire:#FFC857}.scene-route-endurance{--wire:#21D4DB}.scene-route-zion{--wire:#A970FF}.scene-route-oasis{--wire:#21D4DB}
 .scene-route path{fill:none;stroke:var(--wire);stroke-linecap:round;vector-effect:non-scaling-stroke}.scene-halo{stroke-width:10;opacity:.20}.scene-wire{stroke-width:2.5}.scene-route circle{stroke:#E9F8D6;stroke-width:1.2}
