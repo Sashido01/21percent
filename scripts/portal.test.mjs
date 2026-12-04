@@ -626,6 +626,10 @@ test('SIGNAL ROOM core and six native nodes follow the registry and row-major or
  assert.equal((landing.match(/class="signal-shortcut"/g)||[]).length,4);
  for(const [id,target] of [['lectures','#research'],['practice','#practice'],['research','#library']])assert.ok(landing.includes('<a href="'+target+'" class="signal-shortcut"><span class="signal-shortcut-art signal-shortcut-art-'+id+'" aria-hidden="true"></span>'));
  assert.ok(landing.includes('<a href="#mascot" class="signal-shortcut"><img src="portal/maximus-icon.webp" alt="" width="64" height="64">'));
+ assert.deepEqual([...landing.matchAll(/<a class="signal-discover-link" data-discover="([^"]+)" href="([^"]+)"/g)].map(m=>m.slice(1)),[['achievements','#achievements'],['materials','#feed'],['events','#club-events']]);
+ for(const id of ['achievements','feed','club-events','signal-home-discover'])assert.ok(main.includes('id="'+id+'"'));
+ assert.ok(landing.includes('class="signal-scroll-cue" href="#signal-home-discover"')&&landing.includes('<a href="universe/">Дальше во вселенной ↗</a>'));
+ assert.equal((landing.match(/class="signal-discover-arrow"/g)||[]).length,3);
  assert.doesNotMatch(landing,/signal-room-(?:dark|light)\.webp/);
 });
 

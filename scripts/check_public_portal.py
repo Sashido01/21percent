@@ -110,6 +110,12 @@ def check_home_contract(html):
     check(all('id="' + target[1:] + '"' in html for _, target in links if target.startswith("#")),
           "Missing local map target")
     check(scene.count('class="signal-shortcut"') == 4, "Missing home shortcuts")
+    discover = re.findall(r'<a class="signal-discover-link" data-discover="([^"]+)" href="([^"]+)"', scene)
+    check(discover == [("achievements", "#achievements"), ("materials", "#feed"), ("events", "#club-events")]
+          and all('id="' + target[1:] + '"' in html for _, target in discover)
+          and 'class="signal-scroll-cue" href="#signal-home-discover"' in scene
+          and 'id="signal-home-discover"' in scene and '<a href="universe/">Дальше во вселенной ↗</a>' in scene,
+          "Public discover destinations differ")
     nav = re.search(r'<!-- ecosystem-nav:start -->(.*?)<!-- ecosystem-nav:end -->', html, re.S)
     labels = re.findall(r'<a href="(#[a-z-]+)"><span class="nav-label">([^<]+)</span></a>', nav.group(1)) if nav else []
     check(labels == [("#constellation","Главная"),("#research","Лекции"),("#feed","Лента"),

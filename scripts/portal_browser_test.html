@@ -271,6 +271,7 @@ async function run(){
   check(links.map(a=>a.dataset.component+':'+a.getAttribute('href')).join(',')==='maximus:#mascot,arena:universe/#component-arena,endurance:#research,matrix:#practice,zion:universe/#component-zion,oasis:oasis/','native home map destinations');
   check(links.filter(a=>a.hash&&a.getAttribute('href').startsWith('#')).every(a=>doc.getElementById(a.hash.slice(1))),'native home map anchors');
   check(doc.querySelectorAll('.signal-shortcut').length===4,'quick links remain available');
+  const discover=[...doc.querySelectorAll('.signal-discover-link')];check(discover.map(a=>a.getAttribute('href')).join(',')==='#achievements,#feed,#club-events'&&discover.every(a=>doc.getElementById(a.hash.slice(1)))&&doc.querySelector('.signal-scroll-cue[href="#signal-home-discover"]')&&doc.getElementById('signal-home-discover')&&doc.querySelector('.signal-discover-heading a[href="universe/"]'),'native discover destinations');
   check([...doc.querySelectorAll('.signal-shortcut-art')].length===3&&[...doc.querySelectorAll('.signal-shortcut-art')].every(e=>e.getAttribute('aria-hidden')==='true'&&doc.defaultView.getComputedStyle(e).backgroundImage.includes('shortcuts-'+doc.documentElement.dataset.theme+'.webp')),'native theme-specific shortcut art');
   for(const id of ['endurance','zion','arena','matrix','oasis']){
    const art=doc.querySelector('#signal-home-map .constellation-node[data-component='+id+'] .constellation-art-'+id);
