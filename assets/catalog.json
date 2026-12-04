@@ -465,6 +465,18 @@
       "git_blob": "ed59c4aeba0fe854a236d34d6e7588b9a0107cfc"
     },
     {
+      "path": "docs/portal/signal-room/shortcuts-dark.webp",
+      "group": "ecosystem",
+      "bytes": 13306,
+      "git_blob": "3e0811d8d8996c7d1b19664662051b376ee82d60"
+    },
+    {
+      "path": "docs/portal/signal-room/shortcuts-light.webp",
+      "group": "ecosystem",
+      "bytes": 15630,
+      "git_blob": "0dac57270b6b7acfce1eb267cb393406d087909e"
+    },
+    {
       "path": "docs/portal/signal-room/zion-dark.webp",
       "group": "ecosystem",
       "bytes": 7238,
