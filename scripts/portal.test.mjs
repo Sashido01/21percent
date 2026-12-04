@@ -579,7 +579,9 @@ test('SIGNAL ROOM core and six native nodes follow the registry and row-major or
  assert.equal(new Set(nodes.map(n=>n[2])).size,6);
  assert.equal(map.match(/class="constellation-core"/g)?.length,1);
  assert.ok(map.indexOf('class="constellation-core"')<map.indexOf('class="constellation-node"'));
- assert.ok(map.includes('<strong>21%</strong><span>Ядро клуба</span>'));
+ assert.ok(map.includes('<span class="constellation-core-caption">Ядро клуба · Шесть направлений · одна система</span>'));
+ assert.ok(!map.includes('<strong>21%</strong><span>Ядро клуба</span>'));
+ assert.match(css,/\.constellation-core-caption\{[^}]*clip-path:inset\(50%\)/);
  assert.doesNotMatch(map,/tabindex|role="button"|<script|\/42/);
  for(const [,id,target,body] of nodes){
   const c=r.components.find(x=>x.id===id&&x.public);
@@ -590,7 +592,8 @@ test('SIGNAL ROOM core and six native nodes follow the registry and row-major or
  assert.ok(css.includes('grid-template-areas:"maximus core arena" "endurance core matrix" "zion core oasis"'));
  assert.ok(css.includes('.constellation-core')&&home.includes('.constellation-core'));
  assert.ok(!map.includes('signal-room-light.webp')&&!map.includes('signal-room-dark.webp'));
- assert.ok(map.includes('class="constellation-core-art" src="../portal/signal-room/core.svg" alt="" width="240" height="300"'));
+ assert.ok(map.includes('class="constellation-core-art" src="../portal/signal-room/core-concept.webp" alt="" width="320" height="400"'));
+ assert.ok(map.includes('class="constellation-core-caption"')&&!map.includes('src="../portal/signal-room/core.svg"'));
  assert.ok(map.includes('class="scene-field" viewBox="0 0 1000 520" preserveAspectRatio="none" aria-hidden="true" focusable="false"'));
  assert.equal([...map.matchAll(/class="scene-wire" d="M[^"<]*C/g)].length,6);
  assert.equal([...map.matchAll(/class="scene-halo"/g)].length,6);
@@ -631,4 +634,21 @@ test('Public ecosystem copy contains functions and availability, not naming back
  assert.equal((u.match(/<dt>Польза участнику<\/dt>/g)||[]).length,6);
  assert.equal((u.match(/<dt>Фактическое состояние<\/dt>/g)||[]).length,6);
  assert.ok(u.includes('21% — название клуба, а не обещанная доходность.'));
+});
+
+test('Concept core is the exact isolated transparent 320×400 asset on both routes',async()=>{
+ const {createHash}=await import('node:crypto');
+ const bytes=readFileSync(new URL('../docs/portal/signal-room/core-concept.webp',import.meta.url));
+ assert.equal(bytes.length,40426);
+ assert.equal(createHash('sha256').update(bytes).digest('hex'),'0a2a7bd97bbf7fc88d24419db639a95124481f98bc10980a7f59b3ceb5c343c2');
+ assert.equal(bytes.toString('ascii',0,4),'RIFF');
+ assert.equal(bytes.toString('ascii',8,16),'WEBPVP8X');
+ assert.equal(bytes[20]&16,16,'alpha channel');
+ assert.equal(bytes.readUIntLE(24,3)+1,320);
+ assert.equal(bytes.readUIntLE(27,3)+1,400);
+ for(const [path,prefix] of [['index.html',''],['universe/index.html','../']]){
+  const html=readFileSync(new URL('../docs/'+path,import.meta.url),'utf8');
+  assert.ok(html.includes('class="constellation-core-art" src="'+prefix+'portal/signal-room/core-concept.webp" alt="" width="320" height="400"'));
+  assert.ok(!html.includes('src="'+prefix+'portal/signal-room/core.svg"'));
+ }
 });
