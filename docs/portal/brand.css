@@ -207,6 +207,9 @@ body{background:radial-gradient(ellipse at 86% 0%,#A970FF12,transparent 46rem),v
 .signal-shortcut{display:grid;grid-template-columns:64px minmax(0,1fr) 18px;gap:10px;align-items:center;min-width:0;min-height:100px;padding:12px;border:1px solid var(--scene-edge);border-radius:14px;background:linear-gradient(125deg,var(--scene-card-start),var(--scene-panel));color:var(--scene-text)}
 .signal-shortcut>img{display:block;width:64px;height:64px;object-fit:contain}
 .signal-shortcut>span{display:grid;min-width:0;gap:4px;overflow-wrap:anywhere}
+.signal-shortcut>.signal-shortcut-art{display:block;width:64px;height:64px;aspect-ratio:1;background:url("signal-room/shortcuts-dark.webp") 0 50%/300% 100% no-repeat}
+:root[data-theme=light] .signal-shortcut>.signal-shortcut-art{background-image:url("signal-room/shortcuts-light.webp")}
+.signal-shortcut>.signal-shortcut-art-practice{background-position:50% 50%}.signal-shortcut>.signal-shortcut-art-research{background-position:100% 50%}
 .signal-shortcut strong{font-size:clamp(15px,1.35vw,19px);line-height:1.2}
 .signal-shortcut>span>span{font-size:12px;line-height:1.35;color:var(--scene-muted)}
 .signal-shortcut-arrow{color:var(--scene-core-label);font-size:18px;font-weight:700}
@@ -220,7 +223,26 @@ body{background:radial-gradient(ellipse at 86% 0%,#A970FF12,transparent 46rem),v
  :root[data-theme=light] .signal-home::after{background-image:url("signal-room/panorama-light.webp")}
 }
 #research.lecture-index #research-title{font-size:clamp(32px,5vw,56px);line-height:1.04;margin:0 0 8px}
-@media(min-width:1200px){.signal-landing{grid-template-columns:minmax(0,1fr) minmax(0,2.8fr)}.signal-home-intro h1{font-size:clamp(32px,2.65vw,40px)}.signal-home .constellation-map[data-layout=signal-room]{padding:16px;gap:16px}.signal-home .constellation-map[data-layout=signal-room] .constellation-node{grid-template-columns:minmax(0,34%) minmax(0,1fr);padding:9px;gap:7px}.signal-home .constellation-copy{padding-right:0}.signal-home .constellation-copy strong{font-size:clamp(13px,1vw,15px)}.signal-home-intro .actions .button{padding-inline:11px}}
+/* The concept is a landscape, not a uniform dashboard: give the art room on wide screens. */
+@media(min-width:1200px){
+ .signal-home{padding-top:14px}
+ .signal-landing{grid-template-columns:minmax(0,1fr) minmax(0,2.85fr);align-items:start;gap:clamp(14px,1.3vw,20px)}
+ .signal-home-intro{padding:clamp(22px,3vw,44px) 0 0}
+ .signal-home-intro h1{font-size:clamp(30px,2.5vw,38px)}
+ .signal-home .constellation-map[data-layout=signal-room]{padding:10px 6px;gap:14px;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(0,1.08fr);grid-auto-rows:minmax(140px,1fr);background:radial-gradient(ellipse at 50% 49%,var(--scene-glow),transparent 62%)}
+ .signal-home .constellation-map[data-layout=signal-room] .constellation-node{grid-template-columns:minmax(0,48%) minmax(0,1fr);min-height:132px;padding:8px;gap:7px;background:linear-gradient(100deg,color-mix(in srgb,var(--scene-panel) 30%,transparent),var(--scene-panel) 56%);border-radius:16px}
+ .signal-home .constellation-map[data-layout=signal-room] .constellation-node[data-component=maximus],.signal-home .constellation-map[data-layout=signal-room] .constellation-node[data-component=zion]{width:94%;justify-self:end}
+ .signal-home .constellation-map[data-layout=signal-room] .constellation-node[data-component=arena]{width:94%;justify-self:start}
+ .signal-home .constellation-map[data-layout=signal-room] .constellation-art,.signal-home .constellation-map[data-layout=signal-room] .constellation-node[data-component=maximus] .constellation-art{width:100%;height:clamp(108px,8.6vw,124px)}
+ .signal-home .constellation-map[data-layout=signal-room] .constellation-art-arena{background-size:124% auto}
+ .signal-home .constellation-map[data-layout=signal-room] .constellation-art-oasis{background-size:124% auto;background-position:70% center}
+ .signal-home .constellation-copy{padding-right:0}
+ .signal-home .constellation-copy .micro{font-size:clamp(14px,1.15vw,17px)}
+ .signal-home .constellation-copy strong{font-size:clamp(13px,1vw,15px)}
+ .signal-home-intro .actions .button{padding-inline:11px}
+ .signal-shortcut{grid-template-columns:minmax(0,36%) minmax(0,1fr) 18px;min-height:118px}
+ .signal-shortcut>img,.signal-shortcut>.signal-shortcut-art{width:100%;height:auto;aspect-ratio:1}
+}
 @media(max-width:1100px){.signal-home-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.signal-home-shortcuts{grid-template-columns:1fr}.signal-shortcut{min-height:78px}.signal-home-intro .actions .button{flex:1 1 144px}}
 

@@ -624,6 +624,8 @@ test('SIGNAL ROOM core and six native nodes follow the registry and row-major or
  }
  assert.ok(landing.includes('id="signal-home-map"')&&landing.includes('href="#signal-home-map"')&&landing.includes('href="#research"'));
  assert.equal((landing.match(/class="signal-shortcut"/g)||[]).length,4);
+ for(const [id,target] of [['lectures','#research'],['practice','#practice'],['research','#library']])assert.ok(landing.includes('<a href="'+target+'" class="signal-shortcut"><span class="signal-shortcut-art signal-shortcut-art-'+id+'" aria-hidden="true"></span>'));
+ assert.ok(landing.includes('<a href="#mascot" class="signal-shortcut"><img src="portal/maximus-icon.webp" alt="" width="64" height="64">'));
  assert.doesNotMatch(landing,/signal-room-(?:dark|light)\.webp/);
 });
 
@@ -745,5 +747,18 @@ test('SIGNAL ROOM uses exact transparent lower panorama assets',async()=>{
   assert.equal(bytes.toString('ascii',0,4),'RIFF');assert.equal(bytes.toString('ascii',8,16),'WEBPVP8X');
   assert.equal(bytes[20]&16,16);assert.equal(bytes.readUIntLE(24,3)+1,1446);assert.equal(bytes.readUIntLE(27,3)+1,182);
   for(const name of ['brand.css','brand-home.css'])assert.ok(readFileSync(new URL('../docs/portal/'+name,import.meta.url),'utf8').includes('url("signal-room/panorama-'+theme+'.webp")'));
+ }
+});
+
+
+test('SIGNAL ROOM uses exact transparent shortcut sprites in both themes',async()=>{
+ const {createHash}=await import('node:crypto');
+ const specs=[['dark',13306,'ab037c8d966bae073e22eb9c88fd43d1bea47fdf1475007c2bca224190925a23'],['light',15630,'8baf62f8869e63961b32ef0519cb14fa989f173279ba68f712dcdde7aac38e5c']];
+ for(const [theme,size,sha] of specs){
+  const bytes=readFileSync(new URL('../docs/portal/signal-room/shortcuts-'+theme+'.webp',import.meta.url));
+  assert.equal(bytes.length,size);assert.equal(createHash('sha256').update(bytes).digest('hex'),sha);
+  assert.equal(bytes.toString('ascii',0,4),'RIFF');assert.equal(bytes.toString('ascii',8,16),'WEBPVP8X');
+  assert.equal(bytes[20]&16,16);assert.equal(bytes.readUIntLE(24,3)+1,432);assert.equal(bytes.readUIntLE(27,3)+1,144);
+  for(const name of ['brand.css','brand-home.css'])assert.ok(readFileSync(new URL('../docs/portal/'+name,import.meta.url),'utf8').includes('url("signal-room/shortcuts-'+theme+'.webp")'));
  }
 });
