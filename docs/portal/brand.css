@@ -148,6 +148,8 @@ body{background:radial-gradient(ellipse at 86% 0%,#A970FF12,transparent 46rem),v
 .constellation-map[data-layout=signal-room] .constellation-art{display:block;width:min(100%,176px);height:124px;object-fit:contain;max-width:100%;border-radius:0;background:transparent;filter:drop-shadow(0 6px 5px #07111632)}
 .constellation-map[data-layout=signal-room] .constellation-art.constellation-art-endurance{background:url("signal-room/endurance-dark.webp") center/contain no-repeat}
 :root[data-theme=light] .constellation-map[data-layout=signal-room] .constellation-art.constellation-art-endurance{background-image:url("signal-room/endurance-light.webp")}
+.constellation-map[data-layout=signal-room] .constellation-art.constellation-art-zion{background:url("signal-room/zion-dark.webp") center/contain no-repeat}
+:root[data-theme=light] .constellation-map[data-layout=signal-room] .constellation-art.constellation-art-zion{background-image:url("signal-room/zion-light.webp")}
 .constellation-map[data-layout=signal-room] .constellation-node[data-component=maximus] .constellation-art{width:124px;height:124px}
 .constellation-copy{display:grid;min-width:0;gap:4px;align-content:center;justify-items:center;overflow-wrap:anywhere;max-width:100%}
 .constellation-copy .micro{color:var(--scene-text);font:800 clamp(14px,1.35vw,19px)/1.12 Arial,sans-serif;letter-spacing:.4px}

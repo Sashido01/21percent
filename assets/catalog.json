@@ -405,6 +405,18 @@
       "git_blob": "86eedc5e92c90c5a1974ae908e5bab68364a3d52"
     },
     {
+      "path": "docs/portal/signal-room/zion-dark.webp",
+      "group": "ecosystem",
+      "bytes": 7238,
+      "git_blob": "38183d20008143f13e59cb1aada6d8489e4402d1"
+    },
+    {
+      "path": "docs/portal/signal-room/zion-light.webp",
+      "group": "ecosystem",
+      "bytes": 7932,
+      "git_blob": "92053b771be194c69a3013d7e8c3b13af9703497"
+    },
+    {
       "path": "docs/portal/signal-room/zion.svg",
       "group": "ecosystem",
       "bytes": 8723,
