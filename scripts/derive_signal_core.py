@@ -5,7 +5,7 @@ No Pillow dependency for the portal or standard CI.
 """
 from pathlib import Path
 from hashlib import sha256
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter, ImageChops
 import argparse
 import io
 
@@ -28,11 +28,17 @@ def derive(data):
         if original.size != (1447, 1087):
             raise ValueError('Original concept dimensions differ')
         art = original.crop(CROP).convert('RGBA')
-    mask = Image.new('L', art.size, 0)
-    draw = ImageDraw.Draw(mask)
-    for outline in [BODY, *CABLES]:
-        draw.polygon(outline, fill=255)
-    art.putalpha(mask.filter(ImageFilter.GaussianBlur(0.65)))
+    raw_body = Image.new('L', art.size, 0)
+    ImageDraw.Draw(raw_body).polygon(BODY, fill=255)
+    # Trim the dark background fringe, without disconnecting the cables.
+    mask = raw_body.filter(ImageFilter.MinFilter(5))
+    for box in [(35,137,68,170),(246,137,280,170),(36,280,74,313),(244,280,280,313)]:
+        mask.paste(raw_body.crop(box), box)
+    cables = Image.new('L', art.size, 0)
+    for outline in CABLES:
+        ImageDraw.Draw(cables).polygon(outline, fill=255)
+    mask = ImageChops.lighter(mask, cables).filter(ImageFilter.GaussianBlur(0.50))
+    art.putalpha(mask)
     result = Image.new('RGBA', (320,400))
     result.paste(art.crop((0,15,315,408)), (2,3))
     out = io.BytesIO()

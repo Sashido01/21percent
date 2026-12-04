@@ -639,8 +639,8 @@ test('Public ecosystem copy contains functions and availability, not naming back
 test('Concept core is the exact isolated transparent 320×400 asset on both routes',async()=>{
  const {createHash}=await import('node:crypto');
  const bytes=readFileSync(new URL('../docs/portal/signal-room/core-concept.webp',import.meta.url));
- assert.equal(bytes.length,41290);
- assert.equal(createHash('sha256').update(bytes).digest('hex'),'6e0d778de41a5a5a79b9cfe4b0e12919b469fef8042b7c0fd4c5b338811eb8ba');
+ assert.equal(bytes.length,40426);
+ assert.equal(createHash('sha256').update(bytes).digest('hex'),'0a2a7bd97bbf7fc88d24419db639a95124481f98bc10980a7f59b3ceb5c343c2');
  assert.equal(bytes.toString('ascii',0,4),'RIFF');
  assert.equal(bytes.toString('ascii',8,16),'WEBPVP8X');
  assert.equal(bytes[20]&16,16,'alpha channel');
