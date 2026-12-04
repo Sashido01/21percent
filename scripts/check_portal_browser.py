@@ -59,6 +59,19 @@ with tempfile.TemporaryDirectory() as tmp:
                         except (RuntimeError, ValueError):
                             pass  # The execution context can change during navigation.
                         time.sleep(.1)
+                    if description.startswith(("S2 art, contrast and geometry ", "home scene geometry ")):
+                        try:
+                            detail = dev.evaluate("""(() => {
+                                const map=document.querySelector('.constellation-map');
+                                const rect=e=>{const r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height]};
+                                return {url:location.href,theme:document.documentElement.dataset.theme,width:innerWidth,scrollWidth:document.documentElement.scrollWidth,
+                                    art:[...map.querySelectorAll('.constellation-art,.constellation-core-art')].map(e=>({tag:e.tagName,component:e.closest('[data-component]')?.dataset.component||'core',rect:rect(e),parent:rect(e.closest('.constellation-node,.constellation-core-mark')),complete:e.complete||false,naturalWidth:e.naturalWidth||0,background:getComputedStyle(e).backgroundImage,hidden:e.getAttribute('aria-hidden')})),
+                                    nodes:[...map.querySelectorAll('.constellation-node')].map(e=>({id:e.dataset.component,rect:rect(e),client:[e.clientWidth,e.clientHeight],scroll:[e.scrollWidth,e.scrollHeight]})),
+                                    resources:performance.getEntriesByType('resource').filter(e=>e.name.includes('endurance')).map(e=>({name:e.name,decoded:e.decodedBodySize,transfer:e.transferSize,initiator:e.initiatorType}))};
+                            })()""")
+                            print("SCENE_GEOMETRY_DIAGNOSTIC " + json.dumps(detail, ensure_ascii=False), flush=True)
+                        except (RuntimeError, ValueError) as exc:
+                            print("SCENE_GEOMETRY_DIAGNOSTIC_UNAVAILABLE " + str(exc), flush=True)
                     raise RuntimeError("Browser check failed: " + description)
 
                 def open_theme(expected):
@@ -148,26 +161,41 @@ with tempfile.TemporaryDirectory() as tmp:
                     const desktop=innerWidth>=1000,mid=box(coreArt),home=map.closest('.signal-home');
                     const targets={maximus:'#mascot',arena:'universe/#component-arena',endurance:'#research',matrix:'#practice',zion:'universe/#component-zion',oasis:'oasis/'};
                     const openingOk=!home||(document.querySelector('#main').firstElementChild===home&&(innerWidth<1200||(box(home.querySelector('.signal-home-intro')).right<box(map).left&&box(map).bottom<=innerHeight+1)));
-                    const layoutOk=!desktop||nodes.every((node,i)=>i%2===0?box(node).right<mid.left:box(node).left>mid.right)&&mid.height>=2.1*Math.max(...nodes.map(n=>box(n.querySelector('img')).height));
-                    return field?.querySelectorAll('.scene-wire').length===6&&field.getAttribute('aria-hidden')==='true'&&layoutOk&&openingOk&&nodes.length===6&&art.length===7&&art.every(i=>i.complete&&i.naturalWidth>0&&i.naturalHeight>0&&inside(i,i.closest('.constellation-node,.constellation-core-mark')))&&
+                    const layoutOk=!desktop||nodes.every((node,i)=>i%2===0?box(node).right<mid.left:box(node).left>mid.right)&&mid.height>=2.1*Math.max(...nodes.map(n=>box(n.querySelector('.constellation-art')).height));
+                    return field?.querySelectorAll('.scene-wire').length===6&&field.getAttribute('aria-hidden')==='true'&&layoutOk&&openingOk&&nodes.length===6&&art.length===7&&art.every(i=>{const loaded=i.tagName==='IMG'?i.complete&&i.naturalWidth>0&&i.naturalHeight>0:(()=>{const name='endurance-'+document.documentElement.dataset.theme+'.webp';const url=new URL((home?'portal/':'../portal/')+'signal-room/'+name,location.href).href;return i.classList.contains('constellation-art-endurance')&&i.getAttribute('aria-hidden')==='true'&&getComputedStyle(i).backgroundImage.includes(url)&&performance.getEntriesByName(url,'resource').some(e=>e.initiatorType==='css')})();return loaded&&inside(i,i.closest('.constellation-node,.constellation-core-mark'))})&&
                         inside(core,map)&&nodes.every(n=>inside(n,map)&&n.scrollWidth<=n.clientWidth+1&&n.scrollHeight<=n.clientHeight+1&&n.getAttribute('href')===(home?targets[n.dataset.component]:'#component-'+n.dataset.component))&&
                         document.documentElement.scrollWidth<=innerWidth+1&&contrast('--scene-text','--scene-panel')>=4.5&&contrast('--scene-muted','--scene-panel')>=4.5&&
                         contrast('--scene-text','--scene-bg')>=4.5&&contrast('--scene-muted','--scene-bg')>=4.5&&
                         (document.documentElement.dataset.theme!=='light'||vars.getPropertyValue('--scene-bg').trim()==='#EAE6D9');
                 })()"""
+                # Resource Timing can report zero decoded bytes on a 304/cache hit.
+                # Require the actual CSS request and independently decode its selected URL.
+                endurance_decoded = """(async()=>{
+                    const art=document.querySelector('.constellation-art-endurance');
+                    if(!art)return false;
+                    const theme=document.documentElement.dataset.theme,home=art.closest('.signal-home');
+                    const url=new URL((home?'portal/':'../portal/')+'signal-room/endurance-'+theme+'.webp',location.href).href;
+                    if(!getComputedStyle(art).backgroundImage.includes(url)||
+                       !performance.getEntriesByName(url,'resource').some(e=>e.initiatorType==='css'))return false;
+                    const img=new Image();img.src=url;
+                    try{await img.decode();}catch{return false;}
+                    return img.naturalWidth===192&&img.naturalHeight===144;
+                })()"""
                 for theme in ("light", "dark"):
                     dev.evaluate("localStorage.setItem('21percent.theme',"+json.dumps(theme)+"); true")
                     dev.call("Page.navigate", url=url+"universe/?scene="+theme)
                     wait_for("document.body?.dataset.universeReady==='true' && document.documentElement.dataset.theme==="+json.dumps(theme), "S2 theme "+theme)
+                    wait_for(endurance_decoded, "universe ENDURANCE decode "+theme)
                     for width in (320,390,768,1024,1440):
                         dev.call("Emulation.setDeviceMetricsOverride",width=width,height=900,deviceScaleFactor=1,mobile=False)
                         wait_for("innerWidth==="+str(width)+" && "+scene_geometry,"S2 art, contrast and geometry "+theme+" "+str(width))
                 dev.call("Emulation.clearDeviceMetricsOverride")
                 dev.evaluate("localStorage.removeItem('21percent.theme'); true")
-                print("PASS: SIGNAL ROOM S2 seven loaded images, contrast and geometry in both themes at five widths",flush=True)
+                print("PASS: SIGNAL ROOM S2 seven loaded art resources, contrast and geometry in both themes at five widths",flush=True)
                 for theme in ("light", "dark"):
                     dev.evaluate("localStorage.setItem('21percent.theme',"+json.dumps(theme)+"); true")
                     open_theme(theme)
+                    wait_for(endurance_decoded, "home ENDURANCE decode "+theme)
                     for width in (320,390,768,1024,1440):
                         dev.call("Emulation.setDeviceMetricsOverride",width=width,height=900,deviceScaleFactor=1,mobile=False)
                         dev.evaluate("window.scrollTo({top:0,behavior:'instant'}); true")
