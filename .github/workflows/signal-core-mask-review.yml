@@ -35,7 +35,7 @@ jobs:
               art = im.crop(core.CROP).convert('RGBA')
           dest = Path('core-mask-review')
           dest.mkdir()
-          variants = [('current',0,0.65),('edge-1',1,0.45),('edge-2',2,0.45)]
+          variants = [('current',0,0.65),('body-1',1,0.50),('body-2',2,0.50)]
           sheet = Image.new('RGB',(960,860),'#26313b')
           d = ImageDraw.Draw(sheet)
           for idx,(name,erosion,blur) in enumerate(variants):
@@ -43,13 +43,15 @@ jobs:
               draw = ImageDraw.Draw(mask)
               draw.polygon(core.BODY,fill=255)
               if erosion:
+                  raw_body = mask.copy()
                   mask = mask.filter(ImageFilter.MinFilter(2*erosion+1))
-              # Cables are thinner: only a one-pixel erosion, preserving their center.
+                  # Retain exact original silhouette at attachment zones.
+                  for box in [(35,137,68,170),(246,137,280,170),(36,280,74,313),(244,280,280,313)]:
+                      mask.paste(raw_body.crop(box),box)
+              # Preserve the thin cables and all four contact zones.
               cables = Image.new('L',art.size,0)
               for outline in core.CABLES:
                   ImageDraw.Draw(cables).polygon(outline,fill=255)
-              if erosion:
-                  cables = cables.filter(ImageFilter.MinFilter(3))
               from PIL import ImageChops
               mask = ImageChops.lighter(mask,cables).filter(ImageFilter.GaussianBlur(blur))
               obj=art.copy()
