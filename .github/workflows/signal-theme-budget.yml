@@ -1,0 +1,77 @@
+name: SIGNAL ROOM theme resource budget
+on:
+  push:
+    branches: [qa/signal-room-theme-budget]
+    paths: ['.github/workflows/signal-theme-budget.yml']
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Measure exact candidate in both saved themes
+        run: |
+          python3 - <<'PY'
+          import json, os, platform, re, shutil, subprocess, sys, tempfile
+          from pathlib import Path
+          sys.path.insert(0,'scripts')
+          from measure_portal import navigate, endpoint, wait_for, summarize_records, navigation_resource_totals, NAV_REPEATS
+          from check_portal_visual import DevTools, serve
+          from browser_diagnostics import browser_process
+          root=Path.cwd()
+          commit=subprocess.check_output(['git','rev-parse','HEAD^'],text=True).strip()
+          assert commit=='9d255c6a421887fbddf55ffd3847e2e86a92daa7'
+          assert subprocess.check_output(['git','diff','--name-only','HEAD^','HEAD'],text=True).strip()=='.github/workflows/signal-theme-budget.yml'
+          chrome=next((shutil.which(n) for n in ('google-chrome','chromium','chromium-browser') if shutil.which(n)),None)
+          assert chrome
+          report={'candidate':commit,'version':(root/'VERSION').read_text().strip(),'browser':subprocess.check_output([chrome,'--version'],text=True).strip(),'os':platform.platform(),'cpus':os.cpu_count(),'repeats':NAV_REPEATS,'method':'loopback; cold cache disabled; warm cache enabled, one warmup; isolated profile per theme; saved theme restored','scenarios':{}}
+          with serve(root/'docs') as url:
+            for theme in ('dark','light'):
+              with tempfile.TemporaryDirectory() as tmp:
+                profile=Path(tmp)/'profile';profile.mkdir()
+                with browser_process([chrome,'--headless','--no-sandbox','--disable-dev-shm-usage','--disable-background-networking','--no-first-run','--remote-debugging-port=0','--remote-debugging-address=127.0.0.1','--user-data-dir='+str(profile),'--window-size=1440,900','about:blank'],'theme-budget') as proc:
+                  dev=DevTools(wait_for(lambda:endpoint(profile),proc,20))
+                  try:
+                    dev.call('Page.enable');dev.call('Network.enable')
+                    dev.call('Emulation.setEmulatedMedia',features=[{'name':'prefers-reduced-motion','value':'reduce'}])
+                    dev.call('Page.addScriptToEvaluateOnNewDocument',source="window.__labErrors=0;addEventListener('error',()=>window.__labErrors++,true);addEventListener('unhandledrejection',()=>window.__labErrors++);")
+                    navigate(dev,proc,url+'index.html')
+                    dev.evaluate("localStorage.setItem('21percent.theme',"+json.dumps(theme)+");true")
+                    for width in (1440,390):
+                      dev.call('Emulation.setDeviceMetricsOverride',width=width,height=900,deviceScaleFactor=1,mobile=False)
+                      for route,suffix in (('home','index.html'),('universe','universe/')):
+                        for disabled in (True,False):
+                          dev.call('Network.clearBrowserCache')
+                          dev.call('Network.setCacheDisabled',cacheDisabled=disabled)
+                          if not disabled:navigate(dev,proc,url+suffix,universe=route=='universe')
+                          samples=[];other=set();selected=set()
+                          for _ in range(NAV_REPEATS):
+                            row=navigate(dev,proc,url+suffix,resource_rows=True,universe=route=='universe')
+                            assert dev.evaluate('document.documentElement.dataset.theme==='+json.dumps(theme)+'&&window.__labErrors===0&&innerWidth==='+str(width))
+                            resources=row['resources']
+                            for entry in resources:
+                              m=re.search(r'/signal-room/[^/]+-(dark|light)\.webp$',entry['path'])
+                              if m:
+                                (selected if m.group(1)==theme else other).add(entry['path'])
+                            samples.append({**{k:row[k] for k in ('dom_content_loaded_ms','load_ms','ready_sample_ms','transfer_bytes')},**navigation_resource_totals(row),'scene_transfer_bytes':sum(e['transfer'] for e in resources if '/signal-room/' in e['path'])})
+                          key=f'{theme}-{width}-{route}-'+('cold' if disabled else 'warm')
+                          report['scenarios'][key]={'summary':summarize_records(samples),'selected_theme_resources':sorted(selected),'opposite_theme_resources':sorted(other)}
+                          print('THEME_BUDGET '+json.dumps({'scenario':key,**report['scenarios'][key]}),flush=True)
+                  finally:
+                    try:dev.call('Browser.close')
+                    except (OSError,RuntimeError,ValueError,EOFError):pass
+                    finally:dev.close()
+          out=root/'theme-budget';out.mkdir()
+          (out/'measurement.json').write_text(json.dumps(report,indent=2)+'\n')
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: signal-theme-budget
+          path: theme-budget/
+          if-no-files-found: error
+          retention-days: 14
