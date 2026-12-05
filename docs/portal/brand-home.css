@@ -277,6 +277,10 @@ body{background:radial-gradient(ellipse at 86% 0%,#A970FF12,transparent 46rem),v
  .signal-home .constellation-copy strong{font-size:clamp(13px,1vw,15px)}
  .signal-home .constellation-map[data-layout=signal-room] .constellation-node[data-component=endurance]{grid-template-columns:minmax(0,42%) minmax(0,1fr)}
  .signal-home .constellation-node[data-component=endurance] .constellation-copy strong{font-size:clamp(12px,.92vw,14px)}
+ /* Fill the transparent canvas before changing the text column. */
+ .signal-home .constellation-map[data-layout=signal-room] .constellation-art-endurance{background-size:116% auto}
+ .signal-home .constellation-map[data-layout=signal-room] .constellation-node[data-component=zion]{grid-template-columns:minmax(0,53%) minmax(0,1fr)}
+ .signal-home .constellation-map[data-layout=signal-room] .constellation-art-zion{height:clamp(108px,8.35vw,120px)}
  .signal-home-intro .actions .button{padding-inline:11px}
  .signal-home-intro .actions{margin-bottom:8px}
  .signal-home-values{position:relative;--horizon-height:clamp(46px,4.6vw,66px);padding-top:calc(var(--horizon-height) + 4px);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
