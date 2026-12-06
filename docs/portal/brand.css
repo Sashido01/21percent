@@ -300,6 +300,8 @@ body{background:radial-gradient(ellipse at 86% 0%,#A970FF12,transparent 46rem),v
 /* Wider right-hand illustrations retain the full title column on desktop. */
 @media(min-width:1440px){
  .signal-home .constellation-map[data-layout=signal-room] .constellation-node:is([data-component=arena],[data-component=matrix],[data-component=oasis]){grid-template-columns:minmax(0,53%) minmax(0,1fr)}
+ /* Bring right-hand terminals outside the card edge on the opening scene. SVG user units. */
+ .signal-home .scene-route:is(.scene-route-arena,.scene-route-matrix,.scene-route-oasis){transform:translateX(-22px)}
  /* ARENA has the longest first word and a narrower outer card. */
  .signal-home .constellation-map[data-layout=signal-room] .constellation-node[data-component=arena]{grid-template-columns:minmax(0,51%) minmax(0,1fr)}
 }
