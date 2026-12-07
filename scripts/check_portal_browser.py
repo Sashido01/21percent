@@ -184,6 +184,8 @@ with tempfile.TemporaryDirectory() as tmp:
                         const gap=i%2===0?x-card.right:card.left-x;
                         return gap>=2&&gap<=20&&Math.abs(y-(card.top+card.bottom)/2)<=16;
                     });
+                    const mascot=home?.querySelector('.signal-shortcut-mascot'),mascotImage=mascot?.querySelector('image');
+                    const mascotOk=!home||(mascot&&mascotImage?.getAttribute('href')==='portal/maximus-poster.webp'&&mascotImage.getAttribute('clip-path')==='url(#signal-maximus-silhouette)'&&mascot.getAttribute('aria-hidden')==='true'&&mascot.closest('a').getAttribute('href')==='#mascot'&&inside(mascot,mascot.closest('a')));
                     const shortcutArt=home?[...home.querySelectorAll('.signal-shortcut-art')]:[];
                     const shortcutUrl=new URL('portal/signal-room/shortcuts-'+document.documentElement.dataset.theme+'.webp',location.href).href;
                     const shortcutsOk=!home||(shortcutArt.length===3&&shortcutArt.every((e,i)=>inside(e,e.closest('a'))&&Math.abs(box(e).width-box(e).height)<=1&&e.getAttribute('aria-hidden')==='true'&&getComputedStyle(e).backgroundImage.includes(shortcutUrl)&&(i===0?['0px','0%'].includes(getComputedStyle(e).backgroundPositionX):getComputedStyle(e).backgroundPositionX===(i*50)+'%')&&getComputedStyle(e).backgroundPositionY==='50%')&&performance.getEntriesByName(shortcutUrl,'resource').some(e=>e.initiatorType==='css')&&[...home.querySelectorAll('.signal-shortcut')].every(e=>e.scrollWidth<=e.clientWidth+1&&e.scrollHeight<=e.clientHeight+1));
@@ -231,7 +233,7 @@ with tempfile.TemporaryDirectory() as tmp:
                         }
                         return Math.max(...tops)-Math.min(...tops)<=1;
                     };
-                    return wireAnchorsOk&&mapSurfaceOk&&sceneSurfaceOk&&enduranceTitleOk()&&horizonOk&&compactOk&&discoverOk&&shortcutsOk&&compositionOk&&carrierScaleOk()&&rightCarrierScaleOk()&&panoramaOk&&lightWires&&wirePaletteOk&&terrainOk&&field?.querySelectorAll('.scene-wire').length===6&&field.getAttribute('aria-hidden')==='true'&&layoutOk&&openingOk&&nodes.length===6&&art.length===7&&art.every(i=>{const loaded=i.tagName==='IMG'?i.complete&&i.naturalWidth>0&&i.naturalHeight>0:(()=>{const id=i.closest('[data-component]')?.dataset.component;if(!['endurance','zion','arena','matrix','oasis'].includes(id))return false;const name=id+'-'+document.documentElement.dataset.theme+'.webp';const url=new URL((home?'portal/':'../portal/')+'signal-room/'+name,location.href).href;return i.classList.contains('constellation-art-'+id)&&i.getAttribute('aria-hidden')==='true'&&getComputedStyle(i).backgroundImage.includes(url)&&performance.getEntriesByName(url,'resource').some(e=>e.initiatorType==='css')})();return loaded&&inside(i,i.closest('.constellation-node,.constellation-core-mark'))})&&
+                    return mascotOk&&wireAnchorsOk&&mapSurfaceOk&&sceneSurfaceOk&&enduranceTitleOk()&&horizonOk&&compactOk&&discoverOk&&shortcutsOk&&compositionOk&&carrierScaleOk()&&rightCarrierScaleOk()&&panoramaOk&&lightWires&&wirePaletteOk&&terrainOk&&field?.querySelectorAll('.scene-wire').length===6&&field.getAttribute('aria-hidden')==='true'&&layoutOk&&openingOk&&nodes.length===6&&art.length===7&&art.every(i=>{const loaded=i.tagName==='IMG'?i.complete&&i.naturalWidth>0&&i.naturalHeight>0:(()=>{const id=i.closest('[data-component]')?.dataset.component;if(!['endurance','zion','arena','matrix','oasis'].includes(id))return false;const name=id+'-'+document.documentElement.dataset.theme+'.webp';const url=new URL((home?'portal/':'../portal/')+'signal-room/'+name,location.href).href;return i.classList.contains('constellation-art-'+id)&&i.getAttribute('aria-hidden')==='true'&&getComputedStyle(i).backgroundImage.includes(url)&&performance.getEntriesByName(url,'resource').some(e=>e.initiatorType==='css')})();return loaded&&inside(i,i.closest('.constellation-node,.constellation-core-mark'))})&&
                         inside(core,map)&&nodes.every(n=>inside(n,map)&&n.scrollWidth<=n.clientWidth+1&&n.scrollHeight<=n.clientHeight+1&&n.getAttribute('href')===(home?targets[n.dataset.component]:'#component-'+n.dataset.component))&&
                         document.documentElement.scrollWidth<=innerWidth+1&&contrast('--scene-text','--scene-panel')>=4.5&&contrast('--scene-muted','--scene-panel')>=4.5&&
                         contrast('--scene-text','--scene-bg')>=4.5&&contrast('--scene-muted','--scene-bg')>=4.5&&
@@ -279,7 +281,11 @@ with tempfile.TemporaryDirectory() as tmp:
                     if(!getComputedStyle(art).backgroundImage.includes(url)||!performance.getEntriesByName(url,'resource').some(e=>e.initiatorType==='css'))return false;
                     const img=new Image();img.src=url;
                     try{await img.decode();}catch{return false;}
-                    return img.naturalWidth===432&&img.naturalHeight===144;
+                    const mascot=document.querySelector('.signal-shortcut-mascot image'),poster=new Image();
+                    if(!mascot)return false;
+                    poster.src=mascot.getAttribute('href');
+                    try{await poster.decode();}catch{return false;}
+                    return img.naturalWidth===432&&img.naturalHeight===144&&poster.naturalWidth===704&&poster.naturalHeight===883;
                 })()"""
                 horizon_decoded = """(async()=>{
                     const values=document.querySelector('.signal-home-values'),theme=document.documentElement.dataset.theme;
