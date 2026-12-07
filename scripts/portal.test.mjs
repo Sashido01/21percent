@@ -625,7 +625,8 @@ test('SIGNAL ROOM core and six native nodes follow the registry and row-major or
  assert.ok(landing.includes('id="signal-home-map"')&&landing.includes('href="#signal-home-map"')&&landing.includes('href="#research"'));
  assert.equal((landing.match(/class="signal-shortcut"/g)||[]).length,4);
  for(const [id,target] of [['lectures','#research'],['practice','#practice'],['research','#library']])assert.ok(landing.includes('<a href="'+target+'" class="signal-shortcut"><span class="signal-shortcut-art signal-shortcut-art-'+id+'" aria-hidden="true"></span>'));
- const mascotShortcut=landing.match(/<a href="#mascot" class="signal-shortcut">([\s\S]*?)<\/a>/)?.[1];
+ const mascotShortcut=landing.match(/<div class="signal-shortcut" role="group" aria-label="MAXIMUS — помощник клуба">([\s\S]*?)<\/div>/)?.[1];
+ assert.deepEqual([...mascotShortcut.matchAll(/<a href="([^"]+)"/g)].map(m=>m[1]),["#signal-home-map","#mascot"]);
  assert.ok(mascotShortcut?.includes('<svg class="signal-shortcut-mascot" viewBox="130 25 370 645" width="64" height="96" aria-hidden="true" focusable="false">'));
  assert.ok(mascotShortcut.includes('<clipPath id="signal-maximus-silhouette">')&&mascotShortcut.includes('<image href="portal/maximus-poster.webp" width="704" height="883" clip-path="url(#signal-maximus-silhouette)"/>'));
  assert.ok(home.includes('.signal-shortcut>.signal-shortcut-mascot')&&home.includes('.portal-header .theme-toggle::before'));

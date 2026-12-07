@@ -433,6 +433,16 @@ body{background:radial-gradient(ellipse at 86% 0%,#A970FF12,transparent 46rem),v
   background:radial-gradient(ellipse at 50% 30%,#D4FF3D8C,transparent 62%),linear-gradient(to bottom,#D4FF3D60,transparent) center 10%/2px 68% no-repeat
  }
 }
+/* Real native links in the assistant panel, rather than a simulated chat. */
+.signal-shortcut[role=group]{grid-template-columns:64px minmax(0,1fr);padding-right:12px}
+.signal-shortcut[role=group]>span:nth-child(2)>.signal-mascot-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:0;border:0;border-radius:0}
+.signal-mascot-actions a{display:flex;align-items:center;justify-content:center;gap:3px;min-height:44px;padding:3px 4px;min-width:0;text-align:center;border:1px solid var(--scene-edge);border-radius:8px;color:var(--scene-text);font-size:11px;line-height:1.15;background:var(--scene-card-start)}
+.signal-mascot-actions a:first-child{border-color:var(--scene-core-label)}
+.signal-mascot-actions a:hover,.signal-mascot-actions a:focus-visible{outline:2px solid var(--signal);outline-offset:1px}
+@media(min-width:1200px){
+ .signal-shortcut[role=group]{grid-template-columns:minmax(0,34%) minmax(0,1fr);padding-right:10px}
+ .signal-mascot-actions a{font-size:12px}
+}
 @media(max-width:1100px){.signal-home-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.signal-home-shortcuts{grid-template-columns:1fr}.signal-shortcut{min-height:78px}.signal-home-intro .actions .button{flex:1 1 144px}}
 
