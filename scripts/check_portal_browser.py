@@ -262,7 +262,8 @@ with tempfile.TemporaryDirectory() as tmp:
                     const field=document.querySelector('.scene-field'),theme=document.documentElement.dataset.theme,home=field?.closest('.signal-home');
                     if(!field||innerWidth<769)return false;
                     const url=new URL((home?'portal/':'../portal/')+'signal-room/environment-'+theme+'.webp',location.href).href;
-                    if(!getComputedStyle(field).backgroundImage.includes(url)||!performance.getEntriesByName(url,'resource').some(e=>e.initiatorType==='css'))return false;
+                    const layer=home&&innerWidth>=1200?getComputedStyle(field.closest('.constellation-map'),'::before'):getComputedStyle(field);
+                    if(!layer.backgroundImage.includes(url)||!performance.getEntriesByName(url,'resource').some(e=>e.initiatorType==='css'))return false;
                     const img=new Image();img.src=url;
                     try{await img.decode();}catch{return false;}
                     return img.naturalWidth===566&&img.naturalHeight===480;
