@@ -446,6 +446,14 @@ body{background:radial-gradient(ellipse at 86% 0%,#A970FF12,transparent 46rem),v
  .signal-shortcut[role=group]{grid-template-columns:minmax(0,34%) minmax(0,1fr);padding-right:10px}
  .signal-mascot-actions a{font-size:12px}
 }
+/* A continuous, full-bleed scene as in the approved reference.
+   Paint the side margins without expanding the document's scrollable area. */
+@media(min-width:1440px){
+ .signal-home{width:calc(100% + 24px);margin-inline:-12px;border-radius:0;--scene-bleed-fill:#061621}
+ :root[data-theme=light] .signal-home{--scene-bleed-fill:#F0EDE3}
+ .signal-home::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;box-shadow:0 0 0 100vmax var(--scene-bleed-fill);clip-path:inset(0 -100vmax)}
+ .signal-home::after{left:-36px;right:-36px}
+}
 @media(max-width:1100px){.signal-home-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.signal-home-shortcuts{grid-template-columns:1fr}.signal-shortcut{min-height:78px}.signal-home-intro .actions .button{flex:1 1 144px}}
 
