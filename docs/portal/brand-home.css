@@ -224,6 +224,14 @@ body{background:radial-gradient(ellipse at 86% 0%,#A970FF12,transparent 46rem),v
 .signal-shortcut>.signal-shortcut-art{display:block;width:64px;height:64px;aspect-ratio:1;background:url("signal-room/shortcuts-dark.webp") 0 50%/300% 100% no-repeat}
 :root[data-theme=light] .signal-shortcut>.signal-shortcut-art{background-image:url("signal-room/shortcuts-light.webp")}
 .signal-shortcut>.signal-shortcut-art-practice{background-position:50% 50%}.signal-shortcut>.signal-shortcut-art-research{background-position:100% 50%}
+/* The full-body shortcut uses the approved MAXIMUS poster, clipped in SVG. */
+.signal-shortcut>.signal-shortcut-mascot{display:block;width:64px;height:94px;max-width:100%;filter:drop-shadow(0 0 5px #B5FF3D55)}
+.signal-shortcut:has(>.signal-shortcut-mascot){border-color:var(--scene-core-label);background:linear-gradient(125deg,color-mix(in srgb,var(--scene-card-start) 88%,#B5FF3D),var(--scene-panel));box-shadow:0 0 12px #B5FF3D22}
+.signal-shortcut:has(>.signal-shortcut-mascot)>span:nth-child(2)>span{padding:5px;border:1px solid var(--scene-edge);border-radius:8px}
+@media(min-width:1200px){
+ .signal-shortcut>.signal-shortcut-mascot{width:100%;height:104px}
+ .signal-shortcut:has(>.signal-shortcut-mascot){padding-block:7px}
+}
 .signal-shortcut strong{font-size:clamp(15px,1.35vw,19px);line-height:1.2}
 .signal-shortcut>span>span{font-size:12px;line-height:1.35;color:var(--scene-muted)}
 .signal-shortcut-arrow{color:var(--scene-core-label);font-size:18px;font-weight:700}
@@ -349,6 +357,19 @@ body{background:radial-gradient(ellipse at 86% 0%,#A970FF12,transparent 46rem),v
 .portal-header .nav a[aria-current=location]{background:var(--brand-active);text-decoration:none}
 .portal-header .nav a[aria-current=location] .nav-label{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:2px}
 .portal-header :is(.wordmark,.top-link,.nav a):focus-visible{outline:2px solid var(--signal);outline-offset:1px}
+/* Preserve all eight links, but make the desktop toolbar closer to SIGNAL ROOM. */
+@media(min-width:1200px){
+ .portal-header .top-inner{min-height:60px;padding-block:6px;grid-template-columns:104px minmax(0,1fr) max-content}
+ .portal-header .nav a{min-height:44px;padding-block:4px}
+ .portal-header .nav a[aria-current=location]{background:transparent}
+ .portal-header .theme-toggle{position:relative;width:76px;min-height:44px;border-radius:999px;font-size:0;padding:0;flex-shrink:0}
+ .portal-header .theme-toggle::before,.portal-header .theme-toggle::after{position:absolute;top:5px;bottom:5px;width:30px;display:grid;place-items:center;border-radius:50%;font:600 19px/1 Arial,sans-serif;color:var(--muted)}
+ .portal-header .theme-toggle::before{content:"☼";left:5px}
+ .portal-header .theme-toggle::after{content:"☾";right:5px}
+ :root[data-theme=light] .portal-header .theme-toggle::before,:root[data-theme=dark] .portal-header .theme-toggle::after{background:#B5FF3D;color:#17220A}
+}
+:root[data-theme=light] .portal-header{background:#F0EDE3}
+:root[data-theme=dark] .portal-header{background:#081521}
 @media(max-width:1199px){
  :root[data-page=portal]{scroll-padding-top:20px}
  .portal-header{position:static}

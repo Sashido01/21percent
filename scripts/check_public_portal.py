@@ -110,6 +110,8 @@ def check_home_contract(html):
     check(all('id="' + target[1:] + '"' in html for _, target in links if target.startswith("#")),
           "Missing local map target")
     check(scene.count('class="signal-shortcut"') == 4, "Missing home shortcuts")
+    check('class="signal-shortcut-mascot"' in scene and 'href="portal/maximus-poster.webp"' in scene
+          and 'clip-path="url(#signal-maximus-silhouette)"' in scene, "Missing approved MAXIMUS full-body shortcut")
     discover = re.findall(r'<a class="signal-discover-link" data-discover="([^"]+)" href="([^"]+)"', scene)
     check(discover == [("achievements", "#achievements"), ("materials", "#feed"), ("events", "#club-events")]
           and all('id="' + target[1:] + '"' in html for _, target in discover)
