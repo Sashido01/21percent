@@ -320,6 +320,48 @@ body{background:radial-gradient(ellipse at 86% 0%,#A970FF12,transparent 46rem),v
  /* ARENA has the longest first word and a narrower outer card. */
  .signal-home .constellation-map[data-layout=signal-room] .constellation-node[data-component=arena]{grid-template-columns:minmax(0,51%) minmax(0,1fr)}
 }
+/* On the wide opening scene the original terrain extends behind the nodes,
+   independently of the SVG route coordinate system. */
+@media(min-width:1200px){
+ .signal-home .constellation-map[data-layout=signal-room]::before{
+  content:"";position:absolute;inset:-8px -26px -28px -8px;z-index:-1;pointer-events:none;
+  background:url("signal-room/environment-dark.webp") right center/auto 100% no-repeat
+ }
+ :root[data-theme=light] .signal-home .constellation-map[data-layout=signal-room]::before{background-image:url("signal-room/environment-light.webp")}
+ .signal-home .constellation-map[data-layout=signal-room] .scene-field,
+ :root[data-theme=light] .signal-home .constellation-map[data-layout=signal-room] .scene-field{background-image:none}
+ .signal-home .constellation-map[data-layout=signal-room] .constellation-node{--scene-node-glow:var(--component-accent)}
+ .signal-home .constellation-map[data-layout=signal-room] .constellation-node[data-component=endurance]{--scene-node-glow:#D479FF}
+ .signal-home .constellation-map[data-layout=signal-room] .constellation-node[data-component=maximus]{--scene-node-glow:#B5FF3D}
+ .signal-home .constellation-map[data-layout=signal-room] .constellation-node:not(:hover,:focus-visible){
+  box-shadow:inset 0 0 13px color-mix(in srgb,var(--scene-node-glow) 12%,transparent),0 0 17px color-mix(in srgb,var(--scene-node-glow) 24%,transparent)
+ }
+ .signal-home .constellation-map[data-layout=signal-room] .constellation-node:not([data-component=maximus]){
+  background:linear-gradient(100deg,transparent 0%,color-mix(in srgb,var(--scene-panel) 30%,transparent) 24%,var(--scene-panel) 43%),radial-gradient(ellipse at 20% 62%,color-mix(in srgb,var(--scene-node-glow) 20%,transparent),transparent 58%)
+ }
+ .signal-home .constellation-map[data-layout=signal-room] .constellation-node[data-component=maximus] .constellation-art{
+  mask-image:radial-gradient(ellipse at 50% 48%,#000 55%,transparent 77%)
+ }
+ .signal-home .constellation-core-mark::before{
+  inset:-9% -8% -7%;background:radial-gradient(ellipse at 50% 9%,#D4FF5377,transparent 13%),radial-gradient(ellipse at 50% 92%,#B5FF3D55,transparent 35%),linear-gradient(to bottom,transparent,#D4FF5377,transparent) center top/4px 27% no-repeat
+ }
+ .signal-home .constellation-core-mark::after{background:radial-gradient(ellipse at 50% 37%,#D4FF3D88,transparent 65%)}
+ .signal-home-intro .primary{box-shadow:0 0 18px #B5FF3D44}
+ :root[data-theme=dark] .signal-home{background:radial-gradient(ellipse at 69% 35%,#10344655,transparent 57%),radial-gradient(ellipse at 10% 47%,#06435644,transparent 35%),#061621}
+ :root[data-theme=light] .signal-home{background:radial-gradient(ellipse at 70% 22%,#D8E9D1A0,transparent 58%),radial-gradient(ellipse at 10% 45%,#CEE2E8A0,transparent 40%),#F0EDE3}
+ .signal-shortcut:not(:has(>.signal-shortcut-mascot)){--shortcut-glow:#B5FF3D}
+ .signal-shortcut:nth-child(2){--shortcut-glow:#21D4DB}
+ .signal-shortcut:nth-child(3){--shortcut-glow:#FFC857}
+ .signal-shortcut:not(:has(>.signal-shortcut-mascot)){
+  background:radial-gradient(ellipse at 20% 50%,color-mix(in srgb,var(--shortcut-glow) 12%,transparent),transparent 60%),linear-gradient(125deg,var(--scene-card-start),var(--scene-panel))
+ }
+ .signal-shortcut:has(>.signal-shortcut-mascot){box-shadow:inset 0 0 14px #B5FF3D18,0 0 16px #B5FF3D40}
+}
+@media(min-width:1440px){
+ .signal-shortcut{position:relative;grid-template-columns:minmax(0,40%) minmax(0,1fr);min-height:144px;padding-right:34px}
+ .signal-shortcut-arrow{position:absolute;right:9px;bottom:10px;width:25px;height:25px;display:grid;place-items:center;border:1px solid var(--scene-edge);border-radius:50%;line-height:1}
+ .signal-shortcut>.signal-shortcut-mascot{height:126px}
+}
 @media(max-width:1100px){.signal-home-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.signal-home-shortcuts{grid-template-columns:1fr}.signal-shortcut{min-height:78px}.signal-home-intro .actions .button{flex:1 1 144px}}
 
