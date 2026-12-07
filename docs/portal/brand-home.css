@@ -294,9 +294,21 @@ body{background:radial-gradient(ellipse at 86% 0%,#A970FF12,transparent 46rem),v
  .signal-shortcut{grid-template-columns:minmax(0,36%) minmax(0,1fr) 18px;min-height:118px}
  .signal-shortcut>img,.signal-shortcut>.signal-shortcut-art{width:100%;height:auto;aspect-ratio:1}
 }
+/* Let the illustrations emerge from the landscape while keeping an opaque text surface. */
+@media(min-width:1200px){
+ .signal-home .constellation-map[data-layout=signal-room] .constellation-node:not([data-component=maximus]){
+  background:linear-gradient(100deg,transparent 0%,color-mix(in srgb,var(--scene-panel) 35%,transparent) 22%,var(--scene-panel) 40%);
+  border-left-color:transparent;
+  box-shadow:4px 4px 12px #07111618,0 0 12px color-mix(in srgb,var(--component-accent) 12%,transparent)
+ }
+ .signal-home .constellation-map[data-layout=signal-room] .constellation-node:not([data-component=maximus]):is(:hover,:focus-visible){border-color:var(--signal);box-shadow:0 0 0 2px var(--signal)}
+ .signal-home .constellation-core-mark::after{content:"";position:absolute;inset:auto -3% -5%;height:20%;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 50% 50%,#B5FF3D55,transparent 68%)}
+}
 /* Wider right-hand illustrations retain the full title column on desktop. */
 @media(min-width:1440px){
  .signal-home .constellation-map[data-layout=signal-room] .constellation-node:is([data-component=arena],[data-component=matrix],[data-component=oasis]){grid-template-columns:minmax(0,53%) minmax(0,1fr)}
+ /* Bring right-hand terminals outside the card edge on the opening scene. SVG user units. */
+ .signal-home .scene-route:is(.scene-route-arena,.scene-route-matrix,.scene-route-oasis){transform:translateX(-22px)}
  /* ARENA has the longest first word and a narrower outer card. */
  .signal-home .constellation-map[data-layout=signal-room] .constellation-node[data-component=arena]{grid-template-columns:minmax(0,51%) minmax(0,1fr)}
 }
