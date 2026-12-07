@@ -402,6 +402,24 @@ body{background:radial-gradient(ellipse at 86% 0%,#A970FF12,transparent 46rem),v
  .signal-shortcut:has(>.signal-shortcut-mascot){min-height:164px}
  .signal-shortcut>.signal-shortcut-mascot{height:142px}
 }
+/* Match the reference's stronger type and image hierarchy on the wide opening. */
+@media(min-width:1440px){
+ .portal-header .nav a{font-size:15px;font-weight:650}
+ .signal-home-intro h1{font-size:clamp(30px,2.26vw,34px)}
+ .signal-home-intro .eyebrow{color:var(--scene-text)}
+ .signal-home-intro .actions .button{border-radius:16px}
+ .signal-value strong{font-size:12px}
+ .signal-value small{font-size:11.5px}
+ .signal-home .constellation-copy .micro{font-size:clamp(17px,1.3vw,19px)}
+ .signal-home .constellation-node:not([data-component=maximus])::before{border-color:color-mix(in srgb,var(--scene-node-glow) 74%,var(--scene-edge))}
+ .signal-shortcut:not(:has(>.signal-shortcut-mascot)){grid-template-columns:minmax(0,46%) minmax(0,1fr);padding-right:14px;gap:8px}
+ .signal-shortcut:not(:has(>.signal-shortcut-mascot))>span:nth-child(2){padding-bottom:26px}
+ .signal-shortcut>.signal-shortcut-mascot{background:radial-gradient(ellipse at 50% 93%,#B5FF3D55,transparent 32%)}
+ .signal-shortcut:has(>.signal-shortcut-mascot)>span:nth-child(2)>span{border-color:color-mix(in srgb,var(--scene-core-label) 42%,var(--scene-edge));font-size:14px}
+ .signal-discover-link strong{font-size:16px}
+ .signal-discover-link>span>span{font-size:12px}
+ .signal-scroll-cue{font-size:13px}
+}
 @media(max-width:1100px){.signal-home-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.signal-home-shortcuts{grid-template-columns:1fr}.signal-shortcut{min-height:78px}.signal-home-intro .actions .button{flex:1 1 144px}}
 
