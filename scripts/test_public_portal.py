@@ -23,6 +23,7 @@ class PublicHomeContractTest(unittest.TestCase):
             ('data-component="matrix" href="#practice"', 'data-component="matrix" href="#wrong"', 'map destinations'),
             ('id="practice"', 'id="wrong"', 'local map target'),
             ('class="signal-shortcut"', 'class="removed-shortcut"', 'home shortcuts'),
+            ('class="signal-mascot-actions"', 'class="removed-actions"', 'MAXIMUS quick actions'),
             ('href="portal/maximus-poster.webp"', 'href="portal/maximus-icon.webp"', 'approved MAXIMUS full-body shortcut'),
             ('data-discover="events" href="#club-events"', 'data-discover="events" href="#missing"', 'discover destinations'),
             ('id="club-events"', 'id="missing-events"', 'discover destinations'),
