@@ -420,6 +420,22 @@ body{background:radial-gradient(ellipse at 86% 0%,#A970FF12,transparent 46rem),v
  .signal-discover-link>span>span{font-size:12px}
  .signal-scroll-cue{font-size:13px}
 }
+/* Refine the original scene without changing any anchor or asset. */
+@media(min-width:1440px){
+ .signal-home{--panorama-height:clamp(110px,8.6vw,140px)}
+ .signal-home .constellation-map[data-layout=signal-room] .constellation-node[data-component=maximus] .constellation-art{
+  /* A contour around the approved 128px icon, including the antenna and hand. */
+  clip-path:polygon(10% 96%,10% 82%,15% 72%,19% 65%,16% 56%,17% 42%,21% 33%,24% 26%,31% 19%,40% 17%,48% 18%,56% 20%,63% 25%,67% 16%,66% 11%,70% 8%,76% 10%,77% 16%,73% 22%,71% 31%,77% 36%,80% 47%,79% 59%,74% 67%,78% 73%,83% 85%,86% 96%);
+  mask-image:linear-gradient(#000 84%,transparent 100%);
+ }
+ .signal-home .constellation-core-mark::before{
+  inset:-9% -8% -7%;
+  background:radial-gradient(ellipse 20px 46px at 50% 12%,#E5FF81C0,transparent 100%),radial-gradient(ellipse at 50% 92%,#B5FF3D55,transparent 35%),linear-gradient(to bottom,transparent,#D4FF53B0 64%,transparent) center 0/3px 74px no-repeat
+ }
+ .signal-home .constellation-core-mark::after{
+  background:radial-gradient(ellipse at 50% 30%,#D4FF3D8C,transparent 62%),linear-gradient(to bottom,#D4FF3D60,transparent) center 10%/2px 68% no-repeat
+ }
+}
 @media(max-width:1100px){.signal-home-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.signal-home-shortcuts{grid-template-columns:1fr}.signal-shortcut{min-height:78px}.signal-home-intro .actions .button{flex:1 1 144px}}
 
