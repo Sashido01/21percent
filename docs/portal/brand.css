@@ -371,7 +371,12 @@ body{background:radial-gradient(ellipse at 86% 0%,#A970FF12,transparent 46rem),v
 @media(min-width:1440px){
  .signal-home{padding-top:24px}
  .signal-landing{grid-template-columns:minmax(0,1fr) minmax(0,3.05fr)}
- .signal-home-intro h1{font-weight:800;letter-spacing:-.025em}
+ .signal-home-intro h1{font-size:clamp(30px,2.18vw,34px);font-weight:800;letter-spacing:-.025em}
+ .signal-home-intro h1 span{display:block}
+ .signal-home-intro .actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .signal-home-intro .actions .button{min-width:0;justify-content:center;text-align:center;padding-inline:6px;font-size:12px;white-space:nowrap}
+ .signal-home-intro .eyebrow{margin-bottom:12px}
+ .signal-home-lead{font-size:clamp(15px,1.08vw,17px);margin-bottom:14px}
  .signal-home .constellation-map[data-layout=signal-room]{grid-template-columns:minmax(0,1.10fr) minmax(0,1.20fr) minmax(0,1.10fr)}
  .signal-home .constellation-map[data-layout=signal-room] .constellation-node:is([data-component=maximus],[data-component=zion]){width:88%}
  .signal-home .scene-route:is(.scene-route-maximus,.scene-route-endurance,.scene-route-zion){transform:translateX(16px)}
