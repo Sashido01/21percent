@@ -15,6 +15,16 @@ test('Public commands use the registered identity and common portal',()=>{
   const r=replyTo(update(1,text));assert.ok(r.text);assert.equal(r.reply_markup.inline_keyboard[0][0].web_app.url,portal);
  }
 });
+test('Approved meeting announcement in existing commands, never after its date',()=>{
+ const now=new Date('2026-12-07T12:00:00Z');
+ for(const command of ['/start','/help']){
+  const r=replyTo(update(1,command),now);
+  assert.ok(r.text.includes('ТВОИ НАВЫКИ — ТВОЙ БИЗНЕС!')&&r.text.includes('Аксентор')&&r.text.includes('13 декабря, воскресенье')&&r.text.includes('12:30–14:30')&&r.text.includes('Школа 21')&&r.text.length<=4096);
+  assert.ok(r.text.includes(portal+'#skills-business-2026-12-13'));
+  assert.ok(!replyTo(update(1,command),new Date('2026-12-14T00:00:00Z')).text.includes('Аксентор'));
+ }
+ assert.ok(!replyTo(update(1,'/42'),now).text.includes('Аксентор'));
+});
 test('Hidden command is separate, symbolic and never advertised',()=>{
  const r=replyTo(update(2,'/42'));assert.ok(r.text.includes('42')&&r.text.includes('Искатель вопроса')&&r.text.includes('постоянный учёт пока не реализован'));assert.equal(r.reply_markup,undefined);
  assert.ok(!JSON.stringify(publicCommands).includes('42'));assert.ok(!replyTo(update(3,'/start')).text.includes('/42'));

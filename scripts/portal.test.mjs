@@ -787,3 +787,9 @@ test('SIGNAL ROOM uses exact decorative horizon assets and factual value labels'
  assert.deepEqual([...html.matchAll(/class="signal-value" data-value="([^"]+)"/g)].map(m=>m[1]),['learning','practice','community']);
  for(const [title,desc] of [['Обучение','Лекции и материалы'],['Практика','Учебные задачи'],['Сообщество','Встречи клуба']])assert.ok(html.includes('<strong>'+title+'</strong><small>'+desc+'</small>'));
 });
+
+test('Approved meeting announcement and feed link are present without JavaScript',()=>{
+ const events=JSON.parse(readFileSync(new URL('../docs/portal/events.json',import.meta.url),'utf8'));
+ const html=readFileSync(new URL('../docs/index.html',import.meta.url),'utf8');
+ const e=events[0];assert.equal(e.status,'planned');assert.equal(e.approved,'2026-12-07');assert.equal(new Date(e.date+'T12:00:00Z').getUTCDay(),0);assert.ok(html.includes('id="'+e.id+'"')&&html.includes('href="#'+e.id+'"'));for(const text of [e.title,e.dateLabel,e.time,e.venue,e.invitation,...e.topics])assert.ok(html.includes(text),text);
+});

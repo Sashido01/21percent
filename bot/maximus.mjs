@@ -1,7 +1,7 @@
 // Pure command handling. No network, user storage or credentials here.
 import {readFileSync} from 'node:fs';
 const read=name=>JSON.parse(readFileSync(new URL('../docs/portal/'+name,import.meta.url),'utf8'));
-const registry=read('ecosystem.json'),voice=read('maximus.json'),eggs=read('easter-eggs.json');
+const registry=read('ecosystem.json'),voice=read('maximus.json'),eggs=read('easter-eggs.json'),events=read('events.json');
 const component=registry.components.find(c=>c.id===voice.component);
 export const username=component.bot.slice(1);
 export const publicCommands=Object.freeze(voice.commands.map(c=>Object.freeze({...c})));
@@ -20,7 +20,7 @@ function commandOf(message){
  if(m[1]!=='start'&&rest.trim())return null;
  return m[1];
 }
-export function replyTo(update){
+export function replyTo(update,now=new Date()){
  const m=update?.message,command=commandOf(m);
  if(!command)return null;
  let text;
@@ -29,6 +29,11 @@ export function replyTo(update){
  else if(command==='42'&&secret?.status==='implemented-offline'&&secret.publicMenu===false){
   text=secret.response+'\n\nСкрытое достижение: «'+secret.achievement.title+'». Символическое, без денежной ценности; постоянный учёт пока не реализован.';
  }else return null;
+ if(command==='start'||command==='help'){
+  const today=now.toISOString().slice(0,10);
+  const event=events.find(e=>e.status==='planned'&&e.approved<=today&&today<=e.date);
+  if(event)text+='\n\n'+[event.title,event.intro,event.invitation,'О чём поговорим:',...event.topics,event.details,event.emphasis,'📅 '+event.dateLabel,'⏰ '+event.time,'📍 '+event.venue,event.audience,event.closing,portal+'#'+event.id].join('\n\n');
+ }
  const reply={chat_id:m.chat.id,text,link_preview_options:{is_disabled:true}};
  if(command!=='42')reply.reply_markup={inline_keyboard:[[{text:'Лекции и практикум',web_app:{url:portal}}]]};
  return reply;
