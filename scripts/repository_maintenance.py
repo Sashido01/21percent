@@ -29,8 +29,11 @@ HISTORICAL = {
     "0.0.11": "412abadcbd42442572ca14a52f921de17ba826a8",
     "0.0.12": ANCHOR,
 }
-# One immutable squash commit was merged without the required v prefix.
-SUBJECT_EXCEPTIONS = {"0.0.31": ("87e8a40987c3fd4767c38c0df57c3d63f715e2d8", "0.0.31 — Уточнил блокчейн и токены цифрового рубля")}
+# Immutable squash commits merged without the required version prefix.
+SUBJECT_EXCEPTIONS = {
+    "0.0.31": ("87e8a40987c3fd4767c38c0df57c3d63f715e2d8", "0.0.31 — Уточнил блокчейн и токены цифрового рубля"),
+    "0.1.23": ("3ad708414320030069752dd42aafcbed99e3525a", "Увеличены иллюстрации ARENA, MATRIX и OASIS"),
+}
 VERSION = re.compile(r"(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\Z")
 SHA = re.compile(r"[0-9a-f]{40}\Z")
 MANAGED = re.compile(r"(?:feature|design|qa|fix|docs|chore|release)/[A-Za-z0-9][A-Za-z0-9._/-]*\Z")

@@ -378,6 +378,15 @@ class MaintenanceTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             m.tag_plan(chain,versions.__getitem__,subject)
         self.assertEqual(m.SUBJECT_EXCEPTIONS["0.0.31"],("87e8a40987c3fd4767c38c0df57c3d63f715e2d8","0.0.31 — Уточнил блокчейн и токены цифрового рубля"))
+    def test_recover_0123_exact_history(self):
+        sha = "3ad708414320030069752dd42aafcbed99e3525a"
+        self.assertEqual(m.SUBJECT_EXCEPTIONS["0.1.23"], (sha, "Увеличены иллюстрации ARENA, MATRIX и OASIS"))
+        chain = m.first_parent_chain(sha)
+        subject = lambda c: m.git("show", "-s", "--format=%s", c)
+        self.assertEqual(m.tag_plan(chain, m.ver, subject)["0.1.23"], sha)
+        with patch.object(m, "SUBJECT_EXCEPTIONS", {"0.0.31": m.SUBJECT_EXCEPTIONS["0.0.31"]}):
+            with self.assertRaisesRegex(RuntimeError, r"unique matching subject: 0\.1\.23"):
+                m.tag_plan(chain, m.ver, subject)
     def test_root_must_be_exact_initial_commit(self):
         chain=list(reversed(list(m.HISTORICAL.values())))
         versions={sha:v for v,sha in m.HISTORICAL.items() if v!="0.0.0"}
