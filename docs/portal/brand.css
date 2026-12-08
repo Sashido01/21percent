@@ -463,9 +463,12 @@ body{background:radial-gradient(ellipse at 86% 0%,#A970FF12,transparent 46rem),v
 /* A continuous, full-bleed scene as in the approved reference.
    Paint the side margins without expanding the document's scrollable area. */
 @media(min-width:1440px){
+ /* One shared horizontal composition axis for the portal toolbar and opening. */
+ :root{--signal-wide-extra:clamp(0px,calc((100vw - 1440px) * .3),144px);--signal-wide-width:calc(1344px + var(--signal-wide-extra))}
+ :root[data-page=portal] .portal-header .top-inner{width:var(--signal-wide-width)}
  .signal-home{
-  --scene-content-extra:clamp(0px,calc((100vw - 1440px) * .3),144px);
-  --scene-content-width:calc(1344px + var(--scene-content-extra));
+  --scene-content-extra:var(--signal-wide-extra);
+  --scene-content-width:var(--signal-wide-width);
   width:calc(100% + 24px + var(--scene-content-extra));margin-inline:calc(-12px - var(--scene-content-extra) / 2);border-radius:0
  }
  /* Palette calibrated from unobstructed areas of the two approved originals. */
