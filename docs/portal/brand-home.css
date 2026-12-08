@@ -658,8 +658,37 @@ body{background:radial-gradient(ellipse at 86% 0%,#A970FF12,transparent 46rem),v
 /* Keep the real map labels legible without moving the card or its art. */
 @media(min-width:1440px){
  .signal-home .constellation-node:not([data-component=endurance]) .constellation-copy strong{font-size:15px}
+ .signal-home .constellation-node[data-component=arena] .constellation-copy strong{font-size:14.5px}
  .signal-home .constellation-copy .constellation-status{font-size:12px}
  .signal-home .constellation-map[data-layout=signal-room] .constellation-node::after{font-size:18px;width:18px;height:18px;line-height:18px;text-align:center;right:9px}
+}
+/* Side scenery belongs to the landscape, not to the rectangular content shell.
+   Fade only decorative surfaces; preserve all hit areas and map coordinates. */
+@media(min-width:769px){
+ .signal-home::after{mask-image:linear-gradient(to right,transparent,#000 min(72px,8%),#000 max(calc(100% - 72px),92%),transparent)}
+}
+@media(min-width:1200px){
+ .signal-home .constellation-map[data-layout=signal-room]::before{mask-image:linear-gradient(to right,transparent,#000 36px,#000 calc(100% - 36px),transparent)}
+ .signal-home-values::before{
+  mask-image:linear-gradient(to right,transparent,#000 32px,#000 calc(100% - 20px),transparent),linear-gradient(to bottom,transparent,#000 8px,#000 calc(100% - 8px),transparent);
+  mask-composite:intersect
+ }
+}
+@media(min-width:1440px){
+ /* The content shell is 1320px + 24px; allow for classic scrollbar gutters.
+    Keep local art near the cards and cap panorama stretch on very wide screens. */
+ .signal-home{
+  --scene-viewport-bleed:max(0px,calc((100vw - 1344px)/2 - 8px));
+  --scene-local-bleed:min(48px,var(--scene-viewport-bleed));
+  --scene-panorama-bleed:min(128px,var(--scene-viewport-bleed))
+ }
+ .signal-home::after{left:calc(-1 * var(--scene-panorama-bleed));right:calc(-1 * var(--scene-panorama-bleed))}
+ .signal-home .constellation-map[data-layout=signal-room]::before{right:calc(-1 * var(--scene-local-bleed))}
+ .signal-home-values::before{left:calc(-1 * var(--scene-local-bleed))}
+ .signal-home-more::before{
+  right:calc(-1 * var(--scene-local-bleed));
+  mask-image:linear-gradient(to right,transparent,#000 18px,#000 calc(100% - 24px),transparent)
+ }
 }
 /* Wide opening: restore the reference's headline and action hierarchy. */
 @media(min-width:1440px){

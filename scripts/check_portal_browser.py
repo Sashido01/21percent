@@ -65,7 +65,7 @@ with tempfile.TemporaryDirectory() as tmp:
                                 const map=document.querySelector('.constellation-map');
                                 const rect=e=>{const r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height]};
                                 return {url:location.href,theme:document.documentElement.dataset.theme,width:innerWidth,clientWidth:document.documentElement.clientWidth,scrollWidth:document.documentElement.scrollWidth,
-                                    landscape:{top:getComputedStyle(map,'::before').top,right:getComputedStyle(map,'::before').right,bottom:getComputedStyle(map,'::before').bottom,mapRight:map.getBoundingClientRect().right,home:map.closest('.signal-home')?rect(map.closest('.signal-home')):null,panoramaHeight:map.closest('.signal-home')?getComputedStyle(map.closest('.signal-home'),'::after').height:null},
+                                    landscape:{top:getComputedStyle(map,'::before').top,right:getComputedStyle(map,'::before').right,bottom:getComputedStyle(map,'::before').bottom,mapRight:map.getBoundingClientRect().right,home:map.closest('.signal-home')?rect(map.closest('.signal-home')):null,panoramaHeight:map.closest('.signal-home')?getComputedStyle(map.closest('.signal-home'),'::after').height:null,terrainMask:getComputedStyle(map,'::before').maskImage,panoramaMask:map.closest('.signal-home')?getComputedStyle(map.closest('.signal-home'),'::after').maskImage:null,panoramaLeft:map.closest('.signal-home')?getComputedStyle(map.closest('.signal-home'),'::after').left:null},
                                     art:[...map.querySelectorAll('.constellation-art,.constellation-core-art')].map(e=>({tag:e.tagName,component:e.closest('[data-component]')?.dataset.component||'core',rect:rect(e),parent:rect(e.closest('.constellation-node,.constellation-core-mark')),complete:e.complete||false,naturalWidth:e.naturalWidth||0,background:getComputedStyle(e).backgroundImage,hidden:e.getAttribute('aria-hidden')})),
                                     silhouetteLayers:[...map.querySelectorAll('.constellation-art-endurance,.constellation-art-zion,.constellation-art-arena,.constellation-art-matrix,.constellation-art-oasis')].map(e=>{const s=getComputedStyle(e),p=getComputedStyle(e,'::before'),r=e.getBoundingClientRect();return {id:e.closest('a').dataset.component,backgroundSize:s.backgroundSize,backgroundImage:s.backgroundImage,pseudoImage:p.backgroundImage,pseudoSize:p.backgroundSize,pseudoRepeat:p.backgroundRepeat,position:p.position,pointerEvents:p.pointerEvents,content:p.content,insets:[p.left,p.top,p.right,p.bottom],painted:[r.left+parseFloat(p.left),r.top+parseFloat(p.top),r.right-parseFloat(p.right),r.bottom-parseFloat(p.bottom)]};}),
                                     wireAnchors:[...map.querySelectorAll('.constellation-node')].map((n,i)=>{const a=n.getBoundingClientRect(),c=map.querySelector('.scene-route-'+n.dataset.component+' circle').getBoundingClientRect(),x=(c.left+c.right)/2,y=(c.top+c.bottom)/2;return {id:n.dataset.component,gap:i%2===0?x-a.right:a.left-x,dy:y-(a.top+a.bottom)/2,lowerInset:a.bottom-y,d:getComputedStyle(map.querySelector('.scene-route-'+n.dataset.component+' .scene-wire')).d};}),
@@ -167,12 +167,14 @@ with tempfile.TemporaryDirectory() as tmp:
                     const contrast=(a,b)=>{const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
                     const field=map.querySelector('.scene-field'),coreArt=core.querySelector('.constellation-core-art');
                     const desktop=innerWidth>=1000,mid=box(coreArt),home=map.closest('.signal-home');
+                    const viewportBleed=Math.max(0,(innerWidth-1344)/2-8),localBleed=Math.min(48,viewportBleed),panoramaBleed=Math.min(128,viewportBleed);
+                    const fade=s=>s.maskImage.startsWith('linear-gradient(')&&s.maskImage.includes('rgba(0, 0, 0, 0)');
                     const targets={maximus:'#mascot',arena:'universe/#component-arena',endurance:'#research',matrix:'#practice',zion:'universe/#component-zion',oasis:'oasis/'};
                     const openingOk=!home||(document.querySelector('#main').firstElementChild===home&&(innerWidth<1200||(box(home.querySelector('.signal-home-intro')).right<box(map).left&&box(map).bottom<=innerHeight+1)));
                     const layoutOk=!desktop||nodes.every((node,i)=>i%2===0?box(node).right<mid.left:box(node).left>mid.right)&&mid.height>=2.1*Math.max(...nodes.map(n=>box(n.querySelector('.constellation-art')).height));
                     const terrainUrl=new URL((home?'portal/':'../portal/')+'signal-room/environment-'+document.documentElement.dataset.theme+'.webp',location.href).href;
                     const terrainStyle=home&&innerWidth>=1200?getComputedStyle(map,'::before'):getComputedStyle(field);
-                    const terrainOk=innerWidth>=769?terrainStyle.backgroundImage.includes(terrainUrl)&&performance.getEntriesByName(terrainUrl,'resource').some(e=>e.initiatorType==='css')&&[...field.querySelectorAll('.scene-land-far,.scene-land-mid,.scene-land-near')].every(e=>getComputedStyle(e).display==='none')&&(!home||innerWidth<1200||(terrainStyle.pointerEvents==='none'&&parseFloat(terrainStyle.right)===(innerWidth>=1440?-36:-26)&&parseFloat(terrainStyle.top)===(innerWidth>=1440?-20:-8)&&parseFloat(terrainStyle.bottom)===-28&&getComputedStyle(field).backgroundImage==='none')):getComputedStyle(field).backgroundImage==='none'&&[...field.querySelectorAll('.scene-land-far,.scene-land-mid,.scene-land-near')].every(e=>getComputedStyle(e).display!=='none');
+                    const terrainOk=innerWidth>=769?terrainStyle.backgroundImage.includes(terrainUrl)&&performance.getEntriesByName(terrainUrl,'resource').some(e=>e.initiatorType==='css')&&[...field.querySelectorAll('.scene-land-far,.scene-land-mid,.scene-land-near')].every(e=>getComputedStyle(e).display==='none')&&(!home||innerWidth<1200||(terrainStyle.pointerEvents==='none'&&Math.abs(parseFloat(terrainStyle.right)+(innerWidth>=1440?localBleed:26))<=.1&&fade(terrainStyle)&&parseFloat(terrainStyle.top)===(innerWidth>=1440?-20:-8)&&parseFloat(terrainStyle.bottom)===-28&&getComputedStyle(field).backgroundImage==='none')):getComputedStyle(field).backgroundImage==='none'&&[...field.querySelectorAll('.scene-land-far,.scene-land-mid,.scene-land-near')].every(e=>getComputedStyle(e).display!=='none');
                     const panoramaUrl=new URL('portal/signal-room/panorama-'+document.documentElement.dataset.theme+'.webp',location.href).href;
                     const panoramaOk=!home||(innerWidth>=769?getComputedStyle(home,'::after').backgroundImage.includes(panoramaUrl)&&getComputedStyle(home,'::after').pointerEvents==='none'&&performance.getEntriesByName(panoramaUrl,'resource').some(e=>e.initiatorType==='css')&&box(home).bottom-box(home.querySelector('.signal-home-more')).bottom>=parseFloat(getComputedStyle(home,'::after').height):getComputedStyle(home,'::after').backgroundImage==='none');
                     const lightWires=[...field.querySelectorAll('.scene-route')].every(g=>{const paths=[...g.querySelectorAll('path')];return paths.length===3&&paths.every(p=>p.getAttribute('d')===paths[0].getAttribute('d')&&getComputedStyle(p).d===getComputedStyle(paths[0]).d);});
@@ -195,7 +197,7 @@ with tempfile.TemporaryDirectory() as tmp:
                         const word=text.data.split(' ')[0],range=document.createRange(),tops=[];
                         for(let i=0;i<word.length;i++){range.setStart(text,i);range.setEnd(text,i+1);tops.push(range.getBoundingClientRect().top);}
                         const arrow=getComputedStyle(n,'::after'),r=box(n),l=box(label),ax=r.right-parseFloat(arrow.right)-parseFloat(arrow.width),ay=r.top+parseFloat(arrow.top);
-                        return (n.dataset.component==='endurance'||getComputedStyle(title).fontSize==='15px')&&getComputedStyle(status).fontSize==='12px'&&arrow.fontSize==='18px'&&arrow.width==='18px'&&arrow.height==='18px'&&arrow.pointerEvents==='none'&&
+                        return (n.dataset.component==='endurance'||getComputedStyle(title).fontSize===(n.dataset.component==='arena'?'14.5px':'15px'))&&getComputedStyle(status).fontSize==='12px'&&arrow.fontSize==='18px'&&arrow.width==='18px'&&arrow.height==='18px'&&arrow.pointerEvents==='none'&&
                             inside(copy,n)&&inside(title,copy)&&inside(status,copy)&&box(art).right<=box(copy).left+1&&copy.scrollWidth<=copy.clientWidth+1&&copy.scrollHeight<=copy.clientHeight+1&&Math.max(...tops)-Math.min(...tops)<=1&&
                             (l.right<=ax+1||l.top>=ay+18-1||l.bottom<=ay+1);
                     });
@@ -353,7 +355,7 @@ with tempfile.TemporaryDirectory() as tmp:
                             avatar.getAttribute('src')==='portal/maximus-icon.webp'&&
                             beam.backgroundSize.includes('3px 74px')&&beam.pointerEvents==='none'&&
                             parseFloat(panorama.height)>=139&&parseFloat(panorama.height)<=140&&
-                            parseFloat(getComputedStyle(home.querySelector('.signal-home-values'),'::before').left)===-36&&
+                            Math.abs(parseFloat(getComputedStyle(home.querySelector('.signal-home-values'),'::before').left)+localBleed)<=.1&&
                             box(home).bottom<=1005;
                     })();
                     const bleedOk=!framed||(()=>{
@@ -368,7 +370,7 @@ with tempfile.TemporaryDirectory() as tmp:
                             surface.getPropertyValue('--scene-panel').trim().toLowerCase()===(light?'#f5f1ef':'#102633')&&
                             surface.getPropertyValue('--scene-card-start').trim().toLowerCase()===(light?'#ece9e7':'#081b28')&&
                             fill.boxShadow!=='none'&&fill.clipPath.startsWith('inset(')&&fill.pointerEvents==='none'&&
-                            parseFloat(panorama.left)===-36&&parseFloat(panorama.right)===-36;
+                            Math.abs(parseFloat(panorama.left)+panoramaBleed)<=.1&&Math.abs(parseFloat(panorama.right)+panoramaBleed)<=.1&&h.left-panoramaBleed>=-1&&h.right+panoramaBleed<=document.documentElement.clientWidth+1&&fade(panorama);
                     })();
                     const materialOk=!framed||(()=>{
                         const light=document.documentElement.dataset.theme==='light';
@@ -386,9 +388,16 @@ with tempfile.TemporaryDirectory() as tmp:
                         const url=new URL('portal/signal-room/edge-'+document.documentElement.dataset.theme+'.webp',location.href).href;
                         return p.backgroundImage.includes(url)&&performance.getEntriesByName(url,'resource').some(e=>e.initiatorType==='css')&&
                             p.pointerEvents==='none'&&p.position==='absolute'&&p.zIndex==='-1'&&getComputedStyle(more).isolation==='isolate'&&
-                            w===134&&h===74&&parseFloat(p.right)===-36&&right<=document.documentElement.clientWidth+1&&right-w>=r.left&&
+                            w===134&&h===74&&Math.abs(parseFloat(p.right)+localBleed)<=.1&&fade(p)&&right<=document.documentElement.clientWidth+1&&right-w>=r.left&&
                             top>=Math.max(...[...home.querySelectorAll('.signal-shortcut')].map(e=>box(e).bottom))-1&&
                             top+h<=Math.min(...discoverLinks.map(e=>box(e).top))+1;
+                    })();
+                    const edgeFadeOk=!home||innerWidth<769||(()=>{
+                        const panorama=getComputedStyle(home,'::after');
+                        if(!fade(panorama)||panorama.pointerEvents!=='none')return false;
+                        if(innerWidth<1200)return true;
+                        const horizon=getComputedStyle(values,'::before');
+                        return fade(terrainStyle)&&fade(horizon)&&horizon.maskComposite==='intersect'&&horizon.pointerEvents==='none';
                     })();
                     const compactOk=!home||innerWidth<1440||box(map).height<465;
                     const rhythmOk=!framed||(()=>{
@@ -414,7 +423,7 @@ with tempfile.TemporaryDirectory() as tmp:
                         }
                         return Math.max(...tops)-Math.min(...tops)<=1;
                     };
-                    return discoverFinishOk&&mascotFinishOk&&terrainDetailOk&&coreLightOk&&lowerRhythmOk&&edgeOk&&materialOk&&rhythmOk&&bleedOk&&mascotActionsOk&&finishOk&&hierarchyOk&&introFitOk&&staggerOk&&atmosphereOk&&mascotOk&&wireAnchorsOk&&mapSurfaceOk&&sceneSurfaceOk&&enduranceTitleOk()&&horizonOk&&compactOk&&discoverOk&&shortcutsOk&&compositionOk&&carrierScaleOk()&&rightCarrierScaleOk()&&panoramaOk&&lightWires&&wirePaletteOk&&wireDepthOk&&nodeCopyOk&&terrainOk&&field?.querySelectorAll('.scene-wire').length===6&&field.getAttribute('aria-hidden')==='true'&&layoutOk&&openingOk&&nodes.length===6&&art.length===7&&art.every(i=>{const loaded=i.tagName==='IMG'?i.complete&&i.naturalWidth>0&&i.naturalHeight>0:(()=>{const id=i.closest('[data-component]')?.dataset.component;if(!['endurance','zion','arena','matrix','oasis'].includes(id))return false;const name=id+'-'+document.documentElement.dataset.theme+'.webp';const url=new URL((home?'portal/':'../portal/')+'signal-room/'+name,location.href).href;return i.classList.contains('constellation-art-'+id)&&i.getAttribute('aria-hidden')==='true'&&getComputedStyle(i).backgroundImage.includes(url)&&performance.getEntriesByName(url,'resource').some(e=>e.initiatorType==='css')})();return loaded&&inside(i,i.closest('.constellation-node,.constellation-core-mark'))})&&
+                    return discoverFinishOk&&mascotFinishOk&&terrainDetailOk&&coreLightOk&&lowerRhythmOk&&edgeOk&&edgeFadeOk&&materialOk&&rhythmOk&&bleedOk&&mascotActionsOk&&finishOk&&hierarchyOk&&introFitOk&&staggerOk&&atmosphereOk&&mascotOk&&wireAnchorsOk&&mapSurfaceOk&&sceneSurfaceOk&&enduranceTitleOk()&&horizonOk&&compactOk&&discoverOk&&shortcutsOk&&compositionOk&&carrierScaleOk()&&rightCarrierScaleOk()&&panoramaOk&&lightWires&&wirePaletteOk&&wireDepthOk&&nodeCopyOk&&terrainOk&&field?.querySelectorAll('.scene-wire').length===6&&field.getAttribute('aria-hidden')==='true'&&layoutOk&&openingOk&&nodes.length===6&&art.length===7&&art.every(i=>{const loaded=i.tagName==='IMG'?i.complete&&i.naturalWidth>0&&i.naturalHeight>0:(()=>{const id=i.closest('[data-component]')?.dataset.component;if(!['endurance','zion','arena','matrix','oasis'].includes(id))return false;const name=id+'-'+document.documentElement.dataset.theme+'.webp';const url=new URL((home?'portal/':'../portal/')+'signal-room/'+name,location.href).href;return i.classList.contains('constellation-art-'+id)&&i.getAttribute('aria-hidden')==='true'&&getComputedStyle(i).backgroundImage.includes(url)&&performance.getEntriesByName(url,'resource').some(e=>e.initiatorType==='css')})();return loaded&&inside(i,i.closest('.constellation-node,.constellation-core-mark'))})&&
                         inside(core,map)&&nodes.every(n=>inside(n,map)&&n.scrollWidth<=n.clientWidth+1&&n.scrollHeight<=n.clientHeight+1&&n.getAttribute('href')===(home?targets[n.dataset.component]:'#component-'+n.dataset.component))&&
                         document.documentElement.scrollWidth<=innerWidth+1&&contrast('--scene-text','--scene-panel')>=4.5&&contrast('--scene-muted','--scene-panel')>=4.5&&
                         contrast('--scene-text','--scene-bg')>=4.5&&contrast('--scene-muted','--scene-bg')>=4.5&&
@@ -504,7 +513,7 @@ with tempfile.TemporaryDirectory() as tmp:
                     open_theme(theme)
                     wait_for(themed_art_decoded, "home themed art decode "+theme)
                     wait_for(shortcuts_decoded, "home shortcut sprite decode "+theme)
-                    for width in (320,390,768,1024,1199,1200,1440):
+                    for width in (320,390,768,1024,1199,1200,1440,1920):
                         dev.call("Emulation.setDeviceMetricsOverride",width=width,height=900,deviceScaleFactor=1,mobile=False)
                         dev.evaluate("window.scrollTo({top:0,behavior:'instant'}); true")
                         wait_for("innerWidth==="+str(width)+" && "+scene_geometry,"home scene geometry "+theme+" "+str(width))
@@ -527,7 +536,7 @@ with tempfile.TemporaryDirectory() as tmp:
                     wait_for("location.pathname.endsWith('/universe/') && location.hash==='#component-arena' && document.getElementById('component-arena').open", "home map planned direction details")
                 dev.call("Emulation.clearDeviceMetricsOverride")
                 dev.evaluate("localStorage.removeItem('21percent.theme'); true")
-                print("PASS: opening scene, direct links and planned details in both themes at seven widths",flush=True)
+                print("PASS: opening scene, direct links and planned details in both themes at eight widths",flush=True)
                 # A missing optional preview must not prevent the portal or original link from working.
                 dev.call("Network.enable")
                 dev.call("Network.setCacheDisabled", cacheDisabled=True)
