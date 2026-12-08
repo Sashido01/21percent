@@ -224,17 +224,40 @@ def tag_plan(chain, version_at, subject_at):
         previous = version
     return result
 
-def quality_passed(commit):
-    runs = api("actions/workflows/quality.yml/runs", branch=DEFAULT, event="push",
+def exact_main_run(run, commit):
+    return (run.get("head_sha") == commit and run.get("head_branch") == DEFAULT
+            and run.get("event") == "push" and run.get("conclusion") == "success")
+
+def verified_workflow_run(run, commit, workflow):
+    return (exact_main_run(run, commit) and run.get("status") == "completed"
+            and run.get("path") == ".github/workflows/" + workflow
+            and (run.get("repository") or {}).get("full_name") == REPO
+            and (run.get("head_repository") or {}).get("full_name") == REPO)
+
+def main_workflow_passed(commit, workflow):
+    runs = api("actions/workflows/" + workflow + "/runs", branch=DEFAULT, event="push",
                head_sha=commit, status="success", per_page=100).get("workflow_runs", [])
-    return any(r.get("head_sha") == commit and r.get("head_branch") == DEFAULT
-               and r.get("event") == "push" and r.get("conclusion") == "success" for r in runs)
+    if any(exact_main_run(r, commit) for r in runs):
+        return True
+    # A missing scoped result must not prevent recovery if the exact completed
+    # run is discoverable in the recent repository-wide listing. No approval
+    # from a different workflow, branch, repository, SHA or event is accepted.
+    recent = api("actions/runs", per_page=100).get("workflow_runs", [])
+    for run in recent:
+        run_id = run.get("id")
+        if type(run_id) is not int or run_id <= 0 or not verified_workflow_run(run, commit, workflow):
+            continue
+        detail = api("actions/runs/" + str(run_id))
+        if detail.get("id") == run_id and verified_workflow_run(detail, commit, workflow):
+            print(f"VERIFIED {workflow} {commit} via exact run {run_id}", flush=True)
+            return True
+    return False
+
+def quality_passed(commit):
+    return main_workflow_passed(commit, "quality.yml")
 
 def public_passed(commit):
-    runs = api("actions/workflows/portal-public.yml/runs", branch=DEFAULT, event="push",
-               head_sha=commit, status="success", per_page=100).get("workflow_runs", [])
-    return any(r.get("head_sha") == commit and r.get("head_branch") == DEFAULT
-               and r.get("event") == "push" and r.get("conclusion") == "success" for r in runs)
+    return main_workflow_passed(commit, "portal-public.yml")
 
 
 def release_notes(version, commit):

@@ -15,6 +15,61 @@ class MaintenanceTests(unittest.TestCase):
                  "head":{"ref":"design/test","sha":self.sha,"repo":{"full_name":m.REPO}},
                  "base":{"ref":"main","repo":{"full_name":m.REPO}}}
         self.trees={self.merge:("tree",self.base)}
+    def verified_run(self, workflow="quality.yml", **changes):
+        run = {"id": 123, "head_sha": self.sha, "head_branch": m.DEFAULT,
+               "event": "push", "status": "completed", "conclusion": "success",
+               "path": ".github/workflows/" + workflow,
+               "repository": {"full_name": m.REPO},
+               "head_repository": {"full_name": m.REPO}}
+        run.update(changes)
+        return run
+
+    def test_scoped_success_needs_no_fallback(self):
+        with patch.object(m, "api", return_value={"workflow_runs": [self.verified_run()]}) as call:
+            self.assertTrue(m.quality_passed(self.sha))
+        call.assert_called_once_with("actions/workflows/quality.yml/runs", branch=m.DEFAULT,
+                                     event="push", head_sha=self.sha, status="success", per_page=100)
+
+    def test_missing_scoped_run_verified_by_list_and_detail(self):
+        for workflow, gate in (("quality.yml", m.quality_passed),
+                               ("portal-public.yml", m.public_passed)):
+            with self.subTest(workflow=workflow):
+                run = self.verified_run(workflow)
+                with patch.object(m, "api", side_effect=[{"workflow_runs": []},
+                         {"workflow_runs": [run]}, run]) as call:
+                    self.assertTrue(gate(self.sha))
+                self.assertEqual(call.call_args_list[1].args, ("actions/runs",))
+                self.assertEqual(call.call_args_list[2].args, ("actions/runs/123",))
+
+    def test_fallback_rejects_unrelated_or_incomplete_runs(self):
+        invalid = [{"id": 0}, {"id": "123"}, {"head_sha": self.base},
+                   {"head_branch": "design/test"}, {"event": "pull_request"},
+                   {"conclusion": "failure"}, {"status": "in_progress"},
+                   {"path": ".github/workflows/portal-public.yml"},
+                   {"repository": {"full_name": "other/repo"}},
+                   {"head_repository": {"full_name": "other/repo"}},
+                   {"head_repository": None}]
+        for changes in invalid:
+            with self.subTest(changes=changes):
+                with patch.object(m, "api", side_effect=[{"workflow_runs": []},
+                         {"workflow_runs": [self.verified_run(**changes)]}]) as call:
+                    self.assertFalse(m.quality_passed(self.sha))
+                self.assertEqual(call.call_count, 2)
+
+    def test_fallback_requires_consistent_direct_readback(self):
+        run = self.verified_run()
+        for changes in ({"id": 124}, {"head_sha": self.base}, {"status": "queued"},
+                        {"conclusion": "failure"}, {"path": ".github/workflows/portal-public.yml"},
+                        {"head_repository": None}):
+            with self.subTest(changes=changes):
+                with patch.object(m, "api", side_effect=[{"workflow_runs": []},
+                         {"workflow_runs": [run]}, self.verified_run(**changes)]):
+                    self.assertFalse(m.quality_passed(self.sha))
+
+    def test_fallback_fails_closed_when_no_run(self):
+        with patch.object(m, "api", return_value={"workflow_runs": []}):
+            self.assertFalse(m.quality_passed(self.sha))
+
     def decide(self, opened=None):
         return m.eligible_branch(self.branch,self.pr,opened or set(),self.trees,
                                  lambda _: "tree",lambda _:self.base)
