@@ -409,9 +409,15 @@ body{background:radial-gradient(ellipse at 86% 0%,#A970FF12,transparent 46rem),v
 /* Match the reference's stronger type and image hierarchy on the wide opening. */
 @media(min-width:1440px){
  .portal-header .top-inner .nav a{font-size:15px;font-weight:650}
- .signal-home-intro h1{font-size:clamp(30px,2.26vw,34px)}
- .signal-home-intro .eyebrow{color:var(--scene-text)}
- .signal-home-intro .actions .button{border-radius:16px}
+ .signal-home-intro h1{font-size:35.5px;margin-bottom:10px;letter-spacing:-.032em}
+ .signal-home-intro .eyebrow{color:var(--scene-text);margin-bottom:8px}
+ .signal-home-lead{margin-bottom:12px}
+ .signal-home-intro .actions{grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr)}
+ .signal-home-intro .actions .button{border-radius:16px;font-size:13px;gap:4px;padding-block:10px}
+ .signal-home-intro .primary{background:#C7F800;border-color:#A5D100;color:#142000;box-shadow:0 0 16px #B5FF3D55,0 3px 6px #0002}
+ .signal-home-intro .primary:hover{background:#DCFF52}
+ :root[data-theme=light] .signal-home-intro .primary{box-shadow:0 3px 8px #627A0050}
+ .signal-home-intro .secondary{background:var(--scene-card-start);color:var(--scene-text);border-color:var(--scene-edge)}
  .signal-value strong{font-size:12px}
  .signal-value small{font-size:11.5px}
  .signal-home .constellation-copy .micro{font-size:clamp(17px,1.3vw,19px)}
