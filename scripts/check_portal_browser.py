@@ -200,7 +200,16 @@ with tempfile.TemporaryDirectory() as tmp:
                         const station=map.querySelector('.constellation-art-endurance'),city=map.querySelector('.constellation-art-zion');
                         const cityNode=city.closest('a'),cityCopy=cityNode.querySelector('.constellation-copy');
                         const wide=innerWidth>=1440,stationNode=station.closest('a'),stationCopy=stationNode.querySelector('.constellation-copy'),avatar=nodes[0].querySelector('.constellation-art');
-                        return getComputedStyle(station).backgroundSize===(wide?'100% auto':'116% auto')&&box(city).height>=(wide?118:108)&&
+                        const painted=(el,left,top,bottom)=>{
+                            const s=getComputedStyle(el),p=getComputedStyle(el,'::before'),r=box(el),copy=box(el.closest('a').querySelector('.constellation-copy'));
+                            const l=r.left+left,t=r.top+top,b=r.bottom-bottom;
+                            const intro=box(home.querySelector('.signal-home-intro'));
+                            return s.backgroundSize==='0px 0px'&&p.backgroundImage===s.backgroundImage&&p.backgroundSize==='contain'&&p.backgroundRepeat==='no-repeat'&&p.pointerEvents==='none'&&p.position==='absolute'&&p.content==='""'&&
+                                parseFloat(p.left)===left&&parseFloat(p.top)===top&&parseFloat(p.bottom)===bottom&&parseFloat(p.right)===0&&
+                                l>=intro.right+4&&r.right<=copy.left&&t>=box(map).top&&b<=box(map).bottom&&
+                                nodes.filter(n=>n!==el.closest('a')).every(n=>{const q=box(n);return r.right<=q.left||l>=q.right||b<=q.top||t>=q.bottom-1;});
+                        };
+                        return (wide?painted(station,-24,-8,-6)&&painted(city,-36,-14,0):getComputedStyle(station).backgroundSize==='116% auto')&&box(city).height>=(wide?118:108)&&
                             (!wide||(box(station).width/box(stationNode).width>=.45&&box(station).right<=box(stationCopy).left&&inside(stationCopy,stationNode)&&box(avatar).height>=115&&Math.abs(box(nodes[0]).height-125.4375)<=2&&Math.abs(box(cityNode).height-128)<=2))&&
                             box(city).width/box(cityNode).width>=.48&&box(city).right<=box(cityCopy).left&&inside(cityCopy,cityNode);
                     };
