@@ -442,6 +442,23 @@ class MaintenanceTests(unittest.TestCase):
         with patch.object(m, "SUBJECT_EXCEPTIONS", {"0.0.31": m.SUBJECT_EXCEPTIONS["0.0.31"]}):
             with self.assertRaisesRegex(RuntimeError, r"unique matching subject: 0\.1\.23"):
                 m.tag_plan(chain, m.ver, subject)
+    def test_recover_0149_exact_history(self):
+        sha = "0f8f09a672677e236fee02d1e2fd71a942ece841"
+        subject_text = "Усилена иерархия вводной части SIGNAL ROOM"
+        self.assertEqual(m.SUBJECT_EXCEPTIONS["0.1.49"], (sha, subject_text))
+        chain = m.first_parent_chain(sha)
+        subject = lambda c: m.git("show", "-s", "--format=%s", c)
+        self.assertEqual(subject(sha), subject_text)
+        self.assertEqual(m.tag_plan(chain, m.ver, subject)["0.1.49"], sha)
+        exceptions = {k: v for k, v in m.SUBJECT_EXCEPTIONS.items() if k != "0.1.49"}
+        for entry in (None, ("f"*40, subject_text), (sha, "Other subject")):
+            with self.subTest(entry=entry):
+                overrides = dict(exceptions)
+                if entry is not None:
+                    overrides["0.1.49"] = entry
+                with patch.object(m, "SUBJECT_EXCEPTIONS", overrides):
+                    with self.assertRaisesRegex(RuntimeError, r"unique matching subject: 0\.1\.49"):
+                        m.tag_plan(chain, m.ver, subject)
     def test_root_must_be_exact_initial_commit(self):
         chain=list(reversed(list(m.HISTORICAL.values())))
         versions={sha:v for v,sha in m.HISTORICAL.items() if v!="0.0.0"}
