@@ -254,11 +254,14 @@ with tempfile.TemporaryDirectory() as tmp:
                     })();
                     const bleedOk=!framed||(()=>{
                         const h=box(home),m=box(home.parentElement),fill=getComputedStyle(home,'::before'),panorama=getComputedStyle(home,'::after');
-                        const color=document.documentElement.dataset.theme==='light'?'#f0ede3':'#061621';
+                        const light=document.documentElement.dataset.theme==='light', color=light?'#f3f1ef':'#00111b', surface=getComputedStyle(home);
                         return Math.abs(h.width-m.width-24)<=1&&Math.abs(h.left-m.left+12)<=1&&
                             h.left>=36&&h.right+36<=document.documentElement.clientWidth+1&&
                             document.documentElement.scrollWidth<=document.documentElement.clientWidth+1&&
                             fill.getPropertyValue('--scene-bleed-fill').trim().toLowerCase()===color&&
+                            surface.backgroundColor===(light?'rgb(243, 241, 239)':'rgb(0, 17, 27)')&&
+                            surface.getPropertyValue('--scene-panel').trim().toLowerCase()===(light?'#f5f1ef':'#102633')&&
+                            surface.getPropertyValue('--scene-card-start').trim().toLowerCase()===(light?'#ece9e7':'#081b28')&&
                             fill.boxShadow!=='none'&&fill.clipPath.startsWith('inset(')&&fill.pointerEvents==='none'&&
                             parseFloat(panorama.left)===-36&&parseFloat(panorama.right)===-36;
                     })();
