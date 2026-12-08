@@ -199,7 +199,9 @@ with tempfile.TemporaryDirectory() as tmp:
                         if(!home||innerWidth<1200)return true;
                         const station=map.querySelector('.constellation-art-endurance'),city=map.querySelector('.constellation-art-zion');
                         const cityNode=city.closest('a'),cityCopy=cityNode.querySelector('.constellation-copy');
-                        return getComputedStyle(station).backgroundSize==='116% auto'&&box(city).height>=108&&
+                        const wide=innerWidth>=1440,stationNode=station.closest('a'),stationCopy=stationNode.querySelector('.constellation-copy'),avatar=nodes[0].querySelector('.constellation-art');
+                        return getComputedStyle(station).backgroundSize===(wide?'100% auto':'116% auto')&&box(city).height>=(wide?118:108)&&
+                            (!wide||(box(station).width/box(stationNode).width>=.45&&box(station).right<=box(stationCopy).left&&inside(stationCopy,stationNode)&&box(avatar).height>=115&&Math.abs(box(nodes[0]).height-125.4375)<=2&&Math.abs(box(cityNode).height-128)<=2))&&
                             box(city).width/box(cityNode).width>=.48&&box(city).right<=box(cityCopy).left&&inside(cityCopy,cityNode);
                     };
                     const rightCarrierScaleOk=()=>{
