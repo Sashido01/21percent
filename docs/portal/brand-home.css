@@ -446,8 +446,10 @@ body{background:radial-gradient(ellipse at 86% 0%,#A970FF12,transparent 46rem),v
 /* A continuous, full-bleed scene as in the approved reference.
    Paint the side margins without expanding the document's scrollable area. */
 @media(min-width:1440px){
- .signal-home{width:calc(100% + 24px);margin-inline:-12px;border-radius:0;--scene-bleed-fill:#061621}
- :root[data-theme=light] .signal-home{--scene-bleed-fill:#F0EDE3}
+ .signal-home{width:calc(100% + 24px);margin-inline:-12px;border-radius:0}
+ /* Palette calibrated from unobstructed areas of the two approved originals. */
+ :root[data-theme=dark] .signal-home{--scene-bleed-fill:#00111B;--scene-panel:#102633;--scene-card-start:#081B28;background:radial-gradient(ellipse at 68% 28%,#0B263A60,transparent 58%),radial-gradient(ellipse at 10% 47%,#06435624,transparent 35%),var(--scene-bleed-fill)}
+ :root[data-theme=light] .signal-home{--scene-bleed-fill:#F3F1EF;--scene-panel:#F5F1EF;--scene-card-start:#ECE9E7;--scene-glow:#B5FF3D18;background:radial-gradient(ellipse at 66% 32%,#D9E5D442,transparent 46%),radial-gradient(ellipse at 12% 45%,#CEE2E83C,transparent 40%),var(--scene-bleed-fill)}
  .signal-home::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;box-shadow:0 0 0 100vmax var(--scene-bleed-fill);clip-path:inset(0 -100vmax)}
  .signal-home::after{left:-36px;right:-36px}
 }
