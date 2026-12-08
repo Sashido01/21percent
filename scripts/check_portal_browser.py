@@ -269,6 +269,15 @@ with tempfile.TemporaryDirectory() as tmp:
                             fill.boxShadow!=='none'&&fill.clipPath.startsWith('inset(')&&fill.pointerEvents==='none'&&
                             parseFloat(panorama.left)===-36&&parseFloat(panorama.right)===-36;
                     })();
+                    const materialOk=!framed||(()=>{
+                        const light=document.documentElement.dataset.theme==='light';
+                        const max=getComputedStyle(nodes[0],'::before');
+                        const panels=[...home.querySelectorAll('.signal-shortcut,.signal-discover-link')];
+                        return max.borderTopColor===(light?'rgb(169, 198, 0)':'rgb(199, 248, 0)')&&
+                            nodes.every(n=>getComputedStyle(n,'::before').boxShadow.includes('inset'))&&
+                            panels.every(p=>getComputedStyle(p).boxShadow.includes('inset'))&&
+                            panels.length===7;
+                    })();
                     const compactOk=!home||innerWidth<1440||box(map).height<465;
                     const rhythmOk=!framed||(()=>{
                         const column=indices=>indices.map(i=>box(nodes[i]));
@@ -293,7 +302,7 @@ with tempfile.TemporaryDirectory() as tmp:
                         }
                         return Math.max(...tops)-Math.min(...tops)<=1;
                     };
-                    return rhythmOk&&bleedOk&&mascotActionsOk&&finishOk&&hierarchyOk&&introFitOk&&staggerOk&&atmosphereOk&&mascotOk&&wireAnchorsOk&&mapSurfaceOk&&sceneSurfaceOk&&enduranceTitleOk()&&horizonOk&&compactOk&&discoverOk&&shortcutsOk&&compositionOk&&carrierScaleOk()&&rightCarrierScaleOk()&&panoramaOk&&lightWires&&wirePaletteOk&&terrainOk&&field?.querySelectorAll('.scene-wire').length===6&&field.getAttribute('aria-hidden')==='true'&&layoutOk&&openingOk&&nodes.length===6&&art.length===7&&art.every(i=>{const loaded=i.tagName==='IMG'?i.complete&&i.naturalWidth>0&&i.naturalHeight>0:(()=>{const id=i.closest('[data-component]')?.dataset.component;if(!['endurance','zion','arena','matrix','oasis'].includes(id))return false;const name=id+'-'+document.documentElement.dataset.theme+'.webp';const url=new URL((home?'portal/':'../portal/')+'signal-room/'+name,location.href).href;return i.classList.contains('constellation-art-'+id)&&i.getAttribute('aria-hidden')==='true'&&getComputedStyle(i).backgroundImage.includes(url)&&performance.getEntriesByName(url,'resource').some(e=>e.initiatorType==='css')})();return loaded&&inside(i,i.closest('.constellation-node,.constellation-core-mark'))})&&
+                    return materialOk&&rhythmOk&&bleedOk&&mascotActionsOk&&finishOk&&hierarchyOk&&introFitOk&&staggerOk&&atmosphereOk&&mascotOk&&wireAnchorsOk&&mapSurfaceOk&&sceneSurfaceOk&&enduranceTitleOk()&&horizonOk&&compactOk&&discoverOk&&shortcutsOk&&compositionOk&&carrierScaleOk()&&rightCarrierScaleOk()&&panoramaOk&&lightWires&&wirePaletteOk&&terrainOk&&field?.querySelectorAll('.scene-wire').length===6&&field.getAttribute('aria-hidden')==='true'&&layoutOk&&openingOk&&nodes.length===6&&art.length===7&&art.every(i=>{const loaded=i.tagName==='IMG'?i.complete&&i.naturalWidth>0&&i.naturalHeight>0:(()=>{const id=i.closest('[data-component]')?.dataset.component;if(!['endurance','zion','arena','matrix','oasis'].includes(id))return false;const name=id+'-'+document.documentElement.dataset.theme+'.webp';const url=new URL((home?'portal/':'../portal/')+'signal-room/'+name,location.href).href;return i.classList.contains('constellation-art-'+id)&&i.getAttribute('aria-hidden')==='true'&&getComputedStyle(i).backgroundImage.includes(url)&&performance.getEntriesByName(url,'resource').some(e=>e.initiatorType==='css')})();return loaded&&inside(i,i.closest('.constellation-node,.constellation-core-mark'))})&&
                         inside(core,map)&&nodes.every(n=>inside(n,map)&&n.scrollWidth<=n.clientWidth+1&&n.scrollHeight<=n.clientHeight+1&&n.getAttribute('href')===(home?targets[n.dataset.component]:'#component-'+n.dataset.component))&&
                         document.documentElement.scrollWidth<=innerWidth+1&&contrast('--scene-text','--scene-panel')>=4.5&&contrast('--scene-muted','--scene-panel')>=4.5&&
                         contrast('--scene-text','--scene-bg')>=4.5&&contrast('--scene-muted','--scene-bg')>=4.5&&
