@@ -588,6 +588,14 @@ body{background:radial-gradient(ellipse at 86% 0%,#A970FF12,transparent 46rem),v
   background-image:inherit;background-position:inherit;background-size:auto 100%;background-repeat:no-repeat;pointer-events:none
  }
 }
+/* Static pixel trails echo the approved environment; only the wide opening uses them. */
+.scene-signal-trails{display:none;pointer-events:none}
+@media(min-width:1440px){
+ .signal-home .scene-signal-trails{display:inline;fill:#B5FF3D;opacity:.85;filter:drop-shadow(0 0 3px #B5FF3D80)}
+ :root[data-theme=light] .signal-home .scene-signal-trails{fill:#94BE00;opacity:.9;filter:drop-shadow(0 0 2px #94BE0050)}
+ .signal-home .constellation-map[data-layout=signal-room]::before{filter:saturate(1.13) brightness(1.1)}
+ :root[data-theme=light] .signal-home .constellation-map[data-layout=signal-room]::before{filter:saturate(1.1)}
+}
 @media(max-width:1100px){.signal-home-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.signal-home-shortcuts{grid-template-columns:1fr}.signal-shortcut{min-height:78px}.signal-home-intro .actions .button{flex:1 1 144px}}
 
