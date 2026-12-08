@@ -655,6 +655,12 @@ body{background:radial-gradient(ellipse at 86% 0%,#A970FF12,transparent 46rem),v
  .signal-home .scene-route .scene-wire-highlight{stroke-width:1.4}
  :root[data-theme=light] .signal-home .scene-route .scene-halo{opacity:.23}
 }
+/* Keep the real map labels legible without moving the card or its art. */
+@media(min-width:1440px){
+ .signal-home .constellation-node:not([data-component=endurance]) .constellation-copy strong{font-size:15px}
+ .signal-home .constellation-copy .constellation-status{font-size:12px}
+ .signal-home .constellation-map[data-layout=signal-room] .constellation-node::after{font-size:18px;width:18px;height:18px;line-height:18px;text-align:center;right:9px}
+}
 /* Wide opening: restore the reference's headline and action hierarchy. */
 @media(min-width:1440px){
  .signal-home .signal-home-intro h1{font-size:37px;line-height:1.04;margin-block:10px 8px;letter-spacing:-.045em}
