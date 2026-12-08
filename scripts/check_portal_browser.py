@@ -271,11 +271,13 @@ with tempfile.TemporaryDirectory() as tmp:
                         const shortcuts=home.querySelector('.signal-home-shortcuts');
                         return lines.length===2&&box(word).top>=lines[1].bottom-2&&
                             actions.length===2&&Math.abs(box(actions[0]).top-box(actions[1]).top)<=1&&
-                            parseFloat(getComputedStyle(h).fontSize)>=35&&
+                            parseFloat(getComputedStyle(h).fontSize)===39&&inside(h,intro)&&box(h).height>=120&&box(h).height<=123&&
                             box(actions[0]).width/box(actions[1]).width>=1.12&&
-                            actions.every(a=>parseFloat(getComputedStyle(a).fontSize)>=13)&&
+                            actions.every(a=>parseFloat(getComputedStyle(a).fontSize)===13.5)&&
+                            parseFloat(getComputedStyle(intro.querySelector('.signal-home-lead')).fontSize)===16&&inside(intro.querySelector('.signal-home-lead'),intro)&&
+                            valueItems.every(e=>box(e.querySelector('svg')).width===20&&box(e.querySelector('svg')).height===20&&inside(e,values))&&
                             getComputedStyle(actions[0]).backgroundColor==='rgb(199, 248, 0)'&&
-                            actions.every(a=>inside(a,intro)&&box(a).height>=44&&a.scrollWidth<=a.clientWidth+1)&&
+                            actions.every(a=>inside(a,intro)&&box(a).height>=48&&a.scrollWidth<=a.clientWidth+1&&a.scrollHeight<=a.clientHeight+1)&&
                             box(shortcuts).top-box(map).bottom>=12&&box(shortcuts).top-box(map).bottom<=36;
                     })();
                     const hierarchyOk=!framed||(
