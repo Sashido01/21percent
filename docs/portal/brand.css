@@ -463,7 +463,11 @@ body{background:radial-gradient(ellipse at 86% 0%,#A970FF12,transparent 46rem),v
 /* A continuous, full-bleed scene as in the approved reference.
    Paint the side margins without expanding the document's scrollable area. */
 @media(min-width:1440px){
- .signal-home{width:calc(100% + 24px);margin-inline:-12px;border-radius:0}
+ .signal-home{
+  --scene-content-extra:clamp(0px,calc((100vw - 1440px) * .3),144px);
+  --scene-content-width:calc(1344px + var(--scene-content-extra));
+  width:calc(100% + 24px + var(--scene-content-extra));margin-inline:calc(-12px - var(--scene-content-extra) / 2);border-radius:0
+ }
  /* Palette calibrated from unobstructed areas of the two approved originals. */
  :root[data-theme=dark] .signal-home{--scene-bleed-fill:#00111B;--scene-panel:#102633;--scene-card-start:#081B28;--scene-atmosphere:radial-gradient(ellipse at 68% 28%,#0B263A60,transparent 58%),radial-gradient(ellipse at 10% 47%,#06435624,transparent 35%),var(--scene-bleed-fill);background:var(--scene-bleed-fill)}
  :root[data-theme=light] .signal-home{--scene-bleed-fill:#F3F1EF;--scene-panel:#F5F1EF;--scene-card-start:#ECE9E7;--scene-glow:#B5FF3D18;--scene-atmosphere:radial-gradient(ellipse at 66% 32%,#D9E5D442,transparent 46%),radial-gradient(ellipse at 12% 45%,#CEE2E83C,transparent 40%),var(--scene-bleed-fill);background:var(--scene-bleed-fill)}
@@ -681,10 +685,10 @@ body{background:radial-gradient(ellipse at 86% 0%,#A970FF12,transparent 46rem),v
  /* The content shell is 1320px + 24px; allow for classic scrollbar gutters.
     Keep local art near the cards and cap panorama stretch on very wide screens. */
  .signal-home{
-  --scene-viewport-bleed:max(0px,calc((100vw - 1344px)/2 - 8px));
+  --scene-viewport-bleed:max(0px,calc((100vw - var(--scene-content-width))/2 - 8px));
   --scene-local-bleed:min(48px,var(--scene-viewport-bleed));
-  --scene-panorama-bleed:min(308px,var(--scene-viewport-bleed));
-  --panorama-height:clamp(140px,calc(140px + (var(--scene-panorama-bleed) - 40px) * .194444),192px)
+  --scene-panorama-bleed:min(calc((1960px - var(--scene-content-width))/2),var(--scene-viewport-bleed));
+  --panorama-height:clamp(140px,calc(140px + (var(--scene-content-width) + 2 * var(--scene-panorama-bleed) - 1424px) * .097222),192px)
  }
  /* Paint gradients across the actual viewport, not just the content rectangle. */
  .signal-home::before{inset:0 calc(-1 * var(--scene-viewport-bleed));background:var(--scene-atmosphere)}

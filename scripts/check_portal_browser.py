@@ -167,7 +167,8 @@ with tempfile.TemporaryDirectory() as tmp:
                     const contrast=(a,b)=>{const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
                     const field=map.querySelector('.scene-field'),coreArt=core.querySelector('.constellation-core-art');
                     const desktop=innerWidth>=1000,mid=box(coreArt),home=map.closest('.signal-home');
-                    const viewportBleed=Math.max(0,(innerWidth-1344)/2-8),localBleed=Math.min(48,viewportBleed),panoramaBleed=Math.min(308,viewportBleed),panoramaHeight=Math.max(140,Math.min(192,140+(panoramaBleed-40)*.194444));
+                    const contentExtra=Math.max(0,Math.min(144,(innerWidth-1440)*.3)),contentWidth=1344+contentExtra;
+                    const viewportBleed=Math.max(0,(innerWidth-contentWidth)/2-8),localBleed=Math.min(48,viewportBleed),panoramaBleed=Math.min((1960-contentWidth)/2,viewportBleed),panoramaHeight=Math.max(140,Math.min(192,140+(contentWidth+2*panoramaBleed-1424)*.097222));
                     const fade=s=>s.maskImage.startsWith('linear-gradient(')&&s.maskImage.includes('rgba(0, 0, 0, 0)');
                     const targets={maximus:'#mascot',arena:'universe/#component-arena',endurance:'#research',matrix:'#practice',zion:'universe/#component-zion',oasis:'oasis/'};
                     const openingOk=!home||(document.querySelector('#main').firstElementChild===home&&(innerWidth<1200||(box(home.querySelector('.signal-home-intro')).right<box(map).left&&box(map).bottom<=innerHeight+1)));
@@ -310,7 +311,7 @@ with tempfile.TemporaryDirectory() as tmp:
                         const cue=home.querySelector('.signal-scroll-cue'),heading=home.querySelector('.signal-discover-heading'),h=heading.querySelector('h2'),mark=getComputedStyle(heading.querySelector('.eyebrow a'),'::before');
                         return cards.length===3&&cards.every((a,i)=>{
                             const art=shortcutArt[i],arrow=a.querySelector('.signal-shortcut-arrow'),s=getComputedStyle(a);
-                            return box(a).height>=144&&box(a).height<=151&&box(art).width>=132&&
+                            return box(a).height>=144&&box(a).height<=151+contentExtra*.12&&box(art).width>=132&&
                                 parseFloat(s.paddingTop)===7&&s.borderTopColor===rims[i]&&box(arrow).width===28&&box(arrow).height===28&&inside(arrow,a);
                         })&&Math.abs(box(cue).width-1000)<=1&&Math.abs((box(cue).left+box(cue).right-box(home).left-box(home).right)/2)<=1&&
                             parseFloat(getComputedStyle(h).fontSize)===32&&inside(h,heading)&&box(h).height<=36&&parseFloat(mark.width)===8;
@@ -361,7 +362,7 @@ with tempfile.TemporaryDirectory() as tmp:
                     const bleedOk=!framed||(()=>{
                         const h=box(home),m=box(home.parentElement),fill=getComputedStyle(home,'::before'),panorama=getComputedStyle(home,'::after');
                         const light=document.documentElement.dataset.theme==='light', color=light?'#f3f1ef':'#00111b', surface=getComputedStyle(home);
-                        return Math.abs(h.width-m.width-24)<=1&&Math.abs(h.left-m.left+12)<=1&&
+                        return Math.abs(h.width-m.width-24-contentExtra)<=1&&Math.abs(h.left-m.left+12+contentExtra/2)<=1&&Math.abs(h.width-contentWidth)<=1&&
                             h.left>=36&&h.right+36<=document.documentElement.clientWidth+1&&
                             document.documentElement.scrollWidth<=document.documentElement.clientWidth+1&&
                             box(map).right-parseFloat(terrainStyle.right)<=document.documentElement.clientWidth+1&&
@@ -517,7 +518,7 @@ with tempfile.TemporaryDirectory() as tmp:
                     open_theme(theme)
                     wait_for(themed_art_decoded, "home themed art decode "+theme)
                     wait_for(shortcuts_decoded, "home shortcut sprite decode "+theme)
-                    for width in (320,390,768,1024,1199,1200,1440,1920):
+                    for width in (320,390,768,1024,1199,1200,1440,1680,1920):
                         dev.call("Emulation.setDeviceMetricsOverride",width=width,height=900,deviceScaleFactor=1,mobile=False)
                         dev.evaluate("window.scrollTo({top:0,behavior:'instant'}); true")
                         wait_for("innerWidth==="+str(width)+" && "+scene_geometry,"home scene geometry "+theme+" "+str(width))
@@ -540,7 +541,7 @@ with tempfile.TemporaryDirectory() as tmp:
                     wait_for("location.pathname.endsWith('/universe/') && location.hash==='#component-arena' && document.getElementById('component-arena').open", "home map planned direction details")
                 dev.call("Emulation.clearDeviceMetricsOverride")
                 dev.evaluate("localStorage.removeItem('21percent.theme'); true")
-                print("PASS: opening scene, direct links and planned details in both themes at eight widths",flush=True)
+                print("PASS: opening scene, direct links and planned details in both themes at nine widths",flush=True)
                 # A missing optional preview must not prevent the portal or original link from working.
                 dev.call("Network.enable")
                 dev.call("Network.setCacheDisabled", cacheDisabled=True)
