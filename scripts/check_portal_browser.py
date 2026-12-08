@@ -293,6 +293,17 @@ with tempfile.TemporaryDirectory() as tmp:
                             panels.every(p=>getComputedStyle(p).boxShadow.includes('inset'))&&
                             panels.length===7;
                     })();
+                    const edgeOk=!home||(()=>{
+                        const more=home.querySelector('.signal-home-more'),p=getComputedStyle(more,'::before');
+                        if(!framed)return p.backgroundImage==='none';
+                        const r=box(more),w=parseFloat(p.width),h=parseFloat(p.height),right=r.right-parseFloat(p.right),top=r.top+parseFloat(p.top);
+                        const url=new URL('portal/signal-room/edge-'+document.documentElement.dataset.theme+'.webp',location.href).href;
+                        return p.backgroundImage.includes(url)&&performance.getEntriesByName(url,'resource').some(e=>e.initiatorType==='css')&&
+                            p.pointerEvents==='none'&&p.position==='absolute'&&p.zIndex==='-1'&&getComputedStyle(more).isolation==='isolate'&&
+                            w===134&&h===74&&parseFloat(p.right)===-36&&right<=document.documentElement.clientWidth+1&&right-w>=r.left&&
+                            top>=Math.max(...[...home.querySelectorAll('.signal-shortcut')].map(e=>box(e).bottom))-1&&
+                            top+h<=Math.min(...discoverLinks.map(e=>box(e).top))+1;
+                    })();
                     const compactOk=!home||innerWidth<1440||box(map).height<465;
                     const rhythmOk=!framed||(()=>{
                         const column=indices=>indices.map(i=>box(nodes[i]));
@@ -317,7 +328,7 @@ with tempfile.TemporaryDirectory() as tmp:
                         }
                         return Math.max(...tops)-Math.min(...tops)<=1;
                     };
-                    return materialOk&&rhythmOk&&bleedOk&&mascotActionsOk&&finishOk&&hierarchyOk&&introFitOk&&staggerOk&&atmosphereOk&&mascotOk&&wireAnchorsOk&&mapSurfaceOk&&sceneSurfaceOk&&enduranceTitleOk()&&horizonOk&&compactOk&&discoverOk&&shortcutsOk&&compositionOk&&carrierScaleOk()&&rightCarrierScaleOk()&&panoramaOk&&lightWires&&wirePaletteOk&&terrainOk&&field?.querySelectorAll('.scene-wire').length===6&&field.getAttribute('aria-hidden')==='true'&&layoutOk&&openingOk&&nodes.length===6&&art.length===7&&art.every(i=>{const loaded=i.tagName==='IMG'?i.complete&&i.naturalWidth>0&&i.naturalHeight>0:(()=>{const id=i.closest('[data-component]')?.dataset.component;if(!['endurance','zion','arena','matrix','oasis'].includes(id))return false;const name=id+'-'+document.documentElement.dataset.theme+'.webp';const url=new URL((home?'portal/':'../portal/')+'signal-room/'+name,location.href).href;return i.classList.contains('constellation-art-'+id)&&i.getAttribute('aria-hidden')==='true'&&getComputedStyle(i).backgroundImage.includes(url)&&performance.getEntriesByName(url,'resource').some(e=>e.initiatorType==='css')})();return loaded&&inside(i,i.closest('.constellation-node,.constellation-core-mark'))})&&
+                    return edgeOk&&materialOk&&rhythmOk&&bleedOk&&mascotActionsOk&&finishOk&&hierarchyOk&&introFitOk&&staggerOk&&atmosphereOk&&mascotOk&&wireAnchorsOk&&mapSurfaceOk&&sceneSurfaceOk&&enduranceTitleOk()&&horizonOk&&compactOk&&discoverOk&&shortcutsOk&&compositionOk&&carrierScaleOk()&&rightCarrierScaleOk()&&panoramaOk&&lightWires&&wirePaletteOk&&terrainOk&&field?.querySelectorAll('.scene-wire').length===6&&field.getAttribute('aria-hidden')==='true'&&layoutOk&&openingOk&&nodes.length===6&&art.length===7&&art.every(i=>{const loaded=i.tagName==='IMG'?i.complete&&i.naturalWidth>0&&i.naturalHeight>0:(()=>{const id=i.closest('[data-component]')?.dataset.component;if(!['endurance','zion','arena','matrix','oasis'].includes(id))return false;const name=id+'-'+document.documentElement.dataset.theme+'.webp';const url=new URL((home?'portal/':'../portal/')+'signal-room/'+name,location.href).href;return i.classList.contains('constellation-art-'+id)&&i.getAttribute('aria-hidden')==='true'&&getComputedStyle(i).backgroundImage.includes(url)&&performance.getEntriesByName(url,'resource').some(e=>e.initiatorType==='css')})();return loaded&&inside(i,i.closest('.constellation-node,.constellation-core-mark'))})&&
                         inside(core,map)&&nodes.every(n=>inside(n,map)&&n.scrollWidth<=n.clientWidth+1&&n.scrollHeight<=n.clientHeight+1&&n.getAttribute('href')===(home?targets[n.dataset.component]:'#component-'+n.dataset.component))&&
                         document.documentElement.scrollWidth<=innerWidth+1&&contrast('--scene-text','--scene-panel')>=4.5&&contrast('--scene-muted','--scene-panel')>=4.5&&
                         contrast('--scene-text','--scene-bg')>=4.5&&contrast('--scene-muted','--scene-bg')>=4.5&&
@@ -381,6 +392,15 @@ with tempfile.TemporaryDirectory() as tmp:
                     try{await img.decode();}catch{return false;}
                     return img.naturalWidth===350&&img.naturalHeight===80;
                 })()"""
+                edge_decoded = """(async()=>{
+                    const more=document.querySelector('.signal-home-more'),theme=document.documentElement.dataset.theme;
+                    if(!more||innerWidth<1440)return false;
+                    const url=new URL('portal/signal-room/edge-'+theme+'.webp',location.href).href;
+                    if(!getComputedStyle(more,'::before').backgroundImage.includes(url)||!performance.getEntriesByName(url,'resource').some(e=>e.initiatorType==='css'))return false;
+                    const img=new Image();img.src=url;
+                    try{await img.decode();}catch{return false;}
+                    return img.naturalWidth===142&&img.naturalHeight===79;
+                })()"""
                 for theme in ("light", "dark"):
                     dev.evaluate("localStorage.setItem('21percent.theme',"+json.dumps(theme)+"); true")
                     dev.call("Page.navigate", url=url+"universe/?scene="+theme)
@@ -405,6 +425,7 @@ with tempfile.TemporaryDirectory() as tmp:
                     wait_for(terrain_decoded, "home terrain decode "+theme)
                     wait_for(panorama_decoded, "home panorama decode "+theme)
                     wait_for(horizon_decoded, "home horizon decode "+theme)
+                    wait_for(edge_decoded, "home edge decode "+theme)
                     print("SIGNAL_HOME_COMPOSITION "+json.dumps(dev.evaluate("""(()=>{const map=document.querySelector('#signal-home-map'),box=e=>{const r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height]};return {theme:document.documentElement.dataset.theme,width:innerWidth,map:box(map),core:box(map.querySelector('.constellation-core-art')),intro:box(document.querySelector('.signal-home-intro')),heading:box(document.querySelector('.signal-home-intro h1')),actions:[...document.querySelectorAll('.signal-home-intro .actions a')].map(e=>box(e)),nodes:[...map.querySelectorAll('.constellation-node')].map(e=>({id:e.dataset.component,box:box(e),art:box(e.querySelector('.constellation-art'))})),shortcuts:[...document.querySelectorAll('.signal-shortcut')].map(e=>box(e)),home:box(map.closest('.signal-home')),panoramaHeight:parseFloat(getComputedStyle(map.closest('.signal-home'),'::after').height)}})()"""),ensure_ascii=False),flush=True)
                     for target in ("#signal-home-map", "#mascot"):
                         dev.evaluate("document.querySelector('.signal-mascot-actions a[href='+JSON.stringify("+json.dumps(target)+")+']').click(); true")
