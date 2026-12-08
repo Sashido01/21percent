@@ -536,6 +536,20 @@ body{background:radial-gradient(ellipse at 86% 0%,#A970FF12,transparent 46rem),v
  }
  :root[data-theme=light] .signal-home-more::before{background-image:url("signal-room/edge-light.webp")}
 }
+/* Wide opening: connect the lower inner edges of the nodes to the core.
+   SVG attribute paths remain the fallback for other widths and browsers. */
+@media(min-width:1440px){
+ @supports (d:path("M0 0 L1 1")) and (cy:1px){
+  .signal-home .scene-route-maximus{--route-d:path("M310 146C350 146 361 242 425 245");--route-cy:146px}
+  .signal-home .scene-route-arena{--route-d:path("M690 146C650 146 639 242 575 245");--route-cy:146px}
+  .signal-home .scene-route-endurance{--route-d:path("M310 312C355 312 371 365 423 361");--route-cy:312px}
+  .signal-home .scene-route-matrix{--route-d:path("M690 312C645 312 629 365 577 361");--route-cy:312px}
+  .signal-home .scene-route-zion{--route-d:path("M310 477C360 477 374 421 425 414");--route-cy:477px}
+  .signal-home .scene-route-oasis{--route-d:path("M690 477C640 477 626 421 575 414");--route-cy:477px}
+  .signal-home .scene-route path{d:var(--route-d)}
+  .signal-home .scene-route circle{cy:var(--route-cy)}
+ }
+}
 @media(max-width:1100px){.signal-home-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.signal-home-shortcuts{grid-template-columns:1fr}.signal-shortcut{min-height:78px}.signal-home-intro .actions .button{flex:1 1 144px}}
 
