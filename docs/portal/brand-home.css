@@ -374,7 +374,11 @@ body{background:radial-gradient(ellipse at 86% 0%,#A970FF12,transparent 46rem),v
  .signal-home-intro .actions .button{min-width:0;justify-content:center;text-align:center;padding-inline:6px;font-size:12px;white-space:nowrap}
  .signal-home-intro .eyebrow{margin-bottom:12px}
  .signal-home-lead{font-size:clamp(15px,1.08vw,17px);margin-bottom:14px}
- .signal-home .constellation-map[data-layout=signal-room]{grid-template-columns:minmax(0,1.10fr) minmax(0,1.20fr) minmax(0,1.10fr)}
+ .signal-home .constellation-map[data-layout=signal-room]{grid-template-columns:minmax(0,1.10fr) minmax(0,1.20fr) minmax(0,1.10fr);row-gap:4px}
+ /* Compact the vertical rhythm without rescaling the core or reducing text. */
+ .signal-home .constellation-core{padding:0}
+ .signal-home .constellation-core-mark{padding-bottom:0}
+ .signal-home .constellation-map[data-layout=signal-room] .constellation-art-zion{height:112px}
  .signal-home .constellation-map[data-layout=signal-room] .constellation-node:is([data-component=maximus],[data-component=zion]){width:88%}
  .signal-home .scene-route:is(.scene-route-maximus,.scene-route-endurance,.scene-route-zion){transform:translateX(16px)}
  .signal-home .constellation-map[data-layout=signal-room] .constellation-node[data-component=zion]{grid-template-columns:minmax(0,55%) minmax(0,1fr)}
