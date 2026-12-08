@@ -356,7 +356,7 @@ with tempfile.TemporaryDirectory() as tmp:
                             avatar.getAttribute('src')==='portal/maximus-icon.webp'&&
                             beam.backgroundSize.includes('3px 74px')&&beam.pointerEvents==='none'&&
                             Math.abs(parseFloat(panorama.height)-panoramaHeight)<=.1&&
-                            Math.abs(parseFloat(getComputedStyle(home.querySelector('.signal-home-values'),'::before').left)+localBleed)<=.1&&
+                            Math.abs(parseFloat(getComputedStyle(home.querySelector('.signal-home-values'),'::before').left)+viewportBleed)<=.1&&
                             box(home).bottom<=1005+panoramaHeight-140;
                     })();
                     const bleedOk=!framed||(()=>{
@@ -391,7 +391,7 @@ with tempfile.TemporaryDirectory() as tmp:
                         const url=new URL('portal/signal-room/edge-'+document.documentElement.dataset.theme+'.webp',location.href).href;
                         return p.backgroundImage.includes(url)&&performance.getEntriesByName(url,'resource').some(e=>e.initiatorType==='css')&&
                             p.pointerEvents==='none'&&p.position==='absolute'&&p.zIndex==='-1'&&getComputedStyle(more).isolation==='isolate'&&
-                            w===134&&h===74&&Math.abs(parseFloat(p.right)+localBleed)<=.1&&fade(p)&&right<=document.documentElement.clientWidth+1&&right-w>=r.left&&
+                            w===134&&h===74&&Math.abs(parseFloat(p.right)+viewportBleed)<=.1&&fade(p)&&right<=document.documentElement.clientWidth+1&&document.documentElement.clientWidth-right<=17&&right-w>=r.left&&
                             top>=Math.max(...[...home.querySelectorAll('.signal-shortcut')].map(e=>box(e).bottom))-1&&
                             top+h<=Math.min(...discoverLinks.map(e=>box(e).top))+1;
                     })();
@@ -400,7 +400,10 @@ with tempfile.TemporaryDirectory() as tmp:
                         if(!fade(panorama)||panorama.pointerEvents!=='none')return false;
                         if(innerWidth<1200)return true;
                         const horizon=getComputedStyle(values,'::before');
-                        return fade(terrainStyle)&&fade(horizon)&&horizon.maskImage.split('linear-gradient(').length===3&&horizon.maskComposite.split(',')[0].trim()==='intersect'&&horizon.pointerEvents==='none';
+                        const r=box(values),left=r.left+parseFloat(horizon.left);
+                        const anchored=!framed||(left>=-1&&left<=17&&Math.abs(parseFloat(horizon.left)+viewportBleed)<=.1&&Math.abs(parseFloat(horizon.width)-r.width-viewportBleed)<=1&&
+                            (Math.abs(viewportBleed-localBleed)<=.1?horizon.backgroundSize==='100% auto'||horizon.backgroundSize==='calc(100% + 0px) auto':horizon.backgroundSize.startsWith('calc(')&&horizon.backgroundSize.includes('100%')&&horizon.backgroundSize.includes((viewportBleed-localBleed)+'px')));
+                        return anchored&&fade(terrainStyle)&&fade(horizon)&&horizon.maskImage.split('linear-gradient(').length===3&&horizon.maskComposite.split(',')[0].trim()==='intersect'&&horizon.pointerEvents==='none';
                     })();
                     const compactOk=!home||innerWidth<1440||box(map).height<465;
                     const rhythmOk=!framed||(()=>{
