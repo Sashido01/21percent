@@ -705,6 +705,30 @@ body{background:radial-gradient(ellipse at 86% 0%,#A970FF12,transparent 46rem),v
   mask-image:linear-gradient(to right,transparent,#000 18px,#000 calc(100% - 24px),transparent)
  }
 }
+/* Keep the inner terrain near the core and anchor the two outer fragments to
+   the window. Split the same transparent original only through empty pixels. */
+@media(min-width:1560px){
+ .signal-home .constellation-map[data-layout=signal-room]::before,
+ .signal-home .constellation-map[data-layout=signal-room]::after{
+  content:"";position:absolute;top:-20px;bottom:auto;left:auto;
+  width:calc(460px * 566 / 480);height:460px;z-index:-1;pointer-events:none;
+  background-size:auto 100%;background-repeat:no-repeat;background-position:right center
+ }
+ .signal-home .constellation-map[data-layout=signal-room]::before{
+  clip-path:polygon(0 0,81% 0,81% 50%,72% 50%,72% 100%,0 100%);
+  mask-image:linear-gradient(to right,#000,#000 calc(100% - 36px),transparent)
+ }
+ .signal-home .constellation-map[data-layout=signal-room]::after{
+  right:calc(-1 * var(--scene-viewport-bleed));
+  background-image:url("signal-room/environment-dark.webp");
+  clip-path:polygon(81% 0,100% 0,100% 100%,72% 100%,72% 50%,81% 50%);
+  mask-image:linear-gradient(to right,transparent,#000 36px,#000 calc(100% - 36px),transparent);
+  filter:saturate(1.13) brightness(1.1)
+ }
+ :root[data-theme=light] .signal-home .constellation-map[data-layout=signal-room]::after{
+  background-image:url("signal-room/environment-light.webp");filter:saturate(1.1)
+ }
+}
 /* Wide opening: restore the reference's headline and action hierarchy. */
 @media(min-width:1440px){
  .signal-home .signal-home-intro h1{font-size:37px;line-height:1.04;margin-block:10px 8px;letter-spacing:-.045em}
