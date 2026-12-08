@@ -463,6 +463,43 @@ body{background:radial-gradient(ellipse at 86% 0%,#A970FF12,transparent 46rem),v
  .signal-home::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;box-shadow:0 0 0 100vmax var(--scene-bleed-fill);clip-path:inset(0 -100vmax)}
  .signal-home::after{left:-36px;right:-36px}
 }
+/* Material depth on the wide opening: directional light, not new layout. */
+@media(min-width:1440px){
+ .signal-home .constellation-map[data-layout=signal-room] .constellation-node::before{
+  background:linear-gradient(100deg,color-mix(in srgb,var(--scene-panel) 8%,transparent) 0%,color-mix(in srgb,var(--scene-panel) 48%,transparent) 26%,var(--scene-panel) 54%);
+  box-shadow:inset 0 1px 0 #E3F8FF28,inset 0 -7px 15px #00111B55,0 5px 12px #00111B55,0 0 13px color-mix(in srgb,var(--scene-node-glow) 34%,transparent)
+ }
+ .signal-home .constellation-map[data-layout=signal-room] .constellation-node[data-component=maximus]::before{
+  border-color:#C7F800;box-shadow:inset 0 0 13px #B5FF3D46,0 0 5px #C7F800,0 0 17px #B5FF3D80
+ }
+ :root[data-theme=light] .signal-home .constellation-map[data-layout=signal-room] .constellation-node::before{
+  background:linear-gradient(100deg,#FFFFFF00 0%,#FFFFFFD0 39%,#F5F1EF 100%);
+  border-color:color-mix(in srgb,var(--scene-node-glow) 35%,#9F9D97);
+  box-shadow:inset 0 1px 0 #FFFFFF,inset 0 -4px 10px #AAA69C18,0 3px 6px #34415324,0 0 12px color-mix(in srgb,var(--scene-node-glow) 22%,transparent)
+ }
+ :root[data-theme=light] .signal-home .constellation-map[data-layout=signal-room] .constellation-node[data-component=maximus]::before{
+  border-color:#A9C600;box-shadow:inset 0 0 12px #C7F80040,0 0 11px #A9C65880
+ }
+ .signal-home .constellation-map[data-layout=signal-room] .constellation-node:is(:hover,:focus-visible)::before{border-color:var(--signal)}
+ .signal-home .signal-shortcut:not([role=group]){
+  background:radial-gradient(ellipse at 18% 6%,color-mix(in srgb,var(--shortcut-glow) 15%,transparent),transparent 66%),linear-gradient(155deg,#102634,#081A24);
+  box-shadow:inset 0 1px 0 #C6E6F128,inset 0 -6px 12px #00111B60,0 4px 10px #00111B50
+ }
+ .signal-home .signal-shortcut[role=group]{
+  background:radial-gradient(ellipse at 12% 90%,#A2D90020,transparent 58%),linear-gradient(150deg,#102C29,#081C26);
+  border-color:#B5FF3D;box-shadow:inset 0 0 16px #B5FF3D30,0 0 14px #B5FF3D48
+ }
+ :root[data-theme=light] .signal-home .signal-shortcut:not([role=group]){
+  background:radial-gradient(ellipse at 18% 6%,color-mix(in srgb,var(--shortcut-glow) 11%,transparent),transparent 66%),linear-gradient(155deg,#FAF9F6,#EFECE8);
+  box-shadow:inset 0 1px 0 #FFFFFF,0 2px 6px #34415320
+ }
+ :root[data-theme=light] .signal-home .signal-shortcut[role=group]{
+  background:radial-gradient(ellipse at 12% 90%,#C7F80032,transparent 58%),linear-gradient(150deg,#FAF9F1,#F0F0E7);
+  border-color:#A9C600;box-shadow:inset 0 0 14px #C7F80024,0 0 10px #A9C63840
+ }
+ .signal-home .signal-discover-link{box-shadow:inset 0 1px 0 #D4ECF21C,0 2px 5px #00111B30}
+ :root[data-theme=light] .signal-home .signal-discover-link{box-shadow:inset 0 1px 0 #FFFFFF,0 2px 5px #34415318}
+}
 @media(max-width:1100px){.signal-home-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.signal-home-shortcuts{grid-template-columns:1fr}.signal-shortcut{min-height:78px}.signal-home-intro .actions .button{flex:1 1 144px}}
 
