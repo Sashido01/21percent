@@ -649,6 +649,14 @@ body{background:radial-gradient(ellipse at 86% 0%,#A970FF12,transparent 46rem),v
  }
  .signal-home .signal-discover-link:is(:hover,:focus-visible){border-color:var(--scene-core-label)}
 }
+/* Wide opening: restore the reference's headline and action hierarchy. */
+@media(min-width:1440px){
+ .signal-home .signal-home-intro h1{font-size:37px;line-height:1.04;margin-block:10px 8px;letter-spacing:-.045em}
+ .signal-home .signal-home-lead{font-size:16px;line-height:1.45}
+ .signal-home .signal-home-intro .actions .button{min-height:48px;font-size:13.5px}
+ .signal-home .signal-value{grid-template-columns:20px minmax(0,1fr)}
+ .signal-home .signal-value svg{width:20px;height:20px;stroke-width:1.8}
+}
 @media(max-width:1100px){.signal-home-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.signal-home-shortcuts{grid-template-columns:1fr}.signal-shortcut{min-height:78px}.signal-home-intro .actions .button{flex:1 1 144px}}
 
