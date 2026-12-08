@@ -651,7 +651,7 @@ body{background:radial-gradient(ellipse at 86% 0%,#A970FF12,transparent 46rem),v
 }
 /* Wide opening: restore the reference's headline and action hierarchy. */
 @media(min-width:1440px){
- .signal-home .signal-home-intro h1{font-size:39px;line-height:1.04;margin-block:10px 8px;letter-spacing:-.032em}
+ .signal-home .signal-home-intro h1{font-size:37px;line-height:1.04;margin-block:10px 8px;letter-spacing:-.045em}
  .signal-home .signal-home-lead{font-size:16px;line-height:1.45}
  .signal-home .signal-home-intro .actions .button{min-height:48px;font-size:13.5px}
  .signal-home .signal-value{grid-template-columns:20px minmax(0,1fr)}
