@@ -170,7 +170,7 @@ with tempfile.TemporaryDirectory() as tmp:
                     const layoutOk=!desktop||nodes.every((node,i)=>i%2===0?box(node).right<mid.left:box(node).left>mid.right)&&mid.height>=2.1*Math.max(...nodes.map(n=>box(n.querySelector('.constellation-art')).height));
                     const terrainUrl=new URL((home?'portal/':'../portal/')+'signal-room/environment-'+document.documentElement.dataset.theme+'.webp',location.href).href;
                     const terrainStyle=home&&innerWidth>=1200?getComputedStyle(map,'::before'):getComputedStyle(field);
-                    const terrainOk=innerWidth>=769?terrainStyle.backgroundImage.includes(terrainUrl)&&performance.getEntriesByName(terrainUrl,'resource').some(e=>e.initiatorType==='css')&&[...field.querySelectorAll('.scene-land-far,.scene-land-mid,.scene-land-near')].every(e=>getComputedStyle(e).display==='none')&&(!home||innerWidth<1200||(terrainStyle.pointerEvents==='none'&&parseFloat(terrainStyle.right)===-26&&parseFloat(terrainStyle.bottom)===-28&&getComputedStyle(field).backgroundImage==='none')):getComputedStyle(field).backgroundImage==='none'&&[...field.querySelectorAll('.scene-land-far,.scene-land-mid,.scene-land-near')].every(e=>getComputedStyle(e).display!=='none');
+                    const terrainOk=innerWidth>=769?terrainStyle.backgroundImage.includes(terrainUrl)&&performance.getEntriesByName(terrainUrl,'resource').some(e=>e.initiatorType==='css')&&[...field.querySelectorAll('.scene-land-far,.scene-land-mid,.scene-land-near')].every(e=>getComputedStyle(e).display==='none')&&(!home||innerWidth<1200||(terrainStyle.pointerEvents==='none'&&parseFloat(terrainStyle.right)===(innerWidth>=1440?-48:-26)&&parseFloat(terrainStyle.top)===(innerWidth>=1440?-20:-8)&&parseFloat(terrainStyle.bottom)===-28&&getComputedStyle(field).backgroundImage==='none')):getComputedStyle(field).backgroundImage==='none'&&[...field.querySelectorAll('.scene-land-far,.scene-land-mid,.scene-land-near')].every(e=>getComputedStyle(e).display!=='none');
                     const panoramaUrl=new URL('portal/signal-room/panorama-'+document.documentElement.dataset.theme+'.webp',location.href).href;
                     const panoramaOk=!home||(innerWidth>=769?getComputedStyle(home,'::after').backgroundImage.includes(panoramaUrl)&&getComputedStyle(home,'::after').pointerEvents==='none'&&performance.getEntriesByName(panoramaUrl,'resource').some(e=>e.initiatorType==='css')&&box(home).bottom-box(home.querySelector('.signal-home-more')).bottom>=parseFloat(getComputedStyle(home,'::after').height):getComputedStyle(home,'::after').backgroundImage==='none');
                     const lightWires=[...field.querySelectorAll('.scene-route')].every(g=>g.querySelector('.scene-wire-highlight')?.getAttribute('d')===g.querySelector('.scene-wire')?.getAttribute('d'));
@@ -253,7 +253,8 @@ with tempfile.TemporaryDirectory() as tmp:
                         return avatarStyle.clipPath.startsWith('polygon(')&&avatarStyle.maskImage.startsWith('linear-gradient(')&&
                             avatar.getAttribute('src')==='portal/maximus-icon.webp'&&
                             beam.backgroundSize.includes('3px 74px')&&beam.pointerEvents==='none'&&
-                            parseFloat(panorama.height)>=110&&parseFloat(panorama.height)<=140&&
+                            parseFloat(panorama.height)>=139&&parseFloat(panorama.height)<=140&&
+                            parseFloat(getComputedStyle(home.querySelector('.signal-home-values'),'::before').left)===-36&&
                             box(home).bottom<=1005;
                     })();
                     const bleedOk=!framed||(()=>{
