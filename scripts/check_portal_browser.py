@@ -167,7 +167,7 @@ with tempfile.TemporaryDirectory() as tmp:
                     const contrast=(a,b)=>{const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
                     const field=map.querySelector('.scene-field'),coreArt=core.querySelector('.constellation-core-art');
                     const desktop=innerWidth>=1000,mid=box(coreArt),home=map.closest('.signal-home');
-                    const viewportBleed=Math.max(0,(innerWidth-1344)/2-8),localBleed=Math.min(48,viewportBleed),panoramaBleed=Math.min(128,viewportBleed);
+                    const viewportBleed=Math.max(0,(innerWidth-1344)/2-8),localBleed=Math.min(48,viewportBleed),panoramaBleed=Math.min(308,viewportBleed),panoramaHeight=Math.max(140,Math.min(192,140+(panoramaBleed-40)*.194444));
                     const fade=s=>s.maskImage.startsWith('linear-gradient(')&&s.maskImage.includes('rgba(0, 0, 0, 0)');
                     const targets={maximus:'#mascot',arena:'universe/#component-arena',endurance:'#research',matrix:'#practice',zion:'universe/#component-zion',oasis:'oasis/'};
                     const openingOk=!home||(document.querySelector('#main').firstElementChild===home&&(innerWidth<1200||(box(home.querySelector('.signal-home-intro')).right<box(map).left&&box(map).bottom<=innerHeight+1)));
@@ -354,9 +354,9 @@ with tempfile.TemporaryDirectory() as tmp:
                         return avatarStyle.clipPath.startsWith('polygon(')&&avatarStyle.maskImage.startsWith('linear-gradient(')&&
                             avatar.getAttribute('src')==='portal/maximus-icon.webp'&&
                             beam.backgroundSize.includes('3px 74px')&&beam.pointerEvents==='none'&&
-                            parseFloat(panorama.height)>=139&&parseFloat(panorama.height)<=140&&
+                            Math.abs(parseFloat(panorama.height)-panoramaHeight)<=.1&&
                             Math.abs(parseFloat(getComputedStyle(home.querySelector('.signal-home-values'),'::before').left)+localBleed)<=.1&&
-                            box(home).bottom<=1005;
+                            box(home).bottom<=1005+panoramaHeight-140;
                     })();
                     const bleedOk=!framed||(()=>{
                         const h=box(home),m=box(home.parentElement),fill=getComputedStyle(home,'::before'),panorama=getComputedStyle(home,'::after');
@@ -369,7 +369,9 @@ with tempfile.TemporaryDirectory() as tmp:
                             surface.backgroundColor===(light?'rgb(243, 241, 239)':'rgb(0, 17, 27)')&&
                             surface.getPropertyValue('--scene-panel').trim().toLowerCase()===(light?'#f5f1ef':'#102633')&&
                             surface.getPropertyValue('--scene-card-start').trim().toLowerCase()===(light?'#ece9e7':'#081b28')&&
-                            fill.boxShadow!=='none'&&fill.clipPath.startsWith('inset(')&&fill.pointerEvents==='none'&&
+                            fill.boxShadow!=='none'&&fill.clipPath.startsWith('inset(')&&fill.pointerEvents==='none'&&surface.backgroundImage==='none'&&fill.backgroundImage.startsWith('radial-gradient(')&&
+                            Math.abs(parseFloat(fill.left)+viewportBleed)<=.1&&Math.abs(parseFloat(fill.right)+viewportBleed)<=.1&&h.left-viewportBleed>=-1&&h.right+viewportBleed<=document.documentElement.clientWidth+1&&
+                            (innerWidth>1976||h.width+2*panoramaBleed>=document.documentElement.clientWidth-17)&&
                             Math.abs(parseFloat(panorama.left)+panoramaBleed)<=.1&&Math.abs(parseFloat(panorama.right)+panoramaBleed)<=.1&&h.left-panoramaBleed>=-1&&h.right+panoramaBleed<=document.documentElement.clientWidth+1&&fade(panorama);
                     })();
                     const materialOk=!framed||(()=>{

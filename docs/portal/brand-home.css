@@ -462,8 +462,8 @@ body{background:radial-gradient(ellipse at 86% 0%,#A970FF12,transparent 46rem),v
 @media(min-width:1440px){
  .signal-home{width:calc(100% + 24px);margin-inline:-12px;border-radius:0}
  /* Palette calibrated from unobstructed areas of the two approved originals. */
- :root[data-theme=dark] .signal-home{--scene-bleed-fill:#00111B;--scene-panel:#102633;--scene-card-start:#081B28;background:radial-gradient(ellipse at 68% 28%,#0B263A60,transparent 58%),radial-gradient(ellipse at 10% 47%,#06435624,transparent 35%),var(--scene-bleed-fill)}
- :root[data-theme=light] .signal-home{--scene-bleed-fill:#F3F1EF;--scene-panel:#F5F1EF;--scene-card-start:#ECE9E7;--scene-glow:#B5FF3D18;background:radial-gradient(ellipse at 66% 32%,#D9E5D442,transparent 46%),radial-gradient(ellipse at 12% 45%,#CEE2E83C,transparent 40%),var(--scene-bleed-fill)}
+ :root[data-theme=dark] .signal-home{--scene-bleed-fill:#00111B;--scene-panel:#102633;--scene-card-start:#081B28;--scene-atmosphere:radial-gradient(ellipse at 68% 28%,#0B263A60,transparent 58%),radial-gradient(ellipse at 10% 47%,#06435624,transparent 35%),var(--scene-bleed-fill);background:var(--scene-bleed-fill)}
+ :root[data-theme=light] .signal-home{--scene-bleed-fill:#F3F1EF;--scene-panel:#F5F1EF;--scene-card-start:#ECE9E7;--scene-glow:#B5FF3D18;--scene-atmosphere:radial-gradient(ellipse at 66% 32%,#D9E5D442,transparent 46%),radial-gradient(ellipse at 12% 45%,#CEE2E83C,transparent 40%),var(--scene-bleed-fill);background:var(--scene-bleed-fill)}
  .signal-home::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;box-shadow:0 0 0 100vmax var(--scene-bleed-fill);clip-path:inset(0 -100vmax)}
  .signal-home::after{left:-36px;right:-36px}
 }
@@ -680,8 +680,11 @@ body{background:radial-gradient(ellipse at 86% 0%,#A970FF12,transparent 46rem),v
  .signal-home{
   --scene-viewport-bleed:max(0px,calc((100vw - 1344px)/2 - 8px));
   --scene-local-bleed:min(48px,var(--scene-viewport-bleed));
-  --scene-panorama-bleed:min(128px,var(--scene-viewport-bleed))
+  --scene-panorama-bleed:min(308px,var(--scene-viewport-bleed));
+  --panorama-height:clamp(140px,calc(140px + (var(--scene-panorama-bleed) - 40px) * .194444),192px)
  }
+ /* Paint gradients across the actual viewport, not just the content rectangle. */
+ .signal-home::before{inset:0 calc(-1 * var(--scene-viewport-bleed));background:var(--scene-atmosphere)}
  .signal-home::after{left:calc(-1 * var(--scene-panorama-bleed));right:calc(-1 * var(--scene-panorama-bleed))}
  .signal-home .constellation-map[data-layout=signal-room]::before{right:calc(-1 * var(--scene-local-bleed))}
  .signal-home-values::before{left:calc(-1 * var(--scene-local-bleed))}
