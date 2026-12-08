@@ -316,6 +316,16 @@ with tempfile.TemporaryDirectory() as tmp:
                             getComputedStyle(bubble).borderTopLeftRadius==='12px'&&tip.content==='""'&&tip.position==='absolute'&&tip.pointerEvents==='none'&&parseFloat(tip.left)===-5&&
                             mascotActions.every(link=>getComputedStyle(link).borderTopLeftRadius==='24px'&&box(link).height>=44&&inside(link,panel));
                     })();
+                    const discoverFinishOk=!framed||(()=>{
+                        const section=home.querySelector('.signal-discover'),line=getComputedStyle(section,'::before'),r=box(section),cue=box(home.querySelector('.signal-scroll-cue'));
+                        return line.pointerEvents==='none'&&line.position==='absolute'&&parseFloat(line.top)===-9&&parseFloat(line.height)===1&&r.top-9>=cue.bottom&&
+                            discoverLinks.every(a=>{
+                                const icon=a.querySelector('svg'),arrow=a.querySelector('.signal-discover-arrow'),copy=a.children[1];
+                                return box(icon).width===38&&box(icon).height===38&&getComputedStyle(icon).strokeWidth==='1.9px'&&
+                                    parseFloat(getComputedStyle(arrow).fontSize)===22&&inside(icon,a)&&inside(arrow,a)&&inside(copy,a)&&
+                                    box(icon).right<=box(copy).left&&box(copy).right<=box(arrow).left&&box(a).height>=64&&box(a).height<=66;
+                            });
+                    })();
                     const finishOk=!framed||(()=>{
                         const avatar=nodes[0].querySelector('.constellation-art'),avatarStyle=getComputedStyle(avatar),
                             beam=getComputedStyle(core.querySelector('.constellation-core-mark'),'::before'),
@@ -385,7 +395,7 @@ with tempfile.TemporaryDirectory() as tmp:
                         }
                         return Math.max(...tops)-Math.min(...tops)<=1;
                     };
-                    return mascotFinishOk&&terrainDetailOk&&coreLightOk&&lowerRhythmOk&&edgeOk&&materialOk&&rhythmOk&&bleedOk&&mascotActionsOk&&finishOk&&hierarchyOk&&introFitOk&&staggerOk&&atmosphereOk&&mascotOk&&wireAnchorsOk&&mapSurfaceOk&&sceneSurfaceOk&&enduranceTitleOk()&&horizonOk&&compactOk&&discoverOk&&shortcutsOk&&compositionOk&&carrierScaleOk()&&rightCarrierScaleOk()&&panoramaOk&&lightWires&&wirePaletteOk&&terrainOk&&field?.querySelectorAll('.scene-wire').length===6&&field.getAttribute('aria-hidden')==='true'&&layoutOk&&openingOk&&nodes.length===6&&art.length===7&&art.every(i=>{const loaded=i.tagName==='IMG'?i.complete&&i.naturalWidth>0&&i.naturalHeight>0:(()=>{const id=i.closest('[data-component]')?.dataset.component;if(!['endurance','zion','arena','matrix','oasis'].includes(id))return false;const name=id+'-'+document.documentElement.dataset.theme+'.webp';const url=new URL((home?'portal/':'../portal/')+'signal-room/'+name,location.href).href;return i.classList.contains('constellation-art-'+id)&&i.getAttribute('aria-hidden')==='true'&&getComputedStyle(i).backgroundImage.includes(url)&&performance.getEntriesByName(url,'resource').some(e=>e.initiatorType==='css')})();return loaded&&inside(i,i.closest('.constellation-node,.constellation-core-mark'))})&&
+                    return discoverFinishOk&&mascotFinishOk&&terrainDetailOk&&coreLightOk&&lowerRhythmOk&&edgeOk&&materialOk&&rhythmOk&&bleedOk&&mascotActionsOk&&finishOk&&hierarchyOk&&introFitOk&&staggerOk&&atmosphereOk&&mascotOk&&wireAnchorsOk&&mapSurfaceOk&&sceneSurfaceOk&&enduranceTitleOk()&&horizonOk&&compactOk&&discoverOk&&shortcutsOk&&compositionOk&&carrierScaleOk()&&rightCarrierScaleOk()&&panoramaOk&&lightWires&&wirePaletteOk&&terrainOk&&field?.querySelectorAll('.scene-wire').length===6&&field.getAttribute('aria-hidden')==='true'&&layoutOk&&openingOk&&nodes.length===6&&art.length===7&&art.every(i=>{const loaded=i.tagName==='IMG'?i.complete&&i.naturalWidth>0&&i.naturalHeight>0:(()=>{const id=i.closest('[data-component]')?.dataset.component;if(!['endurance','zion','arena','matrix','oasis'].includes(id))return false;const name=id+'-'+document.documentElement.dataset.theme+'.webp';const url=new URL((home?'portal/':'../portal/')+'signal-room/'+name,location.href).href;return i.classList.contains('constellation-art-'+id)&&i.getAttribute('aria-hidden')==='true'&&getComputedStyle(i).backgroundImage.includes(url)&&performance.getEntriesByName(url,'resource').some(e=>e.initiatorType==='css')})();return loaded&&inside(i,i.closest('.constellation-node,.constellation-core-mark'))})&&
                         inside(core,map)&&nodes.every(n=>inside(n,map)&&n.scrollWidth<=n.clientWidth+1&&n.scrollHeight<=n.clientHeight+1&&n.getAttribute('href')===(home?targets[n.dataset.component]:'#component-'+n.dataset.component))&&
                         document.documentElement.scrollWidth<=innerWidth+1&&contrast('--scene-text','--scene-panel')>=4.5&&contrast('--scene-muted','--scene-panel')>=4.5&&
                         contrast('--scene-text','--scene-bg')>=4.5&&contrast('--scene-muted','--scene-bg')>=4.5&&
