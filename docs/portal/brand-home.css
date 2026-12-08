@@ -461,7 +461,7 @@ body{background:radial-gradient(ellipse at 86% 0%,#A970FF12,transparent 46rem),v
    Paint the side margins without expanding the document's scrollable area. */
 @media(min-width:1440px){
  /* One shared horizontal composition axis for the portal toolbar and opening. */
- :root{--signal-wide-extra:clamp(0px,calc((100vw - 1440px) * .3),144px);--signal-wide-width:calc(1344px + var(--signal-wide-extra))}
+ :root{--signal-wide-extra:clamp(0px,calc((100vw - 1440px) * .5),240px);--signal-wide-width:calc(1344px + var(--signal-wide-extra))}
  :root[data-page=portal] .portal-header .top-inner{width:var(--signal-wide-width)}
  .signal-home{
   --scene-content-extra:var(--signal-wide-extra);
@@ -687,13 +687,15 @@ body{background:radial-gradient(ellipse at 86% 0%,#A970FF12,transparent 46rem),v
  .signal-home{
   --scene-viewport-bleed:max(0px,calc((100vw - var(--scene-content-width))/2 - 8px));
   --scene-local-bleed:min(48px,var(--scene-viewport-bleed));
+  --scene-terrain-bleed:min(72px,var(--scene-viewport-bleed));
   --scene-panorama-bleed:min(calc((1960px - var(--scene-content-width))/2),var(--scene-viewport-bleed));
   --panorama-height:clamp(140px,calc(140px + (var(--scene-content-width) + 2 * var(--scene-panorama-bleed) - 1424px) * .097222),192px)
  }
  /* Paint gradients across the actual viewport, not just the content rectangle. */
  .signal-home::before{inset:0 calc(-1 * var(--scene-viewport-bleed));background:var(--scene-atmosphere)}
  .signal-home::after{left:calc(-1 * var(--scene-panorama-bleed));right:calc(-1 * var(--scene-panorama-bleed))}
- .signal-home .constellation-map[data-layout=signal-room]::before{right:calc(-1 * var(--scene-local-bleed))}
+ /* Keep all four original terrain fragments together near the card column. */
+ .signal-home .constellation-map[data-layout=signal-room]::before{right:calc(-1 * var(--scene-terrain-bleed))}
  /* Anchor the original edge fragments to the window, not the content shell.
     Compensate the horizon background width so moving it never stretches the art. */
  .signal-home-values::before{
@@ -703,30 +705,6 @@ body{background:radial-gradient(ellipse at 86% 0%,#A970FF12,transparent 46rem),v
  .signal-home-more::before{
   right:calc(-1 * var(--scene-viewport-bleed));
   mask-image:linear-gradient(to right,transparent,#000 18px,#000 calc(100% - 24px),transparent)
- }
-}
-/* Keep the inner terrain near the core and anchor the two outer fragments to
-   the window. Split the same transparent original only through empty pixels. */
-@media(min-width:1560px){
- .signal-home .constellation-map[data-layout=signal-room]::before,
- .signal-home .constellation-map[data-layout=signal-room]::after{
-  content:"";position:absolute;top:-20px;bottom:auto;left:auto;
-  width:calc(460px * 566 / 480);height:460px;z-index:-1;pointer-events:none;
-  background-size:auto 100%;background-repeat:no-repeat;background-position:right center
- }
- .signal-home .constellation-map[data-layout=signal-room]::before{
-  clip-path:polygon(0 0,81% 0,81% 50%,72% 50%,72% 100%,0 100%);
-  mask-image:linear-gradient(to right,#000,#000 calc(100% - 36px),transparent)
- }
- .signal-home .constellation-map[data-layout=signal-room]::after{
-  right:calc(-1 * var(--scene-viewport-bleed));
-  background-image:url("signal-room/environment-dark.webp");
-  clip-path:polygon(81% 0,100% 0,100% 100%,72% 100%,72% 50%,81% 50%);
-  mask-image:linear-gradient(to right,transparent,#000 36px,#000 calc(100% - 36px),transparent);
-  filter:saturate(1.13) brightness(1.1)
- }
- :root[data-theme=light] .signal-home .constellation-map[data-layout=signal-room]::after{
-  background-image:url("signal-room/environment-light.webp");filter:saturate(1.1)
  }
 }
 /* Wide opening: restore the reference's headline and action hierarchy. */
