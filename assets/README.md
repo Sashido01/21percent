@@ -17,7 +17,7 @@
 [Порядок импорта исходных бинарных файлов](../docs/ASSET_IMPORT.md).
 
 <!-- asset-catalog:start -->
-Всего **87 файлов**, 4939847 байт. Контрольные суммы Git blob и размеры — в [catalog.json](catalog.json).
+Всего **89 файлов**, 4944867 байт. Контрольные суммы Git blob и размеры — в [catalog.json](catalog.json).
 
 ### Эталоны и архивы
 
@@ -61,6 +61,8 @@
 - [arena.svg](../docs/portal/signal-room/arena.svg) — 6203 Б
 - [core-concept.webp](../docs/portal/signal-room/core-concept.webp) — 40426 Б
 - [core.svg](../docs/portal/signal-room/core.svg) — 19354 Б
+- [edge-dark.webp](../docs/portal/signal-room/edge-dark.webp) — 2064 Б
+- [edge-light.webp](../docs/portal/signal-room/edge-light.webp) — 2956 Б
 - [endurance-dark.webp](../docs/portal/signal-room/endurance-dark.webp) — 9288 Б
 - [endurance-light.webp](../docs/portal/signal-room/endurance-light.webp) — 10170 Б
 - [endurance.svg](../docs/portal/signal-room/endurance.svg) — 5411 Б

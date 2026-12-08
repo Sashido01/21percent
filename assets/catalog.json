@@ -387,6 +387,18 @@
       "git_blob": "94d13f87fbe4d89b2c92d85a7869eb0477d4aa05"
     },
     {
+      "path": "docs/portal/signal-room/edge-dark.webp",
+      "group": "ecosystem",
+      "bytes": 2064,
+      "git_blob": "d5e4375c37570d08aba50bbf52676d7a27bf7403"
+    },
+    {
+      "path": "docs/portal/signal-room/edge-light.webp",
+      "group": "ecosystem",
+      "bytes": 2956,
+      "git_blob": "e2a1279dca65008000a74b0c8538f627357ba782"
+    },
+    {
       "path": "docs/portal/signal-room/endurance-dark.webp",
       "group": "ecosystem",
       "bytes": 9288,

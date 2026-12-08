@@ -527,6 +527,15 @@ body{background:radial-gradient(ellipse at 86% 0%,#A970FF12,transparent 46rem),v
  }
  .signal-home .constellation-map[data-layout=signal-room] .constellation-art-zion::before{inset:-12px 0 0 -36px}
 }
+/* A small original ridge closes the lower-right edge of the opening. */
+@media(min-width:1440px){
+ .signal-home-more{position:relative;isolation:isolate}
+ .signal-home-more::before{
+  content:"";position:absolute;top:0;right:-36px;width:134px;height:74px;
+  background:url("signal-room/edge-dark.webp") right center/contain no-repeat;z-index:-1;pointer-events:none
+ }
+ :root[data-theme=light] .signal-home-more::before{background-image:url("signal-room/edge-light.webp")}
+}
 @media(max-width:1100px){.signal-home-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.signal-home-shortcuts{grid-template-columns:1fr}.signal-shortcut{min-height:78px}.signal-home-intro .actions .button{flex:1 1 144px}}
 
