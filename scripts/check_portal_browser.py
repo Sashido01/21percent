@@ -64,7 +64,8 @@ with tempfile.TemporaryDirectory() as tmp:
                             detail = dev.evaluate("""(() => {
                                 const map=document.querySelector('.constellation-map');
                                 const rect=e=>{const r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height]};
-                                return {url:location.href,theme:document.documentElement.dataset.theme,width:innerWidth,scrollWidth:document.documentElement.scrollWidth,
+                                return {url:location.href,theme:document.documentElement.dataset.theme,width:innerWidth,clientWidth:document.documentElement.clientWidth,scrollWidth:document.documentElement.scrollWidth,
+                                    landscape:{top:getComputedStyle(map,'::before').top,right:getComputedStyle(map,'::before').right,bottom:getComputedStyle(map,'::before').bottom,mapRight:map.getBoundingClientRect().right,home:map.closest('.signal-home')?rect(map.closest('.signal-home')):null,panoramaHeight:map.closest('.signal-home')?getComputedStyle(map.closest('.signal-home'),'::after').height:null},
                                     art:[...map.querySelectorAll('.constellation-art,.constellation-core-art')].map(e=>({tag:e.tagName,component:e.closest('[data-component]')?.dataset.component||'core',rect:rect(e),parent:rect(e.closest('.constellation-node,.constellation-core-mark')),complete:e.complete||false,naturalWidth:e.naturalWidth||0,background:getComputedStyle(e).backgroundImage,hidden:e.getAttribute('aria-hidden')})),
                                     wireAnchors:[...map.querySelectorAll('.constellation-node')].map((n,i)=>{const a=n.getBoundingClientRect(),c=map.querySelector('.scene-route-'+n.dataset.component+' circle').getBoundingClientRect(),x=(c.left+c.right)/2,y=(c.top+c.bottom)/2;return {id:n.dataset.component,gap:i%2===0?x-a.right:a.left-x,dy:y-(a.top+a.bottom)/2};}),
                                     nodes:[...map.querySelectorAll('.constellation-node')].map(e=>({id:e.dataset.component,rect:rect(e),client:[e.clientWidth,e.clientHeight],scroll:[e.scrollWidth,e.scrollHeight]})),
@@ -170,7 +171,7 @@ with tempfile.TemporaryDirectory() as tmp:
                     const layoutOk=!desktop||nodes.every((node,i)=>i%2===0?box(node).right<mid.left:box(node).left>mid.right)&&mid.height>=2.1*Math.max(...nodes.map(n=>box(n.querySelector('.constellation-art')).height));
                     const terrainUrl=new URL((home?'portal/':'../portal/')+'signal-room/environment-'+document.documentElement.dataset.theme+'.webp',location.href).href;
                     const terrainStyle=home&&innerWidth>=1200?getComputedStyle(map,'::before'):getComputedStyle(field);
-                    const terrainOk=innerWidth>=769?terrainStyle.backgroundImage.includes(terrainUrl)&&performance.getEntriesByName(terrainUrl,'resource').some(e=>e.initiatorType==='css')&&[...field.querySelectorAll('.scene-land-far,.scene-land-mid,.scene-land-near')].every(e=>getComputedStyle(e).display==='none')&&(!home||innerWidth<1200||(terrainStyle.pointerEvents==='none'&&parseFloat(terrainStyle.right)===-26&&parseFloat(terrainStyle.bottom)===-28&&getComputedStyle(field).backgroundImage==='none')):getComputedStyle(field).backgroundImage==='none'&&[...field.querySelectorAll('.scene-land-far,.scene-land-mid,.scene-land-near')].every(e=>getComputedStyle(e).display!=='none');
+                    const terrainOk=innerWidth>=769?terrainStyle.backgroundImage.includes(terrainUrl)&&performance.getEntriesByName(terrainUrl,'resource').some(e=>e.initiatorType==='css')&&[...field.querySelectorAll('.scene-land-far,.scene-land-mid,.scene-land-near')].every(e=>getComputedStyle(e).display==='none')&&(!home||innerWidth<1200||(terrainStyle.pointerEvents==='none'&&parseFloat(terrainStyle.right)===(innerWidth>=1440?-36:-26)&&parseFloat(terrainStyle.top)===(innerWidth>=1440?-20:-8)&&parseFloat(terrainStyle.bottom)===-28&&getComputedStyle(field).backgroundImage==='none')):getComputedStyle(field).backgroundImage==='none'&&[...field.querySelectorAll('.scene-land-far,.scene-land-mid,.scene-land-near')].every(e=>getComputedStyle(e).display!=='none');
                     const panoramaUrl=new URL('portal/signal-room/panorama-'+document.documentElement.dataset.theme+'.webp',location.href).href;
                     const panoramaOk=!home||(innerWidth>=769?getComputedStyle(home,'::after').backgroundImage.includes(panoramaUrl)&&getComputedStyle(home,'::after').pointerEvents==='none'&&performance.getEntriesByName(panoramaUrl,'resource').some(e=>e.initiatorType==='css')&&box(home).bottom-box(home.querySelector('.signal-home-more')).bottom>=parseFloat(getComputedStyle(home,'::after').height):getComputedStyle(home,'::after').backgroundImage==='none');
                     const lightWires=[...field.querySelectorAll('.scene-route')].every(g=>g.querySelector('.scene-wire-highlight')?.getAttribute('d')===g.querySelector('.scene-wire')?.getAttribute('d'));
@@ -253,7 +254,8 @@ with tempfile.TemporaryDirectory() as tmp:
                         return avatarStyle.clipPath.startsWith('polygon(')&&avatarStyle.maskImage.startsWith('linear-gradient(')&&
                             avatar.getAttribute('src')==='portal/maximus-icon.webp'&&
                             beam.backgroundSize.includes('3px 74px')&&beam.pointerEvents==='none'&&
-                            parseFloat(panorama.height)>=110&&parseFloat(panorama.height)<=140&&
+                            parseFloat(panorama.height)>=139&&parseFloat(panorama.height)<=140&&
+                            parseFloat(getComputedStyle(home.querySelector('.signal-home-values'),'::before').left)===-36&&
                             box(home).bottom<=1005;
                     })();
                     const bleedOk=!framed||(()=>{
@@ -262,6 +264,7 @@ with tempfile.TemporaryDirectory() as tmp:
                         return Math.abs(h.width-m.width-24)<=1&&Math.abs(h.left-m.left+12)<=1&&
                             h.left>=36&&h.right+36<=document.documentElement.clientWidth+1&&
                             document.documentElement.scrollWidth<=document.documentElement.clientWidth+1&&
+                            box(map).right-parseFloat(terrainStyle.right)<=document.documentElement.clientWidth+1&&
                             fill.getPropertyValue('--scene-bleed-fill').trim().toLowerCase()===color&&
                             surface.backgroundColor===(light?'rgb(243, 241, 239)':'rgb(0, 17, 27)')&&
                             surface.getPropertyValue('--scene-panel').trim().toLowerCase()===(light?'#f5f1ef':'#102633')&&
