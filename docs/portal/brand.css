@@ -710,6 +710,34 @@ body{background:radial-gradient(ellipse at 86% 0%,#A970FF12,transparent 46rem),v
   mask-image:linear-gradient(to right,transparent,#000 18px,#000 calc(100% - 24px),transparent)
  }
 }
+/* The scene must not become a rounded rectangle immediately below 1440px.
+   Extend only the decorative canvas; keep the existing content shell and hit areas. */
+@media(min-width:1200px){
+ .signal-home{border-radius:0;border-bottom-color:transparent}
+}
+@media(min-width:1200px) and (max-width:1439px){
+ .signal-home{--scene-medium-bleed:max(0px,calc((100vw - min(1320px,calc(100vw - 64px)))/2 - 8px))}
+ :root[data-theme=dark] .signal-home{
+  --scene-bleed-fill:#061621;
+  --scene-atmosphere:radial-gradient(ellipse at 69% 35%,#10344655,transparent 57%),radial-gradient(ellipse at 10% 47%,#06435644,transparent 35%),var(--scene-bleed-fill);
+  background:var(--scene-bleed-fill)
+ }
+ :root[data-theme=light] .signal-home{
+  --scene-bleed-fill:#F0EDE3;
+  --scene-atmosphere:radial-gradient(ellipse at 70% 22%,#D8E9D1A0,transparent 58%),radial-gradient(ellipse at 10% 45%,#CEE2E8A0,transparent 40%),var(--scene-bleed-fill);
+  background:var(--scene-bleed-fill)
+ }
+ .signal-home::before{
+  content:"";position:absolute;inset:0 calc(-1 * var(--scene-medium-bleed));z-index:-1;pointer-events:none;
+  background:var(--scene-atmosphere);box-shadow:0 0 0 100vmax var(--scene-bleed-fill);clip-path:inset(0 -100vmax)
+ }
+ .signal-home::after{left:calc(-1 * var(--scene-medium-bleed));right:calc(-1 * var(--scene-medium-bleed))}
+ .signal-home .constellation-map[data-layout=signal-room]::before{right:calc(-1 * var(--scene-medium-bleed))}
+ .signal-home-values::before{
+  left:calc(-1 * var(--scene-medium-bleed));
+  background-size:calc(100% - var(--scene-medium-bleed)) auto
+ }
+}
 /* Wide opening: restore the reference's headline and action hierarchy. */
 @media(min-width:1440px){
  .signal-home .signal-home-intro h1{font-size:37px;line-height:1.04;margin-block:10px 8px;letter-spacing:-.045em}
