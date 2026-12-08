@@ -13,6 +13,7 @@ from import_design_references import EXPECTED, REL, ROOT, validate, SIGNAL_EXPEC
 
 VIEWS = {
     "desktop-home": ("Главная / компьютер", 1440, 1000, ""),
+    "fullhd-home": ("Главная / Full HD — боковые границы", 1920, 1080, ""),
     "desktop-menu-boundary": ("Меню / граница настольной компоновки", 1200, 900, ""),
     "tablet-menu-boundary": ("Меню / граница компактной компоновки", 1199, 900, ""),
     "desktop-ecosystem": ("Экосистема / компьютер", 1440, 1000, "#ecosystem"),
