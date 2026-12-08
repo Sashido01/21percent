@@ -649,6 +649,12 @@ body{background:radial-gradient(ellipse at 86% 0%,#A970FF12,transparent 46rem),v
  }
  .signal-home .signal-discover-link:is(:hover,:focus-visible){border-color:var(--scene-core-label)}
 }
+/* Strengthen existing wire halos without changing paths or adding filters. */
+@media(min-width:1440px){
+ .signal-home .scene-route .scene-halo{stroke-width:13;opacity:.32}
+ .signal-home .scene-route .scene-wire-highlight{stroke-width:1.4}
+ :root[data-theme=light] .signal-home .scene-route .scene-halo{opacity:.23}
+}
 /* Wide opening: restore the reference's headline and action hierarchy. */
 @media(min-width:1440px){
  .signal-home .signal-home-intro h1{font-size:37px;line-height:1.04;margin-block:10px 8px;letter-spacing:-.045em}
