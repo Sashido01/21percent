@@ -437,10 +437,14 @@ body{background:radial-gradient(ellipse at 86% 0%,#A970FF12,transparent 46rem),v
  }
  .signal-home .constellation-core-mark::before{
   inset:-9% -8% -7%;
-  background:radial-gradient(ellipse 20px 46px at 50% 12%,#E5FF81C0,transparent 100%),radial-gradient(ellipse at 50% 92%,#B5FF3D55,transparent 35%),linear-gradient(to bottom,transparent,#D4FF53B0 64%,transparent) center 0/3px 74px no-repeat
+  background:linear-gradient(to bottom,transparent,#F5FFB4E6 62%,#D4FF5300) center 0/3px 74px no-repeat,radial-gradient(ellipse 13px 38px at 50% 12%,#E5FF81F0,transparent 100%),radial-gradient(ellipse at 50% 92%,#B5FF3D40,transparent 35%)
  }
  .signal-home .constellation-core-mark::after{
-  background:radial-gradient(ellipse at 50% 30%,#D4FF3D8C,transparent 62%),linear-gradient(to bottom,#D4FF3D60,transparent) center 10%/2px 68% no-repeat
+  inset:auto 0 -4%;height:20%;
+  background:linear-gradient(to bottom,#E5FF81D0,transparent) center bottom/4px 76% no-repeat,linear-gradient(to bottom,#B5FF3D80,transparent) 46% bottom/2px 60% no-repeat,linear-gradient(to bottom,#B5FF3D80,transparent) 54% bottom/2px 60% no-repeat,radial-gradient(ellipse at 50% 28%,#D4FF3DB8,transparent 56%);
+ }
+ :root[data-theme=light] .signal-home .constellation-core-mark::after{
+  background:linear-gradient(to bottom,#E9F551D9,transparent) center bottom/4px 76% no-repeat,linear-gradient(to bottom,#CCD91C99,transparent) 46% bottom/3px 60% no-repeat,linear-gradient(to bottom,#CCD91C99,transparent) 54% bottom/3px 60% no-repeat,radial-gradient(ellipse at 50% 28%,#C7E24499,transparent 56%);
  }
 }
 /* Real native links in the assistant panel, rather than a simulated chat. */

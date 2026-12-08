@@ -281,6 +281,18 @@ with tempfile.TemporaryDirectory() as tmp:
                         })&&Math.abs(box(cue).width-1000)<=1&&Math.abs((box(cue).left+box(cue).right-box(home).left-box(home).right)/2)<=1&&
                             parseFloat(getComputedStyle(h).fontSize)===32&&inside(h,heading)&&box(h).height<=36&&parseFloat(mark.width)===8;
                     })();
+                    const coreLightOk=!framed||(()=>{
+                        const mark=core.querySelector('.constellation-core-mark'),r=box(mark),top=getComputedStyle(mark,'::before'),reflection=getComputedStyle(mark,'::after'),light=document.documentElement.dataset.theme==='light';
+                        const height=parseFloat(reflection.height),bottom=r.bottom-parseFloat(reflection.bottom);
+                        return top.backgroundImage.includes('13px 38px')&&top.backgroundSize.includes('3px 74px')&&
+                            reflection.backgroundImage.includes(light?'rgba(233, 245, 81,':'rgba(229, 255, 129,')&&
+                            reflection.backgroundImage.split('linear-gradient(').length===4&&
+                            reflection.backgroundSize.includes('4px 76%')&&reflection.backgroundSize.includes(light?'3px 60%':'2px 60%')&&
+                            top.pointerEvents==='none'&&reflection.pointerEvents==='none'&&reflection.zIndex==='-1'&&reflection.position==='absolute'&&
+                            parseFloat(reflection.left)===0&&parseFloat(reflection.right)===0&&Math.abs(height-80)<=1&&
+                            bottom<=box(home.querySelector('.signal-home-shortcuts')).top-4&&bottom-height>=r.bottom-81&&
+                            r.left>=box(nodes[0]).right&&r.right<=box(nodes[1]).left;
+                    })();
                     const finishOk=!framed||(()=>{
                         const avatar=nodes[0].querySelector('.constellation-art'),avatarStyle=getComputedStyle(avatar),
                             beam=getComputedStyle(core.querySelector('.constellation-core-mark'),'::before'),
@@ -350,7 +362,7 @@ with tempfile.TemporaryDirectory() as tmp:
                         }
                         return Math.max(...tops)-Math.min(...tops)<=1;
                     };
-                    return lowerRhythmOk&&edgeOk&&materialOk&&rhythmOk&&bleedOk&&mascotActionsOk&&finishOk&&hierarchyOk&&introFitOk&&staggerOk&&atmosphereOk&&mascotOk&&wireAnchorsOk&&mapSurfaceOk&&sceneSurfaceOk&&enduranceTitleOk()&&horizonOk&&compactOk&&discoverOk&&shortcutsOk&&compositionOk&&carrierScaleOk()&&rightCarrierScaleOk()&&panoramaOk&&lightWires&&wirePaletteOk&&terrainOk&&field?.querySelectorAll('.scene-wire').length===6&&field.getAttribute('aria-hidden')==='true'&&layoutOk&&openingOk&&nodes.length===6&&art.length===7&&art.every(i=>{const loaded=i.tagName==='IMG'?i.complete&&i.naturalWidth>0&&i.naturalHeight>0:(()=>{const id=i.closest('[data-component]')?.dataset.component;if(!['endurance','zion','arena','matrix','oasis'].includes(id))return false;const name=id+'-'+document.documentElement.dataset.theme+'.webp';const url=new URL((home?'portal/':'../portal/')+'signal-room/'+name,location.href).href;return i.classList.contains('constellation-art-'+id)&&i.getAttribute('aria-hidden')==='true'&&getComputedStyle(i).backgroundImage.includes(url)&&performance.getEntriesByName(url,'resource').some(e=>e.initiatorType==='css')})();return loaded&&inside(i,i.closest('.constellation-node,.constellation-core-mark'))})&&
+                    return coreLightOk&&lowerRhythmOk&&edgeOk&&materialOk&&rhythmOk&&bleedOk&&mascotActionsOk&&finishOk&&hierarchyOk&&introFitOk&&staggerOk&&atmosphereOk&&mascotOk&&wireAnchorsOk&&mapSurfaceOk&&sceneSurfaceOk&&enduranceTitleOk()&&horizonOk&&compactOk&&discoverOk&&shortcutsOk&&compositionOk&&carrierScaleOk()&&rightCarrierScaleOk()&&panoramaOk&&lightWires&&wirePaletteOk&&terrainOk&&field?.querySelectorAll('.scene-wire').length===6&&field.getAttribute('aria-hidden')==='true'&&layoutOk&&openingOk&&nodes.length===6&&art.length===7&&art.every(i=>{const loaded=i.tagName==='IMG'?i.complete&&i.naturalWidth>0&&i.naturalHeight>0:(()=>{const id=i.closest('[data-component]')?.dataset.component;if(!['endurance','zion','arena','matrix','oasis'].includes(id))return false;const name=id+'-'+document.documentElement.dataset.theme+'.webp';const url=new URL((home?'portal/':'../portal/')+'signal-room/'+name,location.href).href;return i.classList.contains('constellation-art-'+id)&&i.getAttribute('aria-hidden')==='true'&&getComputedStyle(i).backgroundImage.includes(url)&&performance.getEntriesByName(url,'resource').some(e=>e.initiatorType==='css')})();return loaded&&inside(i,i.closest('.constellation-node,.constellation-core-mark'))})&&
                         inside(core,map)&&nodes.every(n=>inside(n,map)&&n.scrollWidth<=n.clientWidth+1&&n.scrollHeight<=n.clientHeight+1&&n.getAttribute('href')===(home?targets[n.dataset.component]:'#component-'+n.dataset.component))&&
                         document.documentElement.scrollWidth<=innerWidth+1&&contrast('--scene-text','--scene-panel')>=4.5&&contrast('--scene-muted','--scene-panel')>=4.5&&
                         contrast('--scene-text','--scene-bg')>=4.5&&contrast('--scene-muted','--scene-bg')>=4.5&&
