@@ -583,7 +583,9 @@ body{background:radial-gradient(ellipse at 86% 0%,#A970FF12,transparent 46rem),v
   width:28px;height:28px;bottom:12px;border-color:#688795;color:var(--scene-text);background:#D4ECF210
  }
  :root[data-theme=light] .signal-home .signal-shortcut-arrow{border-color:#B1AFAB;background:#34415308}
- .signal-home .signal-scroll-cue{width:min(100%,1000px);justify-self:center}
+ .signal-home .signal-scroll-cue{width:min(100%,1280px);justify-self:center;font-size:14px}
+ .signal-home .signal-scroll-cue::before{background:linear-gradient(to right,transparent,var(--scene-muted));opacity:.85}
+ .signal-home .signal-scroll-cue::after{background:linear-gradient(to left,transparent,var(--scene-muted));opacity:.85}
  .signal-home .signal-discover-heading h2{font-size:32px}
  .signal-home .signal-discover-heading .eyebrow a{gap:7px}
  .signal-home .signal-discover-heading .eyebrow a::before{content:"";width:8px;height:8px;flex:0 0 8px;background:var(--scene-core-label);box-shadow:0 0 6px color-mix(in srgb,var(--scene-core-label) 40%,transparent)}

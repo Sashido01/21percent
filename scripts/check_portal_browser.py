@@ -331,7 +331,7 @@ with tempfile.TemporaryDirectory() as tmp:
                             const art=shortcutArt[i],arrow=a.querySelector('.signal-shortcut-arrow'),s=getComputedStyle(a);
                             return box(a).height>=144&&box(a).height<=151+contentExtra*.12&&box(art).width>=132&&
                                 parseFloat(s.paddingTop)===7&&s.borderTopColor===rims[i]&&box(arrow).width===28&&box(arrow).height===28&&inside(arrow,a);
-                        })&&Math.abs(box(cue).width-1000)<=1&&Math.abs((box(cue).left+box(cue).right-box(home).left-box(home).right)/2)<=1&&
+                        })&&Math.abs(box(cue).width-Math.min(1280,box(home).width))<=1&&parseFloat(getComputedStyle(cue).fontSize)===14&&['::before','::after'].every(side=>{const line=getComputedStyle(cue,side);return line.backgroundImage.startsWith('linear-gradient(')&&parseFloat(line.opacity)===.85&&parseFloat(line.height)===1;})&&Math.abs((box(cue).left+box(cue).right-box(home).left-box(home).right)/2)<=1&&
                             parseFloat(getComputedStyle(h).fontSize)===32&&inside(h,heading)&&box(h).height<=36&&parseFloat(mark.width)===8;
                     })();
                     const coreLightOk=!framed||(()=>{
