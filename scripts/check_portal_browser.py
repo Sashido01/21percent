@@ -181,7 +181,7 @@ with tempfile.TemporaryDirectory() as tmp:
                     const terrainContinuityOk=!home||innerWidth<1440||(()=>{
                         const outer=getComputedStyle(map,'::after'),right=box(map).right-parseFloat(terrainStyle.right),viewport=document.documentElement.clientWidth;
                         return terrainStyle.backgroundSize==='auto 100%'&&terrainStyle.backgroundRepeat==='no-repeat'&&terrainStyle.backgroundPosition==='100% 50%'&&terrainStyle.clipPath==='none'&&outer.backgroundImage==='none'&&
-                            Math.abs(parseFloat(terrainStyle.right)+terrainBleed)<=.1&&right<=viewport+1&&right>=box(map).right&&terrainBleed<=72&&fade(terrainStyle)&&terrainStyle.pointerEvents==='none';
+                            Math.abs(parseFloat(terrainStyle.right)+terrainBleed)<=.1&&right<=viewport+1&&right>=box(map).right&&terrainBleed<=72&&fade(terrainStyle)&&terrainStyle.maskImage.includes('rgb(0, 0, 0) 36px')&&terrainStyle.maskImage.includes('calc(100% - 12px)')&&terrainStyle.pointerEvents==='none';
                     })();
                     const panoramaUrl=new URL('portal/signal-room/panorama-'+document.documentElement.dataset.theme+'.webp',location.href).href;
                     const panoramaOk=!home||(innerWidth>=769?getComputedStyle(home,'::after').backgroundImage.includes(panoramaUrl)&&getComputedStyle(home,'::after').pointerEvents==='none'&&performance.getEntriesByName(panoramaUrl,'resource').some(e=>e.initiatorType==='css')&&box(home).bottom-box(home.querySelector('.signal-home-more')).bottom>=parseFloat(getComputedStyle(home,'::after').height):getComputedStyle(home,'::after').backgroundImage==='none');
