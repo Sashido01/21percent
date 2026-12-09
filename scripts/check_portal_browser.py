@@ -205,7 +205,7 @@ with tempfile.TemporaryDirectory() as tmp:
                         const word=text.data.split(' ')[0],range=document.createRange(),tops=[];
                         for(let i=0;i<word.length;i++){range.setStart(text,i);range.setEnd(text,i+1);tops.push(range.getBoundingClientRect().top);}
                         const arrow=getComputedStyle(n,'::after'),r=box(n),l=box(label),ax=r.right-parseFloat(arrow.right)-parseFloat(arrow.width),ay=r.top+parseFloat(arrow.top);
-                        return (n.dataset.component==='endurance'||getComputedStyle(title).fontSize===(n.dataset.component==='arena'?'14.5px':'15px'))&&getComputedStyle(status).fontSize==='12px'&&arrow.fontSize==='18px'&&arrow.width==='18px'&&arrow.height==='18px'&&arrow.pointerEvents==='none'&&
+                        return (n.dataset.component==='endurance'||getComputedStyle(title).fontSize===(n.dataset.component==='arena'?(innerWidth>=1680?'15.5px':'14.5px'):(innerWidth>=1680?'16px':'15px')))&&getComputedStyle(status).fontSize===(innerWidth>=1680?'13px':'12px')&&arrow.fontSize==='18px'&&arrow.width==='18px'&&arrow.height==='18px'&&arrow.pointerEvents==='none'&&
                             inside(copy,n)&&inside(title,copy)&&inside(status,copy)&&box(art).right<=box(copy).left+1&&copy.scrollWidth<=copy.clientWidth+1&&copy.scrollHeight<=copy.clientHeight+1&&Math.max(...tops)-Math.min(...tops)<=1&&
                             (l.right<=ax+1||l.top>=ay+18-1||l.bottom<=ay+1);
                     });
