@@ -337,10 +337,10 @@ with tempfile.TemporaryDirectory() as tmp:
                     const coreLightOk=!framed||(()=>{
                         const mark=core.querySelector('.constellation-core-mark'),r=box(mark),top=getComputedStyle(mark,'::before'),reflection=getComputedStyle(mark,'::after'),light=document.documentElement.dataset.theme==='light';
                         const height=parseFloat(reflection.height),bottom=r.bottom-parseFloat(reflection.bottom);
-                        return top.backgroundImage.includes('13px 38px')&&top.backgroundSize.includes('3px 74px')&&
+                        return top.backgroundImage.includes('18px 45px')&&top.backgroundSize.includes('4px 84px')&&
                             reflection.backgroundImage.includes(light?'rgba(233, 245, 81,':'rgba(229, 255, 129,')&&
                             reflection.backgroundImage.split('linear-gradient(').length===4&&
-                            reflection.backgroundSize.includes('4px 76%')&&reflection.backgroundSize.includes(light?'3px 60%':'2px 60%')&&
+                            reflection.backgroundSize.includes('6px 76%')&&reflection.backgroundSize.includes(light?'4px 60%':'3px 60%')&&reflection.backgroundImage.includes('transparent 62%')&&
                             top.pointerEvents==='none'&&reflection.pointerEvents==='none'&&reflection.zIndex==='-1'&&reflection.position==='absolute'&&
                             parseFloat(reflection.left)===0&&parseFloat(reflection.right)===0&&Math.abs(height-80)<=1&&
                             bottom<=box(home.querySelector('.signal-home-shortcuts')).top-4&&bottom-height>=r.bottom-81&&
