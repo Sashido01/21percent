@@ -12,7 +12,7 @@ from urllib.error import HTTPError
 from social_metadata import check_share_metadata
 
 ROOT = Path(__file__).resolve().parents[1]
-BASE = "https://sashido01.github.io/21percent/"
+BASE = "https://talonsqu.github.io/21percent/"
 ASSETS = {
     "": {"text/html"},
     "portal/style.css": {"text/css"},
@@ -34,7 +34,7 @@ def fetch(path, nonce=None, *, user_agent="21percent-public-portal-qa", expected
     request = Request(url, headers=headers)
     with urlopen(request, timeout=12) as response:
         final = urlsplit(response.geturl())
-        check(final.scheme == "https" and final.hostname == "sashido01.github.io"
+        check(final.scheme == "https" and final.hostname == urlsplit(BASE).hostname
               and final.path.startswith("/21percent/"), "Unexpected redirect: " + response.geturl())
         check(response.status == 200, f"{path or '/'}: HTTP {response.status}")
         media = response.headers.get_content_type()
@@ -200,7 +200,7 @@ def probe(expect_current):
         check('src="portal/maximus-poster.webp"' in html and 'src="portal/maximus-icon.webp"' in html and 'src="portal/mascot.svg"' not in html, 'Missing active MAXIMUS on public home')
         universe_html = assets['universe/'][0].decode('utf-8')
         check(universe_html.count('src="../portal/maximus-icon.webp"') == 2 and 'src="../portal/mascot.svg"' not in universe_html, 'Missing active MAXIMUS on public universe')
-        check('id="community-idea"' in html and 'href="https://github.com/Sashido01/21percent/issues/new?template=idea.md"' in html and 'href="https://t.me/MaximusMD_bot"' in html, 'Missing community entry links')
+        check('id="community-idea"' in html and 'href="https://github.com/TalonSQU/21percent/issues/new?template=idea.md"' in html and 'href="https://t.me/MaximusMD_bot"' in html, 'Missing community entry links')
         for route in ("", "universe/", "oasis/"):
             check_share_metadata(assets[route][0].decode("utf-8"), BASE, route)
         check('id="live-text"' in assets['ruble/index.html'][0].decode('utf-8') and 'data-faq-item' in assets['ruble/index.html'][0].decode('utf-8') and 'data-presentation-mode="living-canvas"' in assets['ruble/index.html'][0].decode('utf-8'), 'Missing single visual-first living map or full content')

@@ -320,7 +320,7 @@ test('Bot registration uses unified identity and unmodified root URL',()=>{
   assert.ok(source.includes('MAXIMUS')&&source.includes('@MaximusMD_bot'));
   assert.ok(source.includes('maximus-avatar.png'));
  }
- assert.ok(doc.includes('создание подтверждено владельцем')&&doc.includes('https://sashido01.github.io/21percent/'));
+ assert.ok(doc.includes('создание подтверждено владельцем')&&doc.includes('https://talonsqu.github.io/21percent/'));
 });
 
 test('MAXIMUS original images, historical assets and export bytes are preserved',async()=>{
@@ -351,7 +351,7 @@ test('MAXIMUS original images, historical assets and export bytes are preserved'
 test('Community entry and MAXIMUS links are static, scoped and honest',()=>{
  const home=readFileSync(new URL('../docs/index.html',import.meta.url),'utf8');
  const idea=readFileSync(new URL('../.github/ISSUE_TEMPLATE/idea.md',import.meta.url),'utf8');
- assert.ok(home.includes('id="community-idea"')&&home.includes('https://github.com/Sashido01/21percent/issues/new?template=idea.md'));
+ assert.ok(home.includes('id="community-idea"')&&home.includes('https://github.com/TalonSQU/21percent/issues/new?template=idea.md'));
  assert.ok(home.includes('id="maximus-telegram"')&&home.includes('href="https://t.me/MaximusMD_bot"'));
  assert.ok(home.includes('запуск Mini App подтверждается отдельно')&&home.includes('Новые исследования и презентации начинаются только после согласования цели'));
  assert.ok(idea.includes('не означает согласование')&&idea.includes('финансовые реквизиты'));

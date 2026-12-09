@@ -36,7 +36,7 @@ python3 scripts/prepare_asset_transport.py ORIGINAL.webp /mnt/data/21percent-ass
 const result = await uploadTransport(
   {read: args => tools.files__read(args),
    createBlob: args => tools.mcp__GitHub__create_blob(args)},
-  {repository: "Sashido01/21percent",
+  {repository: "TalonSQU/21percent",
    ref: EXACT_TEMP_FILE_ID,
    expected: METADATA_FROM_PREPARE}
 );

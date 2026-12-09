@@ -1,7 +1,7 @@
 // Генерация автономной копии из исходной презентации. Без внешних зависимостей.
 import {readFileSync,writeFileSync} from 'node:fs';
 function buildOffline(read,version){
- const online='https://sashido01.github.io/21percent/';
+ const online='https://talonsqu.github.io/21percent/';
  const base='docs/ruble/';
  function once(s,a,b){if(s.split(a).length!==2)throw Error('Missing or repeated source marker: '+a.slice(0,100));return s.replace(a,()=>b);}
  let html=read(base+'index.html');
