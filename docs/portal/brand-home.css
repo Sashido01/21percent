@@ -461,7 +461,7 @@ body{background:radial-gradient(ellipse at 86% 0%,#A970FF12,transparent 46rem),v
    Paint the side margins without expanding the document's scrollable area. */
 @media(min-width:1440px){
  /* One shared horizontal composition axis for the portal toolbar and opening. */
- :root{--signal-wide-extra:clamp(0px,calc((100vw - 1440px) * .3),144px);--signal-wide-width:calc(1344px + var(--signal-wide-extra))}
+ :root{--signal-wide-extra:clamp(0px,calc((100vw - 1440px) * .5),240px);--signal-wide-width:calc(1344px + var(--signal-wide-extra))}
  :root[data-page=portal] .portal-header .top-inner{width:var(--signal-wide-width)}
  .signal-home{
   --scene-content-extra:var(--signal-wide-extra);
@@ -687,13 +687,15 @@ body{background:radial-gradient(ellipse at 86% 0%,#A970FF12,transparent 46rem),v
  .signal-home{
   --scene-viewport-bleed:max(0px,calc((100vw - var(--scene-content-width))/2 - 8px));
   --scene-local-bleed:min(48px,var(--scene-viewport-bleed));
+  --scene-terrain-bleed:min(72px,var(--scene-viewport-bleed));
   --scene-panorama-bleed:min(calc((1960px - var(--scene-content-width))/2),var(--scene-viewport-bleed));
   --panorama-height:clamp(140px,calc(140px + (var(--scene-content-width) + 2 * var(--scene-panorama-bleed) - 1424px) * .097222),192px)
  }
  /* Paint gradients across the actual viewport, not just the content rectangle. */
  .signal-home::before{inset:0 calc(-1 * var(--scene-viewport-bleed));background:var(--scene-atmosphere)}
  .signal-home::after{left:calc(-1 * var(--scene-panorama-bleed));right:calc(-1 * var(--scene-panorama-bleed))}
- .signal-home .constellation-map[data-layout=signal-room]::before{right:calc(-1 * var(--scene-local-bleed))}
+ /* Keep all four original terrain fragments together near the card column. */
+ .signal-home .constellation-map[data-layout=signal-room]::before{right:calc(-1 * var(--scene-terrain-bleed))}
  /* Anchor the original edge fragments to the window, not the content shell.
     Compensate the horizon background width so moving it never stretches the art. */
  .signal-home-values::before{
@@ -703,6 +705,34 @@ body{background:radial-gradient(ellipse at 86% 0%,#A970FF12,transparent 46rem),v
  .signal-home-more::before{
   right:calc(-1 * var(--scene-viewport-bleed));
   mask-image:linear-gradient(to right,transparent,#000 18px,#000 calc(100% - 24px),transparent)
+ }
+}
+/* The scene must not become a rounded rectangle immediately below 1440px.
+   Extend only the decorative canvas; keep the existing content shell and hit areas. */
+@media(min-width:1200px){
+ .signal-home{border-radius:0;border-bottom-color:transparent}
+}
+@media(min-width:1200px) and (max-width:1439px){
+ .signal-home{--scene-medium-bleed:max(0px,calc((100vw - min(1320px,calc(100vw - 64px)))/2 - 8px))}
+ :root[data-theme=dark] .signal-home{
+  --scene-bleed-fill:#061621;
+  --scene-atmosphere:radial-gradient(ellipse at 69% 35%,#10344655,transparent 57%),radial-gradient(ellipse at 10% 47%,#06435644,transparent 35%),var(--scene-bleed-fill);
+  background:var(--scene-bleed-fill)
+ }
+ :root[data-theme=light] .signal-home{
+  --scene-bleed-fill:#F0EDE3;
+  --scene-atmosphere:radial-gradient(ellipse at 70% 22%,#D8E9D1A0,transparent 58%),radial-gradient(ellipse at 10% 45%,#CEE2E8A0,transparent 40%),var(--scene-bleed-fill);
+  background:var(--scene-bleed-fill)
+ }
+ .signal-home::before{
+  content:"";position:absolute;inset:0 calc(-1 * var(--scene-medium-bleed));z-index:-1;pointer-events:none;
+  background:var(--scene-atmosphere);box-shadow:0 0 0 100vmax var(--scene-bleed-fill);clip-path:inset(0 -100vmax)
+ }
+ .signal-home::after{left:calc(-1 * var(--scene-medium-bleed));right:calc(-1 * var(--scene-medium-bleed))}
+ .signal-home .constellation-map[data-layout=signal-room]::before{right:calc(-1 * var(--scene-medium-bleed))}
+ .signal-home-values::before{
+  left:calc(-1 * var(--scene-medium-bleed));
+  background-size:calc(100% - var(--scene-medium-bleed)) auto
  }
 }
 /* Wide opening: restore the reference's headline and action hierarchy. */
