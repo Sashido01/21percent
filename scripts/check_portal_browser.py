@@ -168,9 +168,9 @@ with tempfile.TemporaryDirectory() as tmp:
                     const contrast=(a,b)=>{const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
                     const field=map.querySelector('.scene-field'),coreArt=core.querySelector('.constellation-core-art');
                     const desktop=innerWidth>=1000,mid=box(coreArt),home=map.closest('.signal-home');
-                    const contentExtra=Math.max(0,Math.min(240,(innerWidth-1440)*.5)),contentWidth=1344+contentExtra;
+                    const contentExtra=Math.max(0,Math.min(240,(innerWidth-1440)*.5))+Math.max(0,Math.min(120,(innerWidth-1840)*1.5)),contentWidth=1344+contentExtra;
                     const mediumBleed=Math.max(0,(innerWidth-Math.min(1320,innerWidth-64))/2-8);
-                    const viewportBleed=Math.max(0,(innerWidth-contentWidth)/2-8),localBleed=Math.min(48,viewportBleed),terrainBleed=Math.min(72,viewportBleed),panoramaBleed=Math.min((1960-contentWidth)/2,viewportBleed),panoramaHeight=Math.max(140,Math.min(192,140+(contentWidth+2*panoramaBleed-1424)*.097222));
+                    const viewportBleed=Math.max(0,(innerWidth-contentWidth)/2-8),localBleed=Math.min(48,viewportBleed),terrainBleed=Math.max(0,Math.min(48,viewportBleed-24)),panoramaBleed=Math.min((1960-contentWidth)/2,viewportBleed),panoramaHeight=Math.max(140,Math.min(192,140+(contentWidth+2*panoramaBleed-1424)*.097222));
                     const fade=s=>s.maskImage.startsWith('linear-gradient(')&&s.maskImage.includes('rgba(0, 0, 0, 0)');
                     const targets={maximus:'#mascot',arena:'universe/#component-arena',endurance:'#research',matrix:'#practice',zion:'universe/#component-zion',oasis:'oasis/'};
                     const openingOk=!home||(document.querySelector('#main').firstElementChild===home&&(innerWidth<1200||(box(home.querySelector('.signal-home-intro')).right<box(map).left&&box(map).bottom<=innerHeight+1)));
@@ -180,8 +180,10 @@ with tempfile.TemporaryDirectory() as tmp:
                     const terrainOk=innerWidth>=769?terrainStyle.backgroundImage.includes(terrainUrl)&&performance.getEntriesByName(terrainUrl,'resource').some(e=>e.initiatorType==='css')&&[...field.querySelectorAll('.scene-land-far,.scene-land-mid,.scene-land-near')].every(e=>getComputedStyle(e).display==='none')&&(!home||innerWidth<1200||(terrainStyle.pointerEvents==='none'&&Math.abs(parseFloat(terrainStyle.right)+(innerWidth>=1440?terrainBleed:mediumBleed))<=.1&&fade(terrainStyle)&&parseFloat(terrainStyle.top)===(innerWidth>=1440?-20:-8)&&parseFloat(terrainStyle.bottom)===-28&&getComputedStyle(field).backgroundImage==='none')):getComputedStyle(field).backgroundImage==='none'&&[...field.querySelectorAll('.scene-land-far,.scene-land-mid,.scene-land-near')].every(e=>getComputedStyle(e).display!=='none');
                     const terrainContinuityOk=!home||innerWidth<1440||(()=>{
                         const outer=getComputedStyle(map,'::after'),right=box(map).right-parseFloat(terrainStyle.right),viewport=document.documentElement.clientWidth;
+                        const arena=box(nodes.find(n=>n.dataset.component==='arena')),sourceScale=(box(map).height-parseFloat(terrainStyle.top)-parseFloat(terrainStyle.bottom))/480;
+                        const sideStart=right-(1446-1362)*sourceScale,sideEnd=right-(1446-1424)*sourceScale;
                         return terrainStyle.backgroundSize==='auto 100%'&&terrainStyle.backgroundRepeat==='no-repeat'&&terrainStyle.backgroundPosition==='100% 50%'&&terrainStyle.clipPath==='none'&&outer.backgroundImage==='none'&&
-                            Math.abs(parseFloat(terrainStyle.right)+terrainBleed)<=.1&&right<=viewport+1&&right>=box(map).right&&terrainBleed<=72&&fade(terrainStyle)&&terrainStyle.maskImage.includes('rgb(0, 0, 0) 36px')&&terrainStyle.maskImage.includes('calc(100% - 12px)')&&terrainStyle.pointerEvents==='none';
+                            Math.abs(parseFloat(terrainStyle.right)+terrainBleed)<=.1&&right<=viewport+1&&right>=box(map).right&&terrainBleed<=48&&sideStart<=arena.right+8&&sideEnd>=arena.right-8&&fade(terrainStyle)&&terrainStyle.maskImage.includes('rgb(0, 0, 0) 36px')&&terrainStyle.maskImage.includes('calc(100% - 12px)')&&terrainStyle.pointerEvents==='none';
                     })();
                     const panoramaUrl=new URL('portal/signal-room/panorama-'+document.documentElement.dataset.theme+'.webp',location.href).href;
                     const panoramaOk=!home||(innerWidth>=769?getComputedStyle(home,'::after').backgroundImage.includes(panoramaUrl)&&getComputedStyle(home,'::after').pointerEvents==='none'&&performance.getEntriesByName(panoramaUrl,'resource').some(e=>e.initiatorType==='css')&&box(home).bottom-box(home.querySelector('.signal-home-more')).bottom>=parseFloat(getComputedStyle(home,'::after').height):getComputedStyle(home,'::after').backgroundImage==='none');
@@ -190,13 +192,13 @@ with tempfile.TemporaryDirectory() as tmp:
                     const wireColor=(id)=>getComputedStyle(field.querySelector('.scene-route-'+id)).getPropertyValue('--wire').trim().toUpperCase();
                     const wirePaletteOk=wireColor('endurance')===(home?(lightTheme?'#A03FBE':'#D479FF'):(lightTheme?'#087F8A':'#21D4DB'))&&
                         wireColor('matrix')===(home?(lightTheme?'#087D4B':'#49FF9C'):(lightTheme?'#6B9E00':'#B5FF3D'))&&
-                        [...field.querySelectorAll('.scene-route')].every(g=>getComputedStyle(g.querySelector('.scene-wire')).strokeWidth===(home?'2.5px':'4px')&&
+                        [...field.querySelectorAll('.scene-route')].every(g=>getComputedStyle(g.querySelector('.scene-wire')).strokeWidth===(home?(innerWidth>=1440?'3px':'2.5px'):'4px')&&
                             (!home||getComputedStyle(g.querySelector('circle')).fill==='rgb(245, 255, 241)'));
                     const wireDepthOk=[...field.querySelectorAll('.scene-route')].every(g=>{
                         const halo=getComputedStyle(g.querySelector('.scene-halo')),highlight=getComputedStyle(g.querySelector('.scene-wire-highlight'));
                         const wide=home&&innerWidth>=1440;
                         return halo.strokeWidth===(wide?'13px':home?'11px':'14px')&&
-                            Math.abs(parseFloat(halo.opacity)-(wide?(lightTheme?.23:.32):home?(lightTheme?.20:.24):(lightTheme?.16:.18)))<.001&&
+                            Math.abs(parseFloat(halo.opacity)-(wide?(lightTheme?.26:.36):home?(lightTheme?.20:.24):(lightTheme?.16:.18)))<.001&&
                             highlight.strokeWidth===(wide?'1.4px':home?'1.2px':'1.25px');
                     });
                     const nodeCopyOk=!home||innerWidth<1440||nodes.every(n=>{
@@ -227,7 +229,7 @@ with tempfile.TemporaryDirectory() as tmp:
                     const shortcutArt=home?[...home.querySelectorAll('.signal-shortcut-art')]:[];
                     const shortcutUrl=new URL('portal/signal-room/shortcuts-'+document.documentElement.dataset.theme+'.webp',location.href).href;
                     const shortcutsOk=!home||(shortcutArt.length===3&&shortcutArt.every((e,i)=>inside(e,e.closest('a'))&&Math.abs(box(e).width-box(e).height)<=1&&e.getAttribute('aria-hidden')==='true'&&getComputedStyle(e).backgroundImage.includes(shortcutUrl)&&(i===0?['0px','0%'].includes(getComputedStyle(e).backgroundPositionX):getComputedStyle(e).backgroundPositionX===(i*50)+'%')&&getComputedStyle(e).backgroundPositionY==='50%')&&performance.getEntriesByName(shortcutUrl,'resource').some(e=>e.initiatorType==='css')&&[...home.querySelectorAll('.signal-shortcut')].every(e=>e.scrollWidth<=e.clientWidth+1&&e.scrollHeight<=e.clientHeight+1));
-                    const compositionOk=!home||innerWidth<1200||(mid.width/box(map).width>=.27&&nodes.every(n=>box(n.querySelector('.constellation-art')).width/box(n).width>=.39)&&box(nodes[0]).width<box(nodes[2]).width&&box(nodes[1]).width<box(nodes[3]).width);
+                    const compositionOk=!home||innerWidth<1200||(mid.width/box(map).width>=.27&&(innerWidth<1840||box(map).width<=1197)&&nodes.every(n=>box(n.querySelector('.constellation-art')).width/box(n).width>=.39)&&box(nodes[0]).width<box(nodes[2]).width&&box(nodes[1]).width<box(nodes[3]).width);
                     const carrierScaleOk=()=>{
                         if(!home||innerWidth<1200)return true;
                         const station=map.querySelector('.constellation-art-endurance'),city=map.querySelector('.constellation-art-zion');
@@ -298,10 +300,10 @@ with tempfile.TemporaryDirectory() as tmp:
                         const shortcuts=home.querySelector('.signal-home-shortcuts');
                         return lines.length===2&&box(word).top>=lines[1].bottom-2&&
                             actions.length===2&&Math.abs(box(actions[0]).top-box(actions[1]).top)<=1&&
-                            parseFloat(getComputedStyle(h).fontSize)===37&&inside(h,intro)&&box(h).height>=114&&box(h).height<=117&&
+                            parseFloat(getComputedStyle(h).fontSize)===(innerWidth>=1840?40:37)&&inside(h,intro)&&Math.abs(box(h).height-3*(innerWidth>=1840?40:37)*1.04)<=2&&
                             box(actions[0]).width/box(actions[1]).width>=1.12&&
                             actions.every(a=>parseFloat(getComputedStyle(a).fontSize)===13.5)&&
-                            parseFloat(getComputedStyle(intro.querySelector('.signal-home-lead')).fontSize)===16&&inside(intro.querySelector('.signal-home-lead'),intro)&&
+                            parseFloat(getComputedStyle(intro.querySelector('.signal-home-lead')).fontSize)===(innerWidth>=1840?17:16)&&inside(intro.querySelector('.signal-home-lead'),intro)&&
                             valueItems.every(e=>box(e.querySelector('svg')).width===20&&box(e.querySelector('svg')).height===20&&inside(e,values))&&
                             getComputedStyle(actions[0]).backgroundColor==='rgb(199, 248, 0)'&&
                             actions.every(a=>inside(a,intro)&&box(a).height>=48&&a.scrollWidth<=a.clientWidth+1&&a.scrollHeight<=a.clientHeight+1)&&
@@ -311,7 +313,7 @@ with tempfile.TemporaryDirectory() as tmp:
                         shortcutArt.every(e=>{const a=e.closest('a'),copy=a.children[1],arrow=a.querySelector('.signal-shortcut-arrow');
                             const title=copy.querySelector('strong'),desc=copy.lastElementChild;
                             return box(e).width/box(a).width>=.38&&box(e).right<=box(copy).left&&inside(copy,a)&&inside(title,copy)&&inside(desc,copy)&&copy.scrollWidth<=copy.clientWidth+1&&box(desc).bottom<=box(arrow).top+1&&
-                                (innerWidth<1680||(getComputedStyle(title).fontSize==='21px'&&getComputedStyle(desc).fontSize==='14px'));})&&
+                                (innerWidth<1680||(getComputedStyle(title).fontSize===(innerWidth>=1920?'23px':'21px')&&getComputedStyle(desc).fontSize===(innerWidth>=1920?'15px':'14px')));})&&
                         [...document.querySelectorAll('.portal-header .nav a')].every(a=>parseFloat(getComputedStyle(a).fontSize)>=15&&a.scrollWidth<=a.clientWidth+1&&a.scrollHeight<=a.clientHeight+1)&&
                         nodes.every(n=>parseFloat(getComputedStyle(n.querySelector('.constellation-copy .micro')).fontSize)>=17));
                     const headerAlignOk=!framed||(()=>{
