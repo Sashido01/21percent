@@ -797,7 +797,7 @@ body{background:radial-gradient(ellipse at 86% 0%,#A970FF12,transparent 46rem),v
  .signal-landing{grid-template-columns:minmax(0,1fr) minmax(0,min(1196px,74%))}
  .signal-home .signal-home-intro h1{max-width:420px;font-size:40px}
  .signal-home .signal-home-lead{max-width:420px;font-size:17px}
- .signal-home .signal-shortcut:not([role=group]){grid-template-columns:minmax(0,min(46%,166px)) minmax(0,1fr)}
+ .signal-home .signal-shortcut:not([role=group]){grid-template-columns:minmax(0,min(46%,164px)) minmax(0,1fr)}
 }
 @media(min-width:1920px){
  .signal-home .signal-shortcut:not([role=group])>span:nth-child(2)>strong{font-size:23px}
