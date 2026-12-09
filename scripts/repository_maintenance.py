@@ -10,7 +10,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
-REPO = "Sashido01/21percent"
+REPO = "TalonSQU/21percent"
 DEFAULT = "main"
 ANCHOR = "cc55348e13c8952bd45c6bc48737a6c9fa5a40f9"
 # Explicit historical backfill: known main commits, previously verified/released.
@@ -499,7 +499,7 @@ def main():
             continue
         try:
             # Recheck all open PRs; lease protects against a concurrent head change.
-            live = list(pages("pulls", state="open", head="Sashido01:"+name))
+            live = list(pages("pulls", state="open", head=REPO.split("/", 1)[0]+":"+name))
             if live:
                 lines.append(f"KEEP branch {name}: open PR appeared")
                 continue

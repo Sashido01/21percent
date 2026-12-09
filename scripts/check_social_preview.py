@@ -72,7 +72,7 @@ for args in [
 ]:
     decode(*args)
 
-base = "https://sashido01.github.io/21percent/"
+base = "https://talonsqu.github.io/21percent/"
 for route in ("", "universe/", "oasis/"):
     path = ROOT / "docs" / route / "index.html"
     check_share_metadata(path.read_text(encoding="utf-8"), base, route)
@@ -107,7 +107,7 @@ assert share_targets(extra)[-1] == ("universe/", "universe/?qa=preview")
 assert len(share_targets(BASE + "?utm_source=chatgpt.com")) == 4
 for invalid_url in (BASE.replace("https:", "http:"), "https://example.com/",
                     BASE + "ruble/", BASE + "#research", BASE + "../",
-                    "https://sashido01.github.io@evil.example/21percent/"):
+                    "https://talonsqu.github.io@evil.example/21percent/"):
     try:
         share_targets(invalid_url)
     except ValueError:

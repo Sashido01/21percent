@@ -1,5 +1,5 @@
-export const VERSION = '0.1.55';
-export const BASE = 'https://github.com/Sashido01/21percent/blob/main/';
+export const VERSION = '0.1.56';
+export const BASE = 'https://github.com/TalonSQU/21percent/blob/main/';
 export const researchPublications = [
   {
     "id": "ruble",

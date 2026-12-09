@@ -35,6 +35,16 @@ REQUIRED = {
 }
 LINKS = re.compile(r'\]\(([^)\s]+)\)|\b(?:src|href)="([^"]+)"')
 ERRORS = []
+# Reject stale owner references across the tracked tree, including generated files.
+# The single historical attribution is factual evidence, not an active URL.
+legacy = b"sashido" + b"01"
+for name in sorted(TRACKED):
+    data = (ROOT / name).read_bytes().lower()
+    if name == "reports/DAILY-2026-12-04.md":
+        data = data.replace("аккаунт ".encode("utf-8") + legacy, b"", 1)
+    if legacy in data:
+        ERRORS.append(f"{name}: obsolete repository owner reference")
+print(f"Checked {len(TRACKED)} tracked files for obsolete owner references")
 for missing in sorted(REQUIRED - TRACKED):
     ERRORS.append(f"Missing tracked path: {missing}")
 for name in sorted(TRACKED):
