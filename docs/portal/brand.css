@@ -728,7 +728,10 @@ body{background:radial-gradient(ellipse at 86% 0%,#A970FF12,transparent 46rem),v
  .signal-home::before{inset:0 calc(-1 * var(--scene-viewport-bleed));background:var(--scene-atmosphere)}
  .signal-home::after{left:calc(-1 * var(--scene-panorama-bleed));right:calc(-1 * var(--scene-panorama-bleed))}
  /* Keep all four original terrain fragments together near the card column. */
- .signal-home .constellation-map[data-layout=signal-room]::before{right:calc(-1 * var(--scene-terrain-bleed))}
+ .signal-home .constellation-map[data-layout=signal-room]::before{
+  right:calc(-1 * var(--scene-terrain-bleed));
+  mask-image:linear-gradient(to right,transparent,#000 36px,#000 calc(100% - 12px),transparent)
+ }
  /* Anchor the original edge fragments to the window, not the content shell.
     Compensate the horizon background width so moving it never stretches the art. */
  .signal-home-values::before{
