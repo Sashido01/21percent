@@ -18,7 +18,7 @@ function fixture(t, name='signal-room-dark.webp'){
   const bytes=readFileSync(source);
   const expected=JSON.parse(execFileSync('python3',[python,source,target],{encoding:'utf8'}));
   const lines=readFileSync(target,'ascii').trimEnd().split('\n');
-  const ref='temporary-file',repository='Sashido01/21percent';
+  const ref='temporary-file',repository='TalonSQU/21percent';
   let calls=0;
   function read({read:requests}){
     assert.ok(requests.length<=5);

@@ -1,20 +1,20 @@
 <div align="center">
 
-<a href="https://sashido01.github.io/21percent/"><picture>
+<a href="https://talonsqu.github.io/21percent/"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/brand/hero-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="assets/brand/hero.svg">
   <img src="assets/brand/hero-dark.svg" alt="21% — Финансовый клуб Школы 21. Открыть SIGNAL ROOM." width="100%">
 </picture></a>
 
-<a href="https://sashido01.github.io/21percent/"><img src="assets/brand/portal-entry.svg" alt="Войти в SIGNAL ROOM — библиотека, калькуляторы и проекты" width="100%"></a>
+<a href="https://talonsqu.github.io/21percent/"><img src="assets/brand/portal-entry.svg" alt="Войти в SIGNAL ROOM — библиотека, калькуляторы и проекты" width="100%"></a>
 
-**[Открыть содержание лекций и портал ↗](https://sashido01.github.io/21percent/)** · [Экосистема](docs/ECOSYSTEM.md) · [О клубе](docs/ABOUT.md) · [Как участвовать](CONTRIBUTING.md)
+**[Открыть содержание лекций и портал ↗](https://talonsqu.github.io/21percent/)** · [Экосистема](docs/ECOSYSTEM.md) · [О клубе](docs/ABOUT.md) · [Как участвовать](CONTRIBUTING.md)
 
 </div>
 
-**PIXEL SIGNAL / Айдентика клуба** — [светлая карта](design/references/pixel-signal/light.png) · [тёмная карта](design/references/pixel-signal/dark.png) · [правила дизайна](docs/DESIGN.md) · [все графические ассеты](assets/README.md) · [эмблемы клуба](https://sashido01.github.io/21percent/#achievements).
+**PIXEL SIGNAL / Айдентика клуба** — [светлая карта](design/references/pixel-signal/light.png) · [тёмная карта](design/references/pixel-signal/dark.png) · [правила дизайна](docs/DESIGN.md) · [все графические ассеты](assets/README.md) · [эмблемы клуба](https://talonsqu.github.io/21percent/#achievements).
 
-**MAXIMUS** — единый персонаж PIXEL SIGNAL, маскот и Telegram-бот финансового клуба 21%. [Лекции клуба](https://sashido01.github.io/21percent/) · [Карточка MAXIMUS](docs/portal/maximus-poster.webp) · [Аватар MAXIMUS](docs/portal/maximus-avatar.png) · [Альтернативы](design/references/mascots/README.md) · [Настройка @MaximusMD_bot](docs/TELEGRAM.md).
+**MAXIMUS** — единый персонаж PIXEL SIGNAL, маскот и Telegram-бот финансового клуба 21%. [Лекции клуба](https://talonsqu.github.io/21percent/) · [Карточка MAXIMUS](docs/portal/maximus-poster.webp) · [Аватар MAXIMUS](docs/portal/maximus-avatar.png) · [Альтернативы](design/references/mascots/README.md) · [Настройка @MaximusMD_bot](docs/TELEGRAM.md).
 
 ## 01 / Вселенная клуба
 
@@ -25,7 +25,7 @@
 <tr>
 <td width="50%" valign="top">
 <img src="docs/portal/maximus-icon.webp" alt="" width="58" height="58">
-<br><strong>Помощник клуба</strong><br><code>MAXIMUS</code><br>Единый персонаж: маскот, навигатор по лекциям и Telegram-бот.<br><strong>Частично доступно</strong> — Маскот, зарегистрированный бот и локальный обработчик; запуск Telegram требует проверки.<br><a href="https://sashido01.github.io/21percent/#mascot">Познакомиться с MAXIMUS ↗</a>
+<br><strong>Помощник клуба</strong><br><code>MAXIMUS</code><br>Единый персонаж: маскот, навигатор по лекциям и Telegram-бот.<br><strong>Частично доступно</strong> — Маскот, зарегистрированный бот и локальный обработчик; запуск Telegram требует проверки.<br><a href="https://talonsqu.github.io/21percent/#mascot">Познакомиться с MAXIMUS ↗</a>
 </td>
 <td width="50%" valign="top">
 <img src="docs/portal/ecosystem/arena.svg" alt="" width="58" height="58">
@@ -35,11 +35,11 @@
 <tr>
 <td width="50%" valign="top">
 <img src="docs/portal/ecosystem/matrix.svg" alt="" width="58" height="58">
-<br><strong>Академия инвестиций</strong><br><code>MATRIX</code><br>Учебные материалы, финансовые понятия и проверяемые задачи.<br><strong>Частично доступно</strong> — Семь действующих калькуляторов и учебные кейсы; полноценная академия развивается.<br><a href="https://sashido01.github.io/21percent/#practice">Открыть практикум ↗</a>
+<br><strong>Академия инвестиций</strong><br><code>MATRIX</code><br>Учебные материалы, финансовые понятия и проверяемые задачи.<br><strong>Частично доступно</strong> — Семь действующих калькуляторов и учебные кейсы; полноценная академия развивается.<br><a href="https://talonsqu.github.io/21percent/#practice">Открыть практикум ↗</a>
 </td>
 <td width="50%" valign="top">
 <img src="docs/portal/ecosystem/endurance.svg" alt="" width="58" height="58">
-<br><strong>Исследовательская лаборатория</strong><br><code>ENDURANCE</code><br>Согласованные исследования, первоисточники и интерактивные лекции.<br><strong>Частично доступно</strong> — Доступна принятая лекция о цифровом рубле. Новые темы — только по согласованию.<br><a href="https://sashido01.github.io/21percent/#research">Открыть лекции ↗</a>
+<br><strong>Исследовательская лаборатория</strong><br><code>ENDURANCE</code><br>Согласованные исследования, первоисточники и интерактивные лекции.<br><strong>Частично доступно</strong> — Доступна принятая лекция о цифровом рубле. Новые темы — только по согласованию.<br><a href="https://talonsqu.github.io/21percent/#research">Открыть лекции ↗</a>
 </td>
 </tr>
 <tr>
@@ -49,13 +49,13 @@
 </td>
 <td width="50%" valign="top">
 <img src="docs/portal/ecosystem/oasis.svg" alt="" width="58" height="58">
-<br><strong>Инвестиционный симулятор</strong><br><code>OASIS</code><br>Учебные эксперименты с виртуальным капиталом без риска реальными деньгами.<br><strong>Частично доступно</strong> — Доступен учебный сценарий виртуального портфеля; реальные сделки, котировки и соревнования не подключены.<br><a href="https://sashido01.github.io/21percent/oasis/">Открыть симулятор ↗</a>
+<br><strong>Инвестиционный симулятор</strong><br><code>OASIS</code><br>Учебные эксперименты с виртуальным капиталом без риска реальными деньгами.<br><strong>Частично доступно</strong> — Доступен учебный сценарий виртуального портфеля; реальные сделки, котировки и соревнования не подключены.<br><a href="https://talonsqu.github.io/21percent/oasis/">Открыть симулятор ↗</a>
 </td>
 </tr>
 </table>
 <!-- ecosystem-readme:end -->
 
-[Открыть интерактивную вселенную](https://sashido01.github.io/21percent/universe/) · [Архитектура экосистемы](docs/ECOSYSTEM.md) · [Характер MAXIMUS](docs/MAXIMUS.md) · [Правила бренда](docs/DESIGN.md)
+[Открыть интерактивную вселенную](https://talonsqu.github.io/21percent/universe/) · [Архитектура экосистемы](docs/ECOSYSTEM.md) · [Характер MAXIMUS](docs/MAXIMUS.md) · [Правила бренда](docs/DESIGN.md)
 
 <details>
 <summary>PIXEL SIGNAL / Появление знака</summary>
@@ -73,7 +73,7 @@
 
 ## 02 / Интерактивная лаборатория
 
-Выберите сценарий — панели раскрываются прямо здесь. Для полноценного интерактива откройте [портал SIGNAL ROOM](https://sashido01.github.io/21percent/#practice).
+Выберите сценарий — панели раскрываются прямо здесь. Для полноценного интерактива откройте [портал SIGNAL ROOM](https://talonsqu.github.io/21percent/#practice).
 
 <details>
 <summary><strong>01 / Исследователь — проверить финансовую новость</strong></summary>
@@ -119,7 +119,7 @@
 
 Предложите гипотезу, определите исходные данные, критерий успеха и ограничение риска. Зафиксируйте результат независимо от того, подтвердилась ли гипотеза.
 
-[Каталог инициатив](projects/README.md) · [Предложить идею в Issues](https://github.com/Sashido01/21percent/issues/new/choose)
+[Каталог инициатив](projects/README.md) · [Предложить идею в Issues](https://github.com/TalonSQU/21percent/issues/new/choose)
 
 </details>
 
@@ -128,7 +128,7 @@
 
 Выберите тему, обозначьте практическую пользу и предложите формат. Обсуждение не требует создания задачи в Issues.
 
-[Открыть Discussions](https://github.com/Sashido01/21percent/discussions) · [Встречи](events/README.md) · [Как участвовать](CONTRIBUTING.md)
+[Открыть Discussions](https://github.com/TalonSQU/21percent/discussions) · [Встречи](events/README.md) · [Как участвовать](CONTRIBUTING.md)
 
 </details>
 
@@ -140,7 +140,7 @@
 - Игры, исследования и совместные инструменты развиваются; реальные стадии — в [каталоге инициатив](projects/README.md).
 - [21% INVEST](projects/INVEST.md) — наблюдение за личным инвестиционным экспериментом организатора, не общий счёт и не управление чужими средствами.
 
-[Обсудить идею](https://github.com/Sashido01/21percent/discussions) · [Предложить проект](https://github.com/Sashido01/21percent/issues/new/choose) · [Архив встреч](events/README.md)
+[Обсудить идею](https://github.com/TalonSQU/21percent/discussions) · [Предложить проект](https://github.com/TalonSQU/21percent/issues/new/choose) · [Архив встреч](events/README.md)
 
 <img src="assets/brand/signature.svg" alt="Изучаем. Проверяем. Создаём." width="100%">
 
@@ -151,8 +151,8 @@
 <details>
 <summary>Репозиторий / версия, проверки и документация</summary>
 
-[![Проверки репозитория](https://github.com/Sashido01/21percent/actions/workflows/quality.yml/badge.svg?branch=main)](https://github.com/Sashido01/21percent/actions/workflows/quality.yml)
-[![Публичная доступность](https://github.com/Sashido01/21percent/actions/workflows/portal-public.yml/badge.svg?branch=main)](https://github.com/Sashido01/21percent/actions/workflows/portal-public.yml)
+[![Проверки репозитория](https://github.com/TalonSQU/21percent/actions/workflows/quality.yml/badge.svg?branch=main)](https://github.com/TalonSQU/21percent/actions/workflows/quality.yml)
+[![Публичная доступность](https://github.com/TalonSQU/21percent/actions/workflows/portal-public.yml/badge.svg?branch=main)](https://github.com/TalonSQU/21percent/actions/workflows/portal-public.yml)
 
 [Версия](VERSION) · [История изменений](CHANGELOG.md) · [Дорожная карта](ROADMAP.md) · [Документация](docs/README.md) · [Дизайн](docs/DESIGN.md) · [Публикация](docs/PORTAL.md) · [Правила](docs/PUBLISHING.md) · [Принципы общения](CODE_OF_CONDUCT.md)
 

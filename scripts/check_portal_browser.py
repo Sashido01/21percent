@@ -313,7 +313,7 @@ with tempfile.TemporaryDirectory() as tmp:
                             Math.abs(l.left-h.left)<=1&&Math.abs(u.right-h.right)<=1&&l.right<=n.left+1&&n.right<=u.left+1&&
                             inside(logo,toolbar)&&inside(nav,toolbar)&&inside(tools,toolbar)&&
                             links.map(a=>a.getAttribute('href')).join(',')==='#constellation,#research,#feed,#library,#practice,#projects,#community,#mascot'&&
-                            controls.length===2&&controls[0].id==='theme-toggle'&&controls[1].getAttribute('href')==='https://github.com/Sashido01/21percent'&&
+                            controls.length===2&&controls[0].id==='theme-toggle'&&controls[1].getAttribute('href')==='https://github.com/TalonSQU/21percent'&&
                             [...links,logo,...controls].every(e=>inside(e,toolbar)&&box(e).height>=44&&e.scrollWidth<=e.clientWidth+1&&e.scrollHeight<=e.clientHeight+1)&&
                             links.every((e,i)=>inside(e,nav)&&(i===0||box(links[i-1]).right<=box(e).left+1));
                     })();
@@ -565,7 +565,7 @@ with tempfile.TemporaryDirectory() as tmp:
                     open_theme("dark")
                     wait_for("!!document.querySelector('.reader-open')", "library without preview module")
                     dev.evaluate("window.__readerProbe=document.querySelector('.reader-open'); window.__readerProbe.click(); true")
-                    wait_for("document.getElementById('reader').open && document.getElementById('reader-body').dataset.previewState==='error' && !document.getElementById('reader-body').hasAttribute('aria-busy') && document.getElementById('reader-source').href.startsWith('https://github.com/Sashido01/21percent/blob/main/')", "failed preview keeps original link")
+                    wait_for("document.getElementById('reader').open && document.getElementById('reader-body').dataset.previewState==='error' && !document.getElementById('reader-body').hasAttribute('aria-busy') && document.getElementById('reader-source').href.startsWith('https://github.com/TalonSQU/21percent/blob/main/')", "failed preview keeps original link")
                     dev.evaluate("document.getElementById('reader-close').click(); true")
                     wait_for("!document.getElementById('reader').open && document.activeElement===window.__readerProbe", "failed preview focus return")
                     print("PASS: optional preview network failure, original link and focus return", flush=True)
