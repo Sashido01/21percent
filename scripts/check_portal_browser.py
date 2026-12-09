@@ -419,7 +419,7 @@ with tempfile.TemporaryDirectory() as tmp:
                     });
                     const panoramaAspectOk=!framed||(()=>{
                         const p=getComputedStyle(home,'::after');
-                        return lightTheme?p.backgroundSize==='100% 100%':p.backgroundSize==='auto 100%'&&p.backgroundPosition==='0% 100%';
+                        return lightTheme?p.backgroundSize==='100% 100%'&&fade(p)&&p.maskImage.includes('rgb(0, 0, 0) 24px')&&p.maskImage.includes('calc(100% - 24px)'):p.backgroundSize==='auto 100%'&&p.backgroundPosition==='0% 100%'&&p.maskImage.includes('72px');
                     })();
                     const edgeOk=!home||(()=>{
                         const more=home.querySelector('.signal-home-more'),p=getComputedStyle(more,'::before');
