@@ -669,6 +669,16 @@ body{background:radial-gradient(ellipse at 86% 0%,#A970FF12,transparent 46rem),v
  .signal-home .constellation-copy .constellation-status{font-size:12px}
  .signal-home .constellation-map[data-layout=signal-room] .constellation-node::after{font-size:18px;width:18px;height:18px;line-height:18px;text-align:center;right:9px}
 }
+/* Let the five landscape illustrations merge into the scene; keep copy opaque and MAXIMUS unchanged. */
+@media(min-width:1440px){
+ .signal-home .constellation-map[data-layout=signal-room] .constellation-node:not([data-component=maximus]):not(:hover):not(:focus-visible)::before{
+  border-left-color:transparent;
+  background:linear-gradient(100deg,transparent 0%,color-mix(in srgb,var(--scene-panel) 18%,transparent) 25%,var(--scene-panel) 47%)
+ }
+ :root[data-theme=light] .signal-home .constellation-map[data-layout=signal-room] .constellation-node:not([data-component=maximus]):not(:hover):not(:focus-visible)::before{
+  background:linear-gradient(100deg,transparent 0%,color-mix(in srgb,var(--scene-panel) 28%,transparent) 25%,var(--scene-panel) 47%)
+ }
+}
 /* Side scenery belongs to the landscape, not to the rectangular content shell.
    Fade only decorative surfaces; preserve all hit areas and map coordinates. */
 @media(min-width:769px){
