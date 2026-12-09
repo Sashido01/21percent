@@ -718,6 +718,11 @@ body{background:radial-gradient(ellipse at 86% 0%,#A970FF12,transparent 46rem),v
   mask-image:linear-gradient(to right,transparent,#000 18px,#000 calc(100% - 24px),transparent)
  }
 }
+/* The dark original has a small left ridge, not a full-width mountain panorama.
+   Keep the fragment proportional as the viewport grows; light retains the continuous landscape. */
+@media(min-width:1440px){
+ :root[data-theme=dark] .signal-home::after{background-size:auto 100%;background-position:left bottom}
+}
 /* The scene must not become a rounded rectangle immediately below 1440px.
    Extend only the decorative canvas; keep the existing content shell and hit areas. */
 @media(min-width:1200px){
