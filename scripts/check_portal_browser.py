@@ -339,14 +339,15 @@ with tempfile.TemporaryDirectory() as tmp:
                     })();
                     const coreLightOk=!framed||(()=>{
                         const mark=core.querySelector('.constellation-core-mark'),r=box(mark),top=getComputedStyle(mark,'::before'),reflection=getComputedStyle(mark,'::after'),light=document.documentElement.dataset.theme==='light';
-                        const height=parseFloat(reflection.height),bottom=r.bottom-parseFloat(reflection.bottom);
+                        const scale=innerWidth>=1840?1.025:1;
+                        const height=parseFloat(reflection.height),bottom=r.bottom-parseFloat(reflection.bottom)*scale;
                         return top.backgroundImage.includes('18px 45px')&&top.backgroundSize.includes('4px 84px')&&
                             reflection.backgroundImage.includes(light?'rgba(233, 245, 81,':'rgba(229, 255, 129,')&&
                             reflection.backgroundImage.split('linear-gradient(').length===4&&
                             reflection.backgroundSize.includes('6px 76%')&&reflection.backgroundSize.includes(light?'4px 60%':'3px 60%')&&(reflection.backgroundImage.endsWith('rgba(0, 0, 0, 0) 62%)')||reflection.backgroundImage.endsWith('transparent 62%)'))&&
                             top.pointerEvents==='none'&&reflection.pointerEvents==='none'&&reflection.zIndex==='-1'&&reflection.position==='absolute'&&
                             parseFloat(reflection.left)===0&&parseFloat(reflection.right)===0&&Math.abs(height-80)<=1&&
-                            bottom<=box(home.querySelector('.signal-home-shortcuts')).top-4&&bottom-height>=r.bottom-81&&
+                            bottom<=box(home.querySelector('.signal-home-shortcuts')).top-4&&bottom-height*scale>=r.bottom-81&&
                             r.left>=box(nodes[0]).right&&r.right<=box(nodes[1]).left;
                     })();
                     const mascotFinishOk=!framed||(()=>{
@@ -454,7 +455,8 @@ with tempfile.TemporaryDirectory() as tmp:
                             return r.top>=prev.bottom-1&&step>=125&&step<=140;
                         });
                         return box(map).height>=400&&box(map).height<=425&&
-                            Math.abs(mid.width-320)<=1&&Math.abs(mid.height-400)<=1&&
+                            Math.abs(mid.width-(innerWidth>=1840?328:320))<=1&&Math.abs(mid.height-(innerWidth>=1840?410:400))<=1&&
+                            inside(core.querySelector('.constellation-core-mark'),map)&&inside(coreArt,map)&&
                             fits(column([0,2,4]))&&fits(column([1,3,5]));
                     })();
                     const enduranceTitleOk=()=>{
@@ -562,7 +564,7 @@ with tempfile.TemporaryDirectory() as tmp:
                     open_theme(theme)
                     wait_for(themed_art_decoded, "home themed art decode "+theme)
                     wait_for(shortcuts_decoded, "home shortcut sprite decode "+theme)
-                    for width in (320,390,768,1024,1199,1200,1256,1439,1440,1680,1920):
+                    for width in (320,390,768,1024,1199,1200,1256,1439,1440,1680,1839,1840,1920):
                         dev.call("Emulation.setDeviceMetricsOverride",width=width,height=900,deviceScaleFactor=1,mobile=False)
                         dev.evaluate("window.scrollTo({top:0,behavior:'instant'}); true")
                         wait_for("innerWidth==="+str(width)+" && "+scene_geometry,"home scene geometry "+theme+" "+str(width))
@@ -585,7 +587,7 @@ with tempfile.TemporaryDirectory() as tmp:
                     wait_for("location.pathname.endsWith('/universe/') && location.hash==='#component-arena' && document.getElementById('component-arena').open", "home map planned direction details")
                 dev.call("Emulation.clearDeviceMetricsOverride")
                 dev.evaluate("localStorage.removeItem('21percent.theme'); true")
-                print("PASS: opening scene, direct links and planned details in both themes at eleven widths",flush=True)
+                print("PASS: opening scene, direct links and planned details in both themes at thirteen widths",flush=True)
                 # A missing optional preview must not prevent the portal or original link from working.
                 dev.call("Network.enable")
                 dev.call("Network.setCacheDisabled", cacheDisabled=True)
