@@ -416,11 +416,13 @@ with tempfile.TemporaryDirectory() as tmp:
                         const more=home.querySelector('.signal-home-more'),p=getComputedStyle(more,'::before');
                         if(!framed)return p.backgroundImage==='none';
                         const r=box(more),w=parseFloat(p.width),h=parseFloat(p.height),right=r.right-parseFloat(p.right),top=r.top+parseFloat(p.top);
+                        const shortcuts=[...home.querySelectorAll('.signal-shortcut')].map(box),lastRight=Math.max(...shortcuts.map(e=>e.right));
                         const url=new URL('portal/signal-room/edge-'+document.documentElement.dataset.theme+'.webp',location.href).href;
                         return p.backgroundImage.includes(url)&&performance.getEntriesByName(url,'resource').some(e=>e.initiatorType==='css')&&
                             p.pointerEvents==='none'&&p.position==='absolute'&&p.zIndex==='-1'&&getComputedStyle(more).isolation==='isolate'&&
-                            w===134&&h===74&&Math.abs(parseFloat(p.right)+viewportBleed)<=.1&&fade(p)&&right<=document.documentElement.clientWidth+1&&document.documentElement.clientWidth-right<=17&&right-w>=r.left&&
-                            top>=Math.max(...[...home.querySelectorAll('.signal-shortcut')].map(e=>box(e).bottom))-1&&
+                            w===134&&h===74&&Math.abs(parseFloat(p.right)+localBleed)<=.1&&fade(p)&&right<=document.documentElement.clientWidth+1&&right-w>=r.left&&
+                            Math.abs(r.right-lastRight)<=1&&right>=lastRight-1&&right-lastRight<=localBleed+1&&lastRight-(right-w)>=w-48-1&&
+                            top>=Math.max(...shortcuts.map(e=>e.bottom))-1&&
                             top+h<=Math.min(...discoverLinks.map(e=>box(e).top))+1;
                     })();
                     const edgeFadeOk=!home||innerWidth<769||(()=>{
