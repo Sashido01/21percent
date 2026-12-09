@@ -309,7 +309,9 @@ with tempfile.TemporaryDirectory() as tmp:
                     })();
                     const hierarchyOk=!framed||(
                         shortcutArt.every(e=>{const a=e.closest('a'),copy=a.children[1],arrow=a.querySelector('.signal-shortcut-arrow');
-                            return box(e).width/box(a).width>=.38&&box(e).right<=box(copy).left&&inside(copy,a)&&box(copy.lastElementChild).bottom<=box(arrow).top+1;})&&
+                            const title=copy.querySelector('strong'),desc=copy.lastElementChild;
+                            return box(e).width/box(a).width>=.38&&box(e).right<=box(copy).left&&inside(copy,a)&&inside(title,copy)&&inside(desc,copy)&&copy.scrollWidth<=copy.clientWidth+1&&box(desc).bottom<=box(arrow).top+1&&
+                                (innerWidth<1680||(getComputedStyle(title).fontSize==='21px'&&getComputedStyle(desc).fontSize==='14px'));})&&
                         [...document.querySelectorAll('.portal-header .nav a')].every(a=>parseFloat(getComputedStyle(a).fontSize)>=15&&a.scrollWidth<=a.clientWidth+1&&a.scrollHeight<=a.clientHeight+1)&&
                         nodes.every(n=>parseFloat(getComputedStyle(n.querySelector('.constellation-copy .micro')).fontSize)>=17));
                     const headerAlignOk=!framed||(()=>{

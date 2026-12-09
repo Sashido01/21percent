@@ -681,6 +681,11 @@ body{background:radial-gradient(ellipse at 86% 0%,#A970FF12,transparent 46rem),v
  .signal-home .constellation-node[data-component=arena] .constellation-copy strong{font-size:15.5px}
  .signal-home .constellation-copy .constellation-status{font-size:13px}
 }
+/* Readable shortcut hierarchy on Full HD without changing the map geometry. */
+@media(min-width:1680px){
+ .signal-home .signal-shortcut:not([role=group])>span:nth-child(2)>strong{font-size:21px}
+ .signal-home .signal-shortcut:not([role=group])>span:nth-child(2)>span{font-size:14px}
+}
 /* Let the five landscape illustrations merge into the scene; keep copy opaque and MAXIMUS unchanged. */
 @media(min-width:1440px){
  .signal-home .constellation-map[data-layout=signal-room] .constellation-node:not([data-component=maximus]):not(:hover):not(:focus-visible)::before{
