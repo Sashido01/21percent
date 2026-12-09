@@ -464,7 +464,7 @@ body{background:radial-gradient(ellipse at 86% 0%,#A970FF12,transparent 46rem),v
    Paint the side margins without expanding the document's scrollable area. */
 @media(min-width:1440px){
  /* One shared horizontal composition axis for the portal toolbar and opening. */
- :root{--signal-wide-extra:clamp(0px,calc((100vw - 1440px) * .5),240px);--signal-wide-width:calc(1344px + var(--signal-wide-extra))}
+ :root{--signal-wide-extra:calc(clamp(0px,calc((100vw - 1440px) * .5),240px) + clamp(0px,calc((100vw - 1840px) * 1.5),120px));--signal-wide-width:calc(1344px + var(--signal-wide-extra))}
  :root[data-page=portal] .portal-header .top-inner{width:var(--signal-wide-width)}
  .signal-home{
   --scene-content-extra:var(--signal-wide-extra);
@@ -663,9 +663,10 @@ body{background:radial-gradient(ellipse at 86% 0%,#A970FF12,transparent 46rem),v
 }
 /* Strengthen existing wire halos without changing paths or adding filters. */
 @media(min-width:1440px){
- .signal-home .scene-route .scene-halo{stroke-width:13;opacity:.32}
+ .signal-home .scene-route .scene-halo{stroke-width:13;opacity:.36}
+ .signal-home .scene-route .scene-wire{stroke-width:3}
  .signal-home .scene-route .scene-wire-highlight{stroke-width:1.4}
- :root[data-theme=light] .signal-home .scene-route .scene-halo{opacity:.23}
+ :root[data-theme=light] .signal-home .scene-route .scene-halo{opacity:.26}
 }
 /* Keep the real map labels legible without moving the card or its art. */
 @media(min-width:1440px){
@@ -720,7 +721,7 @@ body{background:radial-gradient(ellipse at 86% 0%,#A970FF12,transparent 46rem),v
  .signal-home{
   --scene-viewport-bleed:max(0px,calc((100vw - var(--scene-content-width))/2 - 8px));
   --scene-local-bleed:min(48px,var(--scene-viewport-bleed));
-  --scene-terrain-bleed:min(72px,var(--scene-viewport-bleed));
+  --scene-terrain-bleed:max(0px,min(48px,calc(var(--scene-viewport-bleed) - 24px)));
   --scene-panorama-bleed:min(calc((1960px - var(--scene-content-width))/2),var(--scene-viewport-bleed));
   --panorama-height:clamp(140px,calc(140px + (var(--scene-content-width) + 2 * var(--scene-panorama-bleed) - 1424px) * .097222),192px)
  }
@@ -789,6 +790,18 @@ body{background:radial-gradient(ellipse at 86% 0%,#A970FF12,transparent 46rem),v
  .signal-home .signal-home-intro .actions .button{min-height:48px;font-size:13.5px}
  .signal-home .signal-value{grid-template-columns:20px minmax(0,1fr)}
  .signal-home .signal-value svg{width:20px;height:20px;stroke-width:1.8}
+}
+/* Full HD: use the wider canvas for real content, not empty side margins.
+   Limit the map to preserve its core-to-map ratio and the existing hit areas. */
+@media(min-width:1840px){
+ .signal-landing{grid-template-columns:minmax(0,1fr) minmax(0,min(1196px,74%))}
+ .signal-home .signal-home-intro h1{max-width:420px;font-size:40px}
+ .signal-home .signal-home-lead{max-width:420px;font-size:17px}
+ .signal-home .signal-shortcut:not([role=group]){grid-template-columns:minmax(0,min(46%,166px)) minmax(0,1fr)}
+}
+@media(min-width:1920px){
+ .signal-home .signal-shortcut:not([role=group])>span:nth-child(2)>strong{font-size:23px}
+ .signal-home .signal-shortcut:not([role=group])>span:nth-child(2)>span{font-size:15px}
 }
 @media(max-width:1100px){.signal-home-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.signal-home-shortcuts{grid-template-columns:1fr}.signal-shortcut{min-height:78px}.signal-home-intro .actions .button{flex:1 1 144px}}
