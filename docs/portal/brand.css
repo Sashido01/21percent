@@ -730,6 +730,11 @@ body{background:radial-gradient(ellipse at 86% 0%,#A970FF12,transparent 46rem),v
   mask-image:linear-gradient(to right,transparent,#000 18px,#000 calc(100% - 24px),transparent)
  }
 }
+/* The continuous light panorama should reach the sides of the wide scene.
+   Retain a narrow soft edge instead of fading away a broad strip of terrain. */
+@media(min-width:1440px){
+ :root[data-theme=light] .signal-home::after{mask-image:linear-gradient(to right,transparent,#000 24px,#000 calc(100% - 24px),transparent)}
+}
 /* The dark original has a small left ridge, not a full-width mountain panorama.
    Keep the fragment proportional as the viewport grows; light retains the continuous landscape. */
 @media(min-width:1440px){
