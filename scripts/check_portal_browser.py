@@ -396,6 +396,7 @@ with tempfile.TemporaryDirectory() as tmp:
                             beam.backgroundSize.includes('4px 84px')&&beam.pointerEvents==='none'&&
                             Math.abs(parseFloat(panorama.height)-panoramaHeight)<=.1&&
                             Math.abs(parseFloat(getComputedStyle(home.querySelector('.signal-home-values'),'::before').left)+viewportBleed)<=.1&&
+                            (innerWidth<1920||Math.abs(parseFloat(getComputedStyle(home).paddingBottom)-panoramaHeight-8)<=.1)&&
                             box(home).bottom<=1005+panoramaHeight-140;
                     })();
                     const mediumCanvasOk=!home||innerWidth<1200||innerWidth>=1440||(()=>{
