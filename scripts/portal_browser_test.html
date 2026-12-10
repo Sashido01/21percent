@@ -389,7 +389,8 @@ async function run(){
      contrast:ratio(ts.color,hs.backgroundColor)>=4.5&&ratio(ss.color,bodyStyle.backgroundColor)>=4.5&&(theme!=='light'||hs.backgroundColor!=='rgb(255, 255, 255)'),
      footer:d.querySelector('footer.footer').getBoundingClientRect().bottom+w.scrollY>=w.innerHeight-2,
      menu:menuLinks.every(a=>a.getBoundingClientRect().height>=44&&a.getBoundingClientRect().width>=44),
-     header:!overlap(hr,head.getBoundingClientRect())
+     header:!overlap(hr,head.getBoundingClientRect()),
+     logoFrame:id!=='ecosystem'||(()=>{const mark=s.querySelector('.hero-mark'),m=mark.getBoundingClientRect(),p=w.getComputedStyle(mark,'::after'),c=mark.closest('.hero-content').getBoundingClientRect(),svg=mark.querySelector('svg').getBoundingClientRect();return m.left+parseFloat(p.left)>=c.left-1&&m.right-parseFloat(p.right)<=c.right+1&&contained(svg,m)&&parseFloat(p.left)===-7&&parseFloat(p.right)===-7&&p.pointerEvents==='none';})()
     };
     const failed=Object.keys(verdicts).filter(key=>!verdicts[key]);
     if(failed.length){

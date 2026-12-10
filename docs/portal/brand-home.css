@@ -1061,6 +1061,10 @@ body{background:radial-gradient(ellipse at 86% 0%,#A970FF12,transparent 46rem),v
  :root[data-page=portal] #ecosystem :is(.hero,.hero-content,.map-stack,.universe-grid,.universe-card,.universe-copy,.index-strip,.index-strip>div,.section-head>div){min-width:0;max-width:100%}
  :root[data-page=portal] #ecosystem :is(.index-strip strong,.index-strip .micro,.universe-copy h3,.universe-copy .micro,.universe-copy p){overflow-wrap:anywhere}
  :root[data-page=portal] #ecosystem .index-strip>div{grid-template-columns:minmax(0,1fr)}
+ /* brand-motion.css paints the terminal lock frame 7px outside hero-mark.
+    Reserve that space even when its opacity is zero; keep the animation intact. */
+ :root[data-page=portal] #ecosystem .hero-mark{width:min(calc(100% - 14px),520px);margin-inline:7px}
+
  @media(max-width:760px){
   :root[data-page=portal] #ecosystem .hero{grid-template-columns:minmax(0,1fr)}
   :root[data-page=portal] #ecosystem .index-strip>div{padding-inline:10px}
