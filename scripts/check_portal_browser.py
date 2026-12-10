@@ -177,14 +177,15 @@ with tempfile.TemporaryDirectory() as tmp:
                     const field=map.querySelector('.scene-field'),coreArt=core.querySelector('.constellation-core-art');
                     const desktop=innerWidth>=1000,mid=box(coreArt),home=map.closest('.signal-home');
                     const compactDesktop=!!home&&innerWidth>=1440&&innerHeight<=1080;
-                    const compactMobile=!!home&&innerWidth<=768;
+                    const compactMobile=!!home&&innerWidth<=1199;
+                    const compactLandscape=compactMobile&&innerWidth>=769&&innerHeight<=500;
                     const contentExtra=Math.max(0,Math.min(240,(innerWidth-1440)*.5))+Math.max(0,Math.min(120,(innerWidth-1840)*1.5)),contentWidth=1344+contentExtra;
                     const mediumBleed=Math.max(0,(innerWidth-Math.min(1320,innerWidth-64))/2-8);
                     const viewportBleed=Math.max(0,(innerWidth-contentWidth)/2-8),localBleed=Math.min(48,viewportBleed),terrainBleed=Math.max(0,Math.min(48,viewportBleed-24)),panoramaBleed=Math.min((1960-contentWidth)/2,viewportBleed),originalPanoramaHeight=Math.max(140,Math.min(192,140+(contentWidth+2*panoramaBleed-1424)*.097222)),panoramaHeight=compactDesktop?Math.min(originalPanoramaHeight,Math.max(44,innerHeight-856)):originalPanoramaHeight;
                     const fade=s=>s.maskImage.startsWith('linear-gradient(')&&s.maskImage.includes('rgba(0, 0, 0, 0)');
                     const targets={maximus:'#mascot',arena:'universe/#component-arena',endurance:'#research',matrix:'#practice',zion:'universe/#component-zion',oasis:'oasis/'};
                     const openingOk=!home||(document.querySelector('#main').firstElementChild===home&&(innerWidth<1200||(box(home.querySelector('.signal-home-intro')).right<box(map).left&&box(map).bottom<=innerHeight+1)));
-                    const layoutOk=!desktop||nodes.every((node,i)=>i%2===0?box(node).right<mid.left:box(node).left>mid.right)&&mid.height>=2.1*Math.max(...nodes.map(n=>box(n.querySelector('.constellation-art')).height));
+                    const layoutOk=compactMobile||!desktop||nodes.every((node,i)=>i%2===0?box(node).right<mid.left:box(node).left>mid.right)&&mid.height>=2.1*Math.max(...nodes.map(n=>box(n.querySelector('.constellation-art')).height));
                     const terrainUrl=new URL((home?'portal/':'../portal/')+'signal-room/environment-'+document.documentElement.dataset.theme+'.webp',location.href).href;
                     const terrainStyle=home&&innerWidth>=1200?getComputedStyle(map,'::before'):getComputedStyle(field);
                     const terrainOk=innerWidth>=769?terrainStyle.backgroundImage.includes(terrainUrl)&&performance.getEntriesByName(terrainUrl,'resource').some(e=>e.initiatorType==='css')&&[...field.querySelectorAll('.scene-land-far,.scene-land-mid,.scene-land-near')].every(e=>getComputedStyle(e).display==='none')&&(!home||innerWidth<1200||(terrainStyle.pointerEvents==='none'&&Math.abs(parseFloat(terrainStyle.right)+(innerWidth>=1440?terrainBleed:mediumBleed))<=.1&&fade(terrainStyle)&&parseFloat(terrainStyle.top)===(innerWidth>=1440?-20:-8)&&parseFloat(terrainStyle.bottom)===-28&&getComputedStyle(field).backgroundImage==='none')):getComputedStyle(field).backgroundImage==='none'&&[...field.querySelectorAll('.scene-land-far,.scene-land-mid,.scene-land-near')].every(e=>getComputedStyle(e).display!=='none');
@@ -196,7 +197,7 @@ with tempfile.TemporaryDirectory() as tmp:
                             Math.abs(parseFloat(terrainStyle.right)+terrainBleed)<=.1&&right<=viewport+1&&right>=box(map).right&&terrainBleed<=48&&sideStart<=arena.right+8&&sideEnd>=arena.right-8&&fade(terrainStyle)&&terrainStyle.maskImage.includes('rgb(0, 0, 0) 36px')&&terrainStyle.maskImage.includes('calc(100% - 12px)')&&terrainStyle.pointerEvents==='none';
                     })();
                     const panoramaUrl=new URL('portal/signal-room/panorama-'+document.documentElement.dataset.theme+'.webp',location.href).href;
-                    const panoramaOk=!home||(innerWidth>=769?getComputedStyle(home,'::after').backgroundImage.includes(panoramaUrl)&&getComputedStyle(home,'::after').pointerEvents==='none'&&performance.getEntriesByName(panoramaUrl,'resource').some(e=>e.initiatorType==='css')&&box(home).bottom-box(home.querySelector('.signal-home-more')).bottom>=parseFloat(getComputedStyle(home,'::after').height):getComputedStyle(home,'::after').backgroundImage==='none');
+                    const panoramaOk=!home||(!compactMobile&&innerWidth>=769?getComputedStyle(home,'::after').backgroundImage.includes(panoramaUrl)&&getComputedStyle(home,'::after').pointerEvents==='none'&&performance.getEntriesByName(panoramaUrl,'resource').some(e=>e.initiatorType==='css')&&box(home).bottom-box(home.querySelector('.signal-home-more')).bottom>=parseFloat(getComputedStyle(home,'::after').height):getComputedStyle(home,'::after').backgroundImage==='none');
                     const lightWires=[...field.querySelectorAll('.scene-route')].every(g=>{const paths=[...g.querySelectorAll('path')];return paths.length===3&&paths.every(p=>p.getAttribute('d')===paths[0].getAttribute('d')&&getComputedStyle(p).d===getComputedStyle(paths[0]).d);});
                     const lightTheme=document.documentElement.dataset.theme==='light';
                     const wireColor=(id)=>getComputedStyle(field.querySelector('.scene-route-'+id)).getPropertyValue('--wire').trim().toUpperCase();
@@ -467,7 +468,7 @@ with tempfile.TemporaryDirectory() as tmp:
                             top>=Math.max(...shortcuts.map(e=>e.bottom))-1&&
                             top+h<=Math.min(...discoverLinks.map(e=>box(e).top))+1;
                     })();
-                    const edgeFadeOk=!home||innerWidth<769||(()=>{
+                    const edgeFadeOk=!home||compactMobile||innerWidth<769||(()=>{
                         const panorama=getComputedStyle(home,'::after');
                         if(!fade(panorama)||panorama.pointerEvents!=='none')return false;
                         if(innerWidth<1200)return true;
@@ -510,10 +511,11 @@ with tempfile.TemporaryDirectory() as tmp:
                         const hidden=[...home.querySelectorAll('.signal-home-shortcuts a,.signal-home-intro .actions a,.signal-scroll-cue'),...nav.querySelectorAll('a')].filter(a=>!visible(a));
                         const navShown=[...nav.querySelectorAll('a')].filter(visible).map(a=>a.getAttribute('href'));
                         const duplicate=hidden.every(a=>{const h=a.getAttribute('href');return !visible(a)&&(hrefs.has(h)||(['#signal-home-map','#signal-home-discover'].includes(h)&&visible(document.querySelector(h))));});
-                        const cards=[...nodes,core],rects=cards.map(box),columns=innerWidth>=600?3:2;
+                        const cards=[...nodes,core],rects=cards.map(box),columns=compactLandscape?4:innerWidth>=600?3:2;
                         const overlap=(a,b)=>Math.min(a.right,b.right)-Math.max(a.left,b.left)>1&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1;
                         return required.every(h=>hrefs.has(h))&&duplicate&&navShown.join(',')==='#constellation,#library,#projects,#community'&&getComputedStyle(nav).gridTemplateColumns.split(' ').length===4&&
                             getComputedStyle(map).gridTemplateColumns.split(' ').length===columns&&
+                            (!compactLandscape||getComputedStyle(core).gridColumnStart==='1'&&getComputedStyle(core).gridRowStart==='1'&&box(core).height>box(nodes[0]).height)&&
                             rects.every((r,i)=>rects.slice(i+1).every(s=>!overlap(r,s)))&&
                             nodes.every(n=>{const copy=n.querySelector('.constellation-copy');const art=n.querySelector('.constellation-art'),labels=[...copy.children];return box(n).height>=44&&box(n).width>=44&&inside(copy,n)&&copy.scrollWidth<=copy.clientWidth+1&&copy.scrollHeight<=copy.clientHeight+1&&labels.every(e=>inside(e,n)&&!overlap(box(e),box(art)));})&&
                             links.every(a=>box(a).height>=44&&box(a).width>=44&&a.scrollWidth<=a.clientWidth+1&&a.scrollHeight<=a.clientHeight+1)&&
@@ -629,7 +631,7 @@ with tempfile.TemporaryDirectory() as tmp:
                         print("SIGNAL_HOME_VIEWPORT "+json.dumps(detail,ensure_ascii=False),flush=True)
                         if detail["overflowY"]>1 or detail["overflowX"]>1 or not all(x["box"][1]>=-1 and x["box"][1]+x["box"][3]<=height+1 and x["box"][3]>=44 for x in detail["links"]) or "не индивидуальная инвестиционная рекомендация" not in detail["warning"]:
                             raise RuntimeError("Compact desktop viewport failed "+theme+" "+str(width))
-                    for width,height,limit in ((320,568,300),(320,800,80),(360,640,200),(390,844,1),(430,932,1),(768,1024,1)):
+                    for width,height,limit in ((320,568,300),(320,800,80),(360,640,200),(390,844,1),(430,932,1),(768,1024,1),(820,1180,1),(844,390,120),(1024,768,1),(1199,900,1)):
                         dev.call("Emulation.setDeviceMetricsOverride",width=width,height=height,deviceScaleFactor=1,mobile=False)
                         dev.evaluate("window.scrollTo({top:0,behavior:'instant'}); true")
                         wait_for("innerWidth==="+str(width)+" && innerHeight==="+str(height)+" && "+scene_geometry,"compact mobile scene "+theme+" "+str(width)+"x"+str(height))
