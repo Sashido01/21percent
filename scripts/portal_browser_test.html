@@ -394,7 +394,35 @@ async function run(){
     const failed=Object.keys(verdicts).filter(key=>!verdicts[key]);
     if(failed.length){
      const boundary=s.getBoundingClientRect(),overflow=[...s.querySelectorAll('*')].filter(e=>e.getClientRects().length&&e.getBoundingClientRect().right>boundary.right+1).slice(0,12).map(e=>({tag:e.tagName,id:e.id,className:e.getAttribute('class'),rect:e.getBoundingClientRect().toJSON(),client:e.clientWidth,scroll:e.scrollWidth}));
-     screenFailures.push({theme,width,id,failed,viewport:{inner:w.innerWidth,client:d.documentElement.clientWidth,scroll:d.documentElement.scrollWidth,y:w.scrollY},section:{rect:boundary.toJSON(),client:s.clientWidth,scroll:s.scrollWidth},header:hr.toJSON(),head:head.getBoundingClientRect().toJSON(),title:r.toJSON(),contrast:[ratio(ts.color,hs.backgroundColor),ratio(ss.color,bodyStyle.backgroundColor)],overflow});
+     // A border box can fit while its text, pseudo-element or descendant ink
+     // produces scroll overflow. Isolate in the live browser, not by guessing CSS.
+     const describe=e=>({tag:e.tagName,id:e.id,cls:e.getAttribute('class'),rect:e.getBoundingClientRect().toJSON(),client:e.clientWidth,scroll:e.scrollWidth});
+     const intrinsic=[s,...s.querySelectorAll('*')].filter(e=>e.getClientRects().length&&e.clientWidth>0&&e.scrollWidth>e.clientWidth+1).slice(0,20).map(describe);
+     const textOverflow=[],walker=d.createTreeWalker(s,w.NodeFilter.SHOW_TEXT),range=d.createRange();
+     while(walker.nextNode()){
+      const n=walker.currentNode;if(!n.textContent.trim()||!n.parentElement.getClientRects().length)continue;
+      range.selectNodeContents(n);
+      for(const q of range.getClientRects())if(q.right>boundary.right+1||q.left<boundary.left-1){
+       textOverflow.push({text:n.textContent.trim().slice(0,100),parent:describe(n.parentElement),rect:q.toJSON()});
+       break;
+      }
+     }
+     // Reversible subtree probes measure actual scroll width before/after hiding
+     // one branch, restoring its complete inline style in finally. Diagnostic only.
+     const isolate=(parent,depth=0)=>{
+      if(depth>4)return [];
+      const before=s.scrollWidth,result=[];
+      for(const e of [...parent.children].filter(e=>e.getClientRects().length)){
+       const attr=e.getAttribute('style');let after;
+       try{e.style.setProperty('display','none','important');after=s.scrollWidth;}
+       finally{if(attr===null)e.removeAttribute('style');else e.setAttribute('style',attr);}
+       if(after<before-1)result.push({element:describe(e),before,after,children:isolate(e,depth+1)});
+      }
+      return result;
+     };
+     const isolation=failed.includes('horizontal')?isolate(s):[];
+     const restored=s.scrollWidth;
+     screenFailures.push({theme,width,id,failed,viewport:{inner:w.innerWidth,client:d.documentElement.clientWidth,scroll:d.documentElement.scrollWidth,y:w.scrollY},section:{rect:boundary.toJSON(),client:s.clientWidth,scroll:s.scrollWidth},header:hr.toJSON(),head:head.getBoundingClientRect().toJSON(),title:r.toJSON(),contrast:[ratio(ts.color,hs.backgroundColor),ratio(ss.color,bodyStyle.backgroundColor)],overflow,intrinsic,textOverflow:textOverflow.slice(0,12),isolation,restored});
     }
    }
    logo.click();await tick();check(visibleScreens().join(',')==='constellation'&&w.getComputedStyle(d.body).display!=='flex','return restores unmodified opening '+theme+' '+width);
