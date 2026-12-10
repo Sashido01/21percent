@@ -207,7 +207,7 @@ with tempfile.TemporaryDirectory() as tmp:
                         const word=text.data.split(' ')[0],range=document.createRange(),tops=[];
                         for(let i=0;i<word.length;i++){range.setStart(text,i);range.setEnd(text,i+1);tops.push(range.getBoundingClientRect().top);}
                         const arrow=getComputedStyle(n,'::after'),r=box(n),l=box(label),ax=r.right-parseFloat(arrow.right)-parseFloat(arrow.width),ay=r.top+parseFloat(arrow.top);
-                        return (n.dataset.component==='endurance'||getComputedStyle(title).fontSize===(n.dataset.component==='arena'?(innerWidth>=1680?'15.5px':'14.5px'):(innerWidth>=1680?'16px':'15px')))&&getComputedStyle(status).fontSize===(innerWidth>=1680?'13px':'12px')&&arrow.fontSize==='18px'&&arrow.width==='18px'&&arrow.height==='18px'&&arrow.pointerEvents==='none'&&
+                        return (n.dataset.component==='endurance'||getComputedStyle(title).fontSize===(n.dataset.component==='arena'?(innerWidth>=1920?'16.5px':innerWidth>=1680?'15.5px':'14.5px'):(innerWidth>=1920?'17px':innerWidth>=1680?'16px':'15px')))&&getComputedStyle(status).fontSize===(innerWidth>=1920?'14px':innerWidth>=1680?'13px':'12px')&&(innerWidth<1920||getComputedStyle(label).fontSize==='21px')&&arrow.fontSize==='18px'&&arrow.width==='18px'&&arrow.height==='18px'&&arrow.pointerEvents==='none'&&
                             inside(copy,n)&&inside(title,copy)&&inside(status,copy)&&box(art).right<=box(copy).left+1&&copy.scrollWidth<=copy.clientWidth+1&&copy.scrollHeight<=copy.clientHeight+1&&Math.max(...tops)-Math.min(...tops)<=1&&
                             (l.right<=ax+1||l.top>=ay+18-1||l.bottom<=ay+1);
                     });
@@ -244,7 +244,7 @@ with tempfile.TemporaryDirectory() as tmp:
                                 l>=intro.right+4&&r.right<=copy.left&&t>=box(map).top&&b<=box(map).bottom&&
                                 nodes.filter(n=>n!==el.closest('a')).every(n=>{const q=box(n);return r.right<=q.left||l>=q.right||b<=q.top||t>=q.bottom-1;});
                         };
-                        return (wide?painted(station,-24,-8,-6)&&painted(city,-36,-12,0):getComputedStyle(station).backgroundSize==='116% auto')&&box(city).height>=(wide?118:108)&&
+                        return (wide?painted(station,-24,innerWidth>=1920?-12:-8,innerWidth>=1920?-8:-6)&&painted(city,innerWidth>=1920?-42:-36,-12,0):getComputedStyle(station).backgroundSize==='116% auto')&&box(city).height>=(wide?118:108)&&
                             (!wide||(box(station).width/box(stationNode).width>=.45&&box(station).right<=box(stationCopy).left&&inside(stationCopy,stationNode)&&box(avatar).height>=115&&Math.abs(box(nodes[0]).height-125.4375)<=2&&Math.abs(box(cityNode).height-128)<=2))&&
                             box(city).width/box(cityNode).width>=.48&&box(city).right<=box(cityCopy).left&&inside(cityCopy,cityNode);
                     };
@@ -258,7 +258,7 @@ with tempfile.TemporaryDirectory() as tmp:
                             const word=text.data.split(' ')[0],range=document.createRange(),tops=[];
                             for(let i=0;i<word.length;i++){range.setStart(text,i);range.setEnd(text,i+1);tops.push(range.getBoundingClientRect().top);}
                             const s=getComputedStyle(art),p=getComputedStyle(art,'::before'),r=box(art);
-                            const rise=innerWidth>=1840?7:4,l=r.left-14,t=r.top-rise,b=r.bottom+rise;
+                            const rise=innerWidth>=1920?9:innerWidth>=1840?7:4,l=r.left-14,t=r.top-rise,b=r.bottom+rise;
                             const terminal=box(field.querySelector('.scene-route-'+id+' circle'));
                             return s.backgroundSize==='0px 0px'&&p.backgroundImage===s.backgroundImage&&p.backgroundPosition===s.backgroundPosition&&p.backgroundSize==='auto 100%'&&p.backgroundRepeat==='no-repeat'&&p.pointerEvents==='none'&&p.position==='absolute'&&p.content==='""'&&
                                 parseFloat(p.left)===-14&&parseFloat(p.top)===-rise&&parseFloat(p.bottom)===-rise&&parseFloat(p.right)===0&&
@@ -364,7 +364,9 @@ with tempfile.TemporaryDirectory() as tmp:
                     const mascotFinishOk=!framed||(()=>{
                         const panel=mascot.closest('.signal-shortcut'),bubble=panel.querySelector(':scope > span:nth-child(2) > span:not(.signal-mascot-actions)'),tip=getComputedStyle(bubble,'::before'),ellipse=mascot.querySelector('ellipse'),es=getComputedStyle(ellipse),light=document.documentElement.dataset.theme==='light';
                         const r=box(bubble),a=box(mascot);
-                        return box(mascot).height===142&&inside(mascot,panel)&&inside(bubble,panel)&&
+                        const fullHD=innerWidth>=1920,title=panel.querySelector('strong');
+                        return box(mascot).height===(fullHD?148:142)&&inside(mascot,panel)&&inside(bubble,panel)&&inside(title,panel)&&
+                            (!fullHD||(getComputedStyle(title).fontSize==='22px'&&getComputedStyle(bubble).fontSize==='15px'&&mascotActions.every(link=>getComputedStyle(link).fontSize==='13px')))&&
                             r.left-a.right>=6&&r.left-7>=a.right-1&&
                             es.stroke===(light?'rgb(156, 183, 0)':'rgb(212, 255, 53)')&&es.strokeWidth==='6px'&&es.fill!=='none'&&es.opacity==='0.95'&&es.filter.includes('drop-shadow')&&
                             getComputedStyle(mascot).backgroundImage.includes('42px 12px')&&
@@ -426,7 +428,7 @@ with tempfile.TemporaryDirectory() as tmp:
                         const max=getComputedStyle(nodes[0],'::before');
                         const atmosphere=getComputedStyle(home).getPropertyValue('--scene-atmosphere').toLowerCase();
                         const panels=[...home.querySelectorAll('.signal-shortcut,.signal-discover-link')];
-                        return atmosphere.includes(light?'#d9e5d464':'#0b263a80')&&max.borderTopColor===(light?'rgb(169, 198, 0)':'rgb(199, 248, 0)')&&
+                        return atmosphere.includes(light?'#d9e5d464':'#0b263a80')&&atmosphere.includes(light?'#cee2e860':'#06435644')&&max.borderTopColor===(light?'rgb(169, 198, 0)':'rgb(199, 248, 0)')&&
                             nodes.every(n=>getComputedStyle(n,'::before').boxShadow.includes('inset'))&&
                             panels.every(p=>getComputedStyle(p).boxShadow.includes('inset'))&&
                             panels.length===7;
