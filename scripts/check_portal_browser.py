@@ -176,7 +176,7 @@ with tempfile.TemporaryDirectory() as tmp:
                     const contrast=(a,b)=>{const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
                     const field=map.querySelector('.scene-field'),coreArt=core.querySelector('.constellation-core-art');
                     const desktop=innerWidth>=1000,mid=box(coreArt),home=map.closest('.signal-home');
-                    const compactDesktop=!!home&&innerWidth>=1440&&innerHeight<=1080;
+                    const compactDesktop=!!home&&innerWidth>=1200&&innerHeight<=1080;
                     const compactMobile=!!home&&innerWidth<=1199;
                     const compactLandscape=compactMobile&&innerWidth>=769&&innerHeight<=500;
                     const contentExtra=Math.max(0,Math.min(240,(innerWidth-1440)*.5))+Math.max(0,Math.min(120,(innerWidth-1840)*1.5)),contentWidth=1344+contentExtra;
@@ -623,14 +623,14 @@ with tempfile.TemporaryDirectory() as tmp:
                     wait_for(panorama_decoded, "home panorama decode "+theme)
                     wait_for(horizon_decoded, "home horizon decode "+theme)
                     wait_for(edge_decoded, "home edge decode "+theme)
-                    for width,height in ((1440,900),(1920,1080)):
+                    for width,height,limit in ((1200,900,1),(1256,1069,1),(1280,720,200),(1366,768,160),(1439,1000,1),(1440,900,1),(1920,1080,1)):
                         dev.call("Emulation.setDeviceMetricsOverride",width=width,height=height,deviceScaleFactor=1,mobile=False)
                         dev.evaluate("window.scrollTo({top:0,behavior:'instant'}); true")
                         wait_for("innerWidth==="+str(width)+" && innerHeight==="+str(height)+" && "+scene_geometry,"compact desktop scene "+theme+" "+str(width))
                         detail=dev.evaluate("""(()=>{const root=document.documentElement,home=document.getElementById('constellation'),footer=document.querySelector('footer.footer'),box=e=>{const r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height]},visible=e=>e.getClientRects().length>0;return {theme:root.dataset.theme,width:innerWidth,height:innerHeight,documentHeight:root.scrollHeight,overflowY:Math.max(0,root.scrollHeight-root.clientHeight),overflowX:Math.max(0,root.scrollWidth-root.clientWidth),home:box(home),footer:box(footer),links:[...home.querySelectorAll('a'),...footer.querySelectorAll('a')].filter(visible).map(e=>({href:e.getAttribute('href'),box:box(e)})),warning:footer.querySelector('p').textContent}})()""")
                         print("SIGNAL_HOME_VIEWPORT "+json.dumps(detail,ensure_ascii=False),flush=True)
-                        if detail["overflowY"]>1 or detail["overflowX"]>1 or not all(x["box"][1]>=-1 and x["box"][1]+x["box"][3]<=height+1 and x["box"][3]>=44 for x in detail["links"]) or "не индивидуальная инвестиционная рекомендация" not in detail["warning"]:
-                            raise RuntimeError("Compact desktop viewport failed "+theme+" "+str(width))
+                        if detail["overflowY"]>limit or detail["overflowX"]>1 or not all(x["box"][1]>=-1 and x["box"][1]+x["box"][3]<=height+detail["overflowY"]+1 and x["box"][3]>=44 for x in detail["links"]) or "не индивидуальная инвестиционная рекомендация" not in detail["warning"]:
+                            raise RuntimeError("Compact desktop viewport failed "+theme+" "+str(width)+"x"+str(height)+" limit="+str(limit))
                     for width,height,limit in ((320,568,300),(320,800,80),(360,640,200),(390,844,1),(430,932,1),(768,1024,1),(820,1180,1),(844,390,120),(1024,768,1),(1199,900,1)):
                         dev.call("Emulation.setDeviceMetricsOverride",width=width,height=height,deviceScaleFactor=1,mobile=False)
                         dev.evaluate("window.scrollTo({top:0,behavior:'instant'}); true")
@@ -639,6 +639,17 @@ with tempfile.TemporaryDirectory() as tmp:
                         print("SIGNAL_MOBILE_VIEWPORT "+json.dumps(detail,ensure_ascii=False),flush=True)
                         if detail["overflowY"]>limit or detail["overflowX"]>1 or not all(x["box"][0]>=-1 and x["box"][0]+x["box"][2]<=width+1 and x["box"][1]>=-1 and x["box"][1]+x["box"][3]<=height+detail["overflowY"]+1 and min(x["box"][2:])>=44 for x in detail["links"]) or "не индивидуальная инвестиционная рекомендация" not in detail["warning"]:
                             raise RuntimeError("Compact mobile viewport failed "+theme+" "+str(width)+"x"+str(height)+" limit="+str(limit))
+                    # Reflow at 200% root text size (not a claim about physical device zoom).
+                    dev.call("Emulation.setDeviceMetricsOverride",width=390,height=844,deviceScaleFactor=1,mobile=False)
+                    try:
+                        dev.evaluate("document.documentElement.style.fontSize='200%'; window.scrollTo({top:0,behavior:'instant'}); true")
+                        wait_for("parseFloat(getComputedStyle(document.documentElement).fontSize)>=30 && "+scene_geometry,"mobile enlarged text "+theme)
+                        enlarged=dev.evaluate("""(()=>{const root=document.documentElement,footer=document.querySelector('footer.footer'),link=footer.querySelector('.text-link');link.focus();link.scrollIntoView({block:'end',behavior:'instant'});const r=link.getBoundingClientRect();return {theme:root.dataset.theme,rootFont:getComputedStyle(root).fontSize,overflowX:Math.max(0,root.scrollWidth-root.clientWidth),overflowY:Math.max(0,root.scrollHeight-root.clientHeight),footerReachable:r.top>=-1&&r.bottom<=innerHeight+1,focus:document.activeElement===link}})()""")
+                        print("SIGNAL_ENLARGED_TEXT "+json.dumps(enlarged,ensure_ascii=False),flush=True)
+                        if enlarged["overflowX"]>1 or not enlarged["footerReachable"] or not enlarged["focus"]:
+                            raise RuntimeError("Enlarged text reflow failed "+theme)
+                    finally:
+                        dev.evaluate("document.activeElement?.blur(); document.documentElement.style.removeProperty('font-size'); window.scrollTo({top:0,behavior:'instant'}); true")
                     dev.call("Emulation.setDeviceMetricsOverride",width=390,height=844,deviceScaleFactor=1,mobile=False)
                     for selector,target,screen in (("#signal-home-map [data-component=endurance]","#research","research"),(".signal-discover-link[data-discover=events]","#club-events","community")):
                         open_screen("constellation")
