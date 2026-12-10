@@ -803,6 +803,14 @@ body{background:radial-gradient(ellipse at 86% 0%,#A970FF12,transparent 46rem),v
 @media(min-width:1920px){
  .signal-home .signal-shortcut:not([role=group])>span:nth-child(2)>strong{font-size:23px}
  .signal-home .signal-shortcut:not([role=group])>span:nth-child(2)>span{font-size:15px}
+ /* Full HD: use the wider navigation cells for legible labels without increasing row height. */
+ .signal-home .signal-scroll-cue{font-size:16px}
+ .signal-home .signal-discover-heading h2{font-size:35px;line-height:1}
+ .signal-home .signal-discover-link{grid-template-columns:42px minmax(0,1fr) 24px}
+ .signal-home .signal-discover-link strong{font-size:18px}
+ .signal-home .signal-discover-link>span>span{font-size:14px}
+ .signal-home .signal-discover-link svg{width:42px;height:42px}
+ .signal-home .signal-discover-arrow{font-size:24px}
 }
 @media(max-width:1100px){.signal-home-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.signal-home-shortcuts{grid-template-columns:1fr}.signal-shortcut{min-height:78px}.signal-home-intro .actions .button{flex:1 1 144px}}
