@@ -605,8 +605,10 @@ body{background:radial-gradient(ellipse at 86% 0%,#A970FF12,transparent 46rem),v
  .signal-home .constellation-map[data-layout=signal-room] :is(.constellation-art-arena,.constellation-art-matrix,.constellation-art-oasis)::before{top:-7px;bottom:-7px}
 }
 /* Static pixel trails echo the approved environment; only the wide opening uses them. */
-.scene-signal-trails{display:none;pointer-events:none}
+.scene-signal-trails,.scene-glints{display:none;pointer-events:none}
 @media(min-width:1440px){
+ .signal-home .scene-glints{display:inline;fill:#84E6F4;opacity:.7;filter:drop-shadow(0 0 3px #39D5FF90)}
+ :root[data-theme=light] .signal-home .scene-glints{fill:#6E997D;opacity:.46;filter:none}
  .signal-home .scene-signal-trails{display:inline;fill:#B5FF3D;opacity:.85;filter:drop-shadow(0 0 3px #B5FF3D80)}
  :root[data-theme=light] .signal-home .scene-signal-trails{fill:#94BE00;opacity:.9;filter:drop-shadow(0 0 2px #94BE0050)}
  .signal-home .constellation-map[data-layout=signal-room]::before{filter:saturate(1.13) brightness(1.1)}
@@ -758,7 +760,7 @@ body{background:radial-gradient(ellipse at 86% 0%,#A970FF12,transparent 46rem),v
 /* The dark original has a small left ridge, not a full-width mountain panorama.
    Keep the fragment proportional as the viewport grows; light retains the continuous landscape. */
 @media(min-width:1440px){
- :root[data-theme=dark] .signal-home::after{background-size:auto 100%;background-position:left bottom;mask-image:linear-gradient(to right,transparent,#000 20px,#000 max(calc(100% - 72px),92%),transparent)}
+ :root[data-theme=dark] .signal-home::after{background-size:auto 100%;background-position:left bottom;mask-image:linear-gradient(to right,transparent,#000 20px,#000 max(calc(100% - 72px),92%),transparent);filter:brightness(1.35) saturate(1.15)}
 }
 /* The scene must not become a rounded rectangle immediately below 1440px.
    Extend only the decorative canvas; keep the existing content shell and hit areas. */
