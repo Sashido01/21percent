@@ -336,8 +336,8 @@ with tempfile.TemporaryDirectory() as tmp:
                             const art=shortcutArt[i],arrow=a.querySelector('.signal-shortcut-arrow'),s=getComputedStyle(a);
                             return box(a).height>=144&&box(a).height<=151+contentExtra*.12&&box(art).width>=132&&
                                 parseFloat(s.paddingTop)===7&&s.borderTopColor===rims[i]&&box(arrow).width===28&&box(arrow).height===28&&inside(arrow,a);
-                        })&&Math.abs(box(cue).width-Math.min(1280,box(home).width))<=1&&parseFloat(getComputedStyle(cue).fontSize)===14&&['::before','::after'].every(side=>{const line=getComputedStyle(cue,side);return line.backgroundImage.startsWith('linear-gradient(')&&parseFloat(line.opacity)===.85&&parseFloat(line.height)===1;})&&Math.abs((box(cue).left+box(cue).right-box(home).left-box(home).right)/2)<=1&&
-                            parseFloat(getComputedStyle(h).fontSize)===32&&inside(h,heading)&&box(h).height<=36&&parseFloat(mark.width)===8;
+                        })&&Math.abs(box(cue).width-Math.min(1280,box(home).width))<=1&&parseFloat(getComputedStyle(cue).fontSize)===(innerWidth>=1920?16:14)&&['::before','::after'].every(side=>{const line=getComputedStyle(cue,side);return line.backgroundImage.startsWith('linear-gradient(')&&parseFloat(line.opacity)===.85&&parseFloat(line.height)===1;})&&Math.abs((box(cue).left+box(cue).right-box(home).left-box(home).right)/2)<=1&&
+                            parseFloat(getComputedStyle(h).fontSize)===(innerWidth>=1920?35:32)&&inside(h,heading)&&box(h).height<=36&&parseFloat(mark.width)===8;
                     })();
                     const coreLightOk=!framed||(()=>{
                         const mark=core.querySelector('.constellation-core-mark'),r=box(mark),top=getComputedStyle(mark,'::before'),reflection=getComputedStyle(mark,'::after'),light=document.documentElement.dataset.theme==='light';
@@ -367,8 +367,11 @@ with tempfile.TemporaryDirectory() as tmp:
                         return line.pointerEvents==='none'&&line.position==='absolute'&&parseFloat(line.top)===-9&&parseFloat(line.height)===1&&r.top-9>=cue.bottom&&
                             discoverLinks.every(a=>{
                                 const icon=a.querySelector('svg'),arrow=a.querySelector('.signal-discover-arrow'),copy=a.children[1];
-                                return box(icon).width===38&&box(icon).height===38&&getComputedStyle(icon).strokeWidth==='1.9px'&&
-                                    parseFloat(getComputedStyle(arrow).fontSize)===22&&inside(icon,a)&&inside(arrow,a)&&inside(copy,a)&&
+                                const fullHD=innerWidth>=1920,size=fullHD?42:38,title=copy.querySelector('strong'),description=copy.querySelector('span');
+                                return box(icon).width===size&&box(icon).height===size&&getComputedStyle(icon).strokeWidth==='1.9px'&&
+                                    parseFloat(getComputedStyle(title).fontSize)===(fullHD?18:16)&&parseFloat(getComputedStyle(description).fontSize)===(fullHD?14:12)&&
+                                    inside(title,copy)&&inside(description,copy)&&copy.scrollWidth<=copy.clientWidth+1&&copy.scrollHeight<=copy.clientHeight+1&&
+                                    parseFloat(getComputedStyle(arrow).fontSize)===(fullHD?24:22)&&inside(icon,a)&&inside(arrow,a)&&inside(copy,a)&&
                                     box(icon).right<=box(copy).left&&box(copy).right<=box(arrow).left&&box(a).height>=64&&box(a).height<=66;
                             });
                     })();
