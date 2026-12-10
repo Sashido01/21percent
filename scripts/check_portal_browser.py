@@ -428,7 +428,7 @@ with tempfile.TemporaryDirectory() as tmp:
                     });
                     const panoramaAspectOk=!framed||(()=>{
                         const p=getComputedStyle(home,'::after');
-                        return lightTheme?p.backgroundSize==='100% 100%'&&fade(p)&&p.maskImage.includes('rgb(0, 0, 0) 24px')&&p.maskImage.includes('calc(100% - 24px)'):p.backgroundSize==='auto 100%'&&p.backgroundPosition==='0% 100%'&&p.maskImage.includes('72px');
+                        return lightTheme?p.backgroundSize==='100% 100%'&&fade(p)&&p.maskImage.includes('rgb(0, 0, 0) 12px')&&p.maskImage.includes('calc(100% - 12px)'):p.backgroundSize==='auto 100%'&&p.backgroundPosition==='0% 100%'&&fade(p)&&p.maskImage.includes('rgb(0, 0, 0) 20px')&&p.maskImage.includes('72px');
                     })();
                     const edgeOk=!home||(()=>{
                         const more=home.querySelector('.signal-home-more'),p=getComputedStyle(more,'::before');
@@ -438,7 +438,7 @@ with tempfile.TemporaryDirectory() as tmp:
                         const url=new URL('portal/signal-room/edge-'+document.documentElement.dataset.theme+'.webp',location.href).href;
                         return p.backgroundImage.includes(url)&&performance.getEntriesByName(url,'resource').some(e=>e.initiatorType==='css')&&
                             p.pointerEvents==='none'&&p.position==='absolute'&&p.zIndex==='-1'&&getComputedStyle(more).isolation==='isolate'&&
-                            w===134&&h===74&&Math.abs(parseFloat(p.right)+localBleed)<=.1&&fade(p)&&right<=document.documentElement.clientWidth+1&&right-w>=r.left&&
+                            w===134&&h===74&&Math.abs(parseFloat(p.right)+localBleed)<=.1&&fade(p)&&p.maskImage.includes('rgb(0, 0, 0) 10px')&&p.maskImage.includes('calc(100% - 12px)')&&right<=document.documentElement.clientWidth+1&&right-w>=r.left&&
                             Math.abs(r.right-lastRight)<=1&&right>=lastRight-1&&right-lastRight<=localBleed+1&&lastRight-(right-w)>=w-48-1&&
                             top>=Math.max(...shortcuts.map(e=>e.bottom))-1&&
                             top+h<=Math.min(...discoverLinks.map(e=>box(e).top))+1;
@@ -451,7 +451,7 @@ with tempfile.TemporaryDirectory() as tmp:
                         const r=box(values),left=r.left+parseFloat(horizon.left);
                         const anchored=!framed||(left>=-1&&left<=17&&Math.abs(parseFloat(horizon.left)+viewportBleed)<=.1&&Math.abs(parseFloat(horizon.width)-r.width-viewportBleed)<=1&&
                             (Math.abs(viewportBleed-localBleed)<=.1?horizon.backgroundSize==='100% auto'||horizon.backgroundSize==='calc(100% + 0px) auto':horizon.backgroundSize.startsWith('calc(')&&horizon.backgroundSize.includes('100%')&&horizon.backgroundSize.includes((viewportBleed-localBleed)+'px')));
-                        return anchored&&fade(terrainStyle)&&fade(horizon)&&horizon.maskImage.split('linear-gradient(').length===3&&horizon.maskComposite.split(',')[0].trim()==='intersect'&&horizon.pointerEvents==='none';
+                        return anchored&&fade(terrainStyle)&&fade(horizon)&&(!framed||(horizon.maskImage.includes('rgb(0, 0, 0) 12px')&&horizon.maskImage.includes('calc(100% - 20px)')))&&horizon.maskImage.split('linear-gradient(').length===3&&horizon.maskComposite.split(',')[0].trim()==='intersect'&&horizon.pointerEvents==='none';
                     })();
                     const compactOk=!home||innerWidth<1440||box(map).height<465;
                     const rhythmOk=!framed||(()=>{
