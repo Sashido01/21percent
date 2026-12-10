@@ -876,6 +876,67 @@ body{background:radial-gradient(ellipse at 86% 0%,#A970FF12,transparent 46rem),v
 @media(max-width:520px){.signal-home-shortcuts{grid-template-columns:1fr}.signal-shortcut{min-height:78px}.signal-home-intro .actions .button{flex:1 1 144px}}
 
 
+
+/* N03b: compact phone/tablet home. Use the same native destinations and original
+   illustrations, not a scaled desktop bitmap. Repeated links have visible equivalents
+   in the eight-link navigation or six map nodes. No content/route is removed from DOM.
+   Natural document scrolling remains available for short viewports and text zoom. */
+@media(max-width:768px){
+ @supports selector(:has(*)){
+  :root[data-page=portal] .portal-header .top-inner{gap:4px 8px;padding-block:6px}
+  :root[data-page=portal] .portal-header .top-inner .nav{grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
+  :root[data-page=portal] .portal-header .nav a{min-height:44px;padding:4px 2px;font-size:clamp(.6875rem,3vw,.8125rem)}
+  .signal-home{padding:10px 0 8px;border-radius:12px}
+  .signal-home .signal-landing{gap:8px;align-items:start}
+  .signal-home .signal-home-intro{padding:0}
+  .signal-home-intro .eyebrow{margin:0 0 4px;font-size:.6875rem;letter-spacing:1px}
+  .signal-home-intro h1{font-size:clamp(1.375rem,6vw,1.75rem);line-height:1.12;margin:0 0 6px}
+  .signal-home-lead{font-size:.8125rem;line-height:1.35;margin:0}
+  .signal-home :is(.signal-home-intro .actions,.signal-home-values,.signal-home-shortcuts,.signal-scroll-cue){display:none}
+  .signal-home .constellation-map[data-layout=signal-room]{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:auto;gap:6px;padding:4px;scroll-margin-top:12px}
+  .signal-home .constellation-core{grid-column:1/-1;padding:0;min-height:0}
+  .signal-home .constellation-core-mark{width:64px;padding:0;gap:0}
+  .signal-home .constellation-core-art{width:100%;height:auto}
+  .signal-home .constellation-map[data-layout=signal-room] .constellation-node{
+   width:100%;grid-column:auto;min-height:76px;padding:6px;gap:5px;border-radius:10px;
+   grid-template-columns:40px minmax(0,1fr);align-self:stretch;align-items:center;text-align:left;justify-items:start
+  }
+  .signal-home .constellation-map[data-layout=signal-room] .constellation-node::after{display:none}
+  .signal-home .constellation-map[data-layout=signal-room] .constellation-art,
+  .signal-home .constellation-map[data-layout=signal-room] .constellation-node[data-component=maximus] .constellation-art{width:40px;height:48px;filter:none}
+  .signal-home .constellation-copy{justify-items:start;gap:2px;max-width:100%;padding:0}
+  .signal-home .constellation-copy .micro{font-size:.75rem;letter-spacing:0}
+  .signal-home .constellation-copy strong{font-size:.75rem;line-height:1.2}
+  .signal-home .constellation-copy .constellation-status{font-size:.6875rem;line-height:1.15}
+  .signal-home .signal-home-more{gap:0;padding-top:6px}
+  .signal-home .signal-discover{gap:4px;scroll-margin-top:12px}
+  .signal-home .signal-discover-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .signal-home .signal-discover-heading .eyebrow{margin:0;flex:0 0 42%;line-height:1.2}
+  .signal-home .signal-discover-heading .eyebrow a{min-height:44px;font-size:.6875rem;letter-spacing:0}
+  .signal-home .signal-discover-heading h2{font-size:1.125rem;line-height:1.1}
+  .signal-home .signal-discover-links{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .signal-home .signal-discover-link{grid-template-columns:minmax(0,1fr);justify-items:center;gap:4px;padding:6px 4px;min-height:78px;text-align:center;border-radius:10px}
+  .signal-home .signal-discover-link svg{width:20px;height:20px}
+  .signal-home .signal-discover-link strong{font-size:.75rem;line-height:1.15}
+  .signal-home .signal-discover-link>span>span{font-size:.6875rem;line-height:1.15}
+  .signal-home .signal-discover-arrow{display:none}
+  #main.shell:has(> #constellation.signal-home):not(:has(> section.section:not(#constellation):target, > section.section:not(#constellation) :target)) + .footer{
+   display:grid;grid-template-columns:minmax(0,1fr) minmax(80px,.38fr);align-items:center;gap:8px;padding-block:4px 6px
+  }
+  #main.shell:has(> #constellation.signal-home):not(:has(> section.section:not(#constellation):target, > section.section:not(#constellation) :target)) + .footer .wordmark{display:none}
+  #main.shell:has(> #constellation.signal-home):not(:has(> section.section:not(#constellation):target, > section.section:not(#constellation) :target)) + .footer p{font-size:.75rem;line-height:1.3}
+  #main.shell:has(> #constellation.signal-home):not(:has(> section.section:not(#constellation):target, > section.section:not(#constellation) :target)) + .footer .text-link{display:flex;align-items:center;min-height:44px;min-width:44px;font-size:.75rem;line-height:1.3;overflow-wrap:anywhere}
+ }
+}
+@media(min-width:600px) and (max-width:768px){
+ @supports selector(:has(*)){
+  .signal-home .constellation-map[data-layout=signal-room]{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .signal-home .constellation-core-mark{width:80px}
+  .signal-home .constellation-map[data-layout=signal-room] .constellation-node{grid-template-columns:52px minmax(0,1fr);min-height:84px}
+  .signal-home .constellation-map[data-layout=signal-room] .constellation-art,
+  .signal-home .constellation-map[data-layout=signal-room] .constellation-node[data-component=maximus] .constellation-art{width:52px;height:60px}
+ }
+}
 /* Самопроверка MATRIX: нативное раскрытие, без нового клиентского JavaScript. */
 #practice .practice-exercise{margin-top:12px;padding:12px;border:1px solid var(--subline);border-left:3px solid var(--signal);border-radius:8px;min-width:0;overflow-wrap:anywhere}
 #practice .practice-exercise .micro{color:var(--signal);margin:0 0 6px}
