@@ -940,6 +940,39 @@ body{background:radial-gradient(ellipse at 86% 0%,#A970FF12,transparent 46rem),v
   .signal-home .constellation-map[data-layout=signal-room] .constellation-node[data-component=maximus] .constellation-art{width:52px;height:60px}
  }
 }
+
+/* Home already contains these destinations. Keep the four independent links in its
+   mobile toolbar; interior screens retain the complete eight-link navigation. */
+@media(max-width:768px){
+ @supports selector(:has(*)){
+  :root[data-page=portal]:has(#main > #constellation.signal-home):not(:has(#main > section.section:not(#constellation):target, #main > section.section:not(#constellation) :target)) .portal-header .nav a:is([href="#research"],[href="#practice"],[href="#feed"],[href="#mascot"]){display:none}
+ }
+}
+/* At phone widths use the whole card for the Russian name and status.
+   A small original illustration sits beside the code, not beside every line of text. */
+@media(max-width:599px){
+ @supports selector(:has(*)){
+  .signal-home .constellation-core-mark{width:48px}
+  .signal-home .constellation-map[data-layout=signal-room] .constellation-node{
+   grid-template-columns:minmax(0,1fr);align-content:start;align-items:start;
+   min-height:76px;padding:5px;gap:0
+  }
+  .signal-home .constellation-map[data-layout=signal-room] .constellation-art,
+  .signal-home .constellation-map[data-layout=signal-room] .constellation-node[data-component=maximus] .constellation-art{
+   position:absolute;top:5px;left:5px;width:28px;height:28px
+  }
+  .signal-home .constellation-copy{width:100%;gap:2px;align-content:start}
+  .signal-home .constellation-copy .micro{display:flex;align-items:center;min-height:28px;margin-left:34px}
+  .signal-home .constellation-copy strong,.signal-home .constellation-copy .constellation-status{max-width:100%}
+ }
+}
+@media(max-width:379px){
+ @supports selector(:has(*)){
+  .signal-home .constellation-core-mark{width:40px}
+  .signal-home .signal-discover-link{min-height:64px}
+  .signal-home .signal-discover-link>span>span{display:none}
+ }
+}
 /* Самопроверка MATRIX: нативное раскрытие, без нового клиентского JavaScript. */
 #practice .practice-exercise{margin-top:12px;padding:12px;border:1px solid var(--subline);border-left:3px solid var(--signal);border-radius:8px;min-width:0;overflow-wrap:anywhere}
 #practice .practice-exercise .micro{color:var(--signal);margin:0 0 6px}
