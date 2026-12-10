@@ -599,12 +599,14 @@ def measure(chrome, compare_baseline=False, compare_universe=False):
                         report["scenarios"][page+("_cache_disabled" if disabled else "_cache_enabled")] = summarize_records(samples)
                 navigate(dev, proc, url+"index.html")
                 report["portal_heap_before"] = heap(dev)
+                dev.evaluate("(async()=>{location.hash='library';await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));if(!document.getElementById('search').getClientRects().length)throw Error('Library screen hidden');})()")
                 action = """const s=document.getElementById('search');
                     s.value=i%2===0?'цифровой рубль':'';
                     s.dispatchEvent(new Event('input',{bubbles:true}));"""
                 verify = """document.getElementById('resource-grid').children.length>0 &&
                     (i%2!==0 || !!document.querySelector('#resource-grid a[href="ruble/"]'))"""
                 report["scenarios"]["library_search"] = summarize_records(interaction(dev, action, verify))
+                dev.evaluate("(async()=>{location.hash='practice';await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));if(!document.getElementById('real-form').getClientRects().length)throw Error('Practice screen hidden');})()")
                 for name, field, a, b in (
                     ("real","nominal",12,13), ("reserve","shock",30000,31000),
                     ("compound","compound-months",12,360), ("deposit","deposit-months",12,120),
@@ -636,6 +638,7 @@ def measure(chrome, compare_baseline=False, compare_universe=False):
                     for _ in range(NAV_REPEATS):
                         navigate(dev, proc, url+"index.html")
                         reader_samples.append(dev.evaluate("""(async()=>{
+                          location.hash='library';await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
                           const body=document.getElementById('reader-body'),dialog=document.getElementById('reader');
                           const read=document.querySelector('.reader-open'),close=document.getElementById('reader-close');
                           const entries=()=>performance.getEntriesByType('resource').filter(e=>new URL(e.name).pathname.endsWith('/portal/previews.mjs'));

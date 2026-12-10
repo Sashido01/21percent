@@ -1,5 +1,5 @@
 import {setupThemeToggle} from './theme-controls.mjs';
-import {VERSION,BASE,resources,projects,categoryNames,selectResources,researchPublications,recentResearch,practiceCalculators,calculatorHref,calculatorCountLabel} from './content.mjs?v=0.1.75';
+import {VERSION,BASE,resources,projects,categoryNames,selectResources,researchPublications,recentResearch,practiceCalculators,calculatorHref,calculatorCountLabel} from './content.mjs?v=0.1.76';
 import {realReturn,reserveCalc,compoundSavings,compareDeposit,annuityLoan,financialGoal,compareSavingsScenarios,checkExerciseAnswer} from './calculations.mjs';
 import {iconPath} from './icon-paths.mjs';
 const $=id=>document.getElementById(id);
@@ -298,7 +298,22 @@ document.querySelectorAll('[data-module-select]').forEach(link=>{
 });
 $('core-preview').hidden=false;selectCore('research');
 const sectionLinks=Array.from(document.querySelectorAll('.nav a[href^="#"]'));
-function highlightSection(id){const section=$(id)?.closest('section.section');const activeId=section?.id||id;for(const link of sectionLinks){if(link.hash==='#'+activeId)link.setAttribute('aria-current','location');else link.removeAttribute('aria-current');}}
+const nativeScreens=CSS.supports('selector(:has(*))');
+function fragmentTarget(hash=location.hash){try{return $(decodeURIComponent(hash.replace(/^#/,'')));}catch{return null;}}
+function owningScreen(target){const section=target?.closest('#main > section.section');return section?.id||'constellation';}
+function highlightSection(id){const activeId=nativeScreens?owningScreen($(id)):($(id)?.closest('section.section')?.id||id);for(const link of sectionLinks){if(link.hash==='#'+activeId)link.setAttribute('aria-current','location');else link.removeAttribute('aria-current');}}
+let activeScreen=owningScreen(fragmentTarget());
+function syncScreen(moveFocus=false){
+ const target=fragmentTarget(),next=owningScreen(target),changed=next!==activeScreen;
+ highlightSection(next);activeScreen=next;
+ if(moveFocus&&changed){
+  const destination=target&&owningScreen(target)===next?target:$(next);
+  if(destination&&destination!==document.activeElement){
+   if(!destination.hasAttribute('tabindex')&&destination.tabIndex<0)destination.tabIndex=-1;
+   destination.focus({preventScroll:true});
+  }
+ }
+}
 function activeSection(){
  const header=document.querySelector('.portal-header');
  const sticky=header&&getComputedStyle(header).position==='sticky';
@@ -309,8 +324,12 @@ function activeSection(){
  highlightSection(current);
 }
 for(const link of sectionLinks)link.addEventListener('click',()=>highlightSection(link.hash.slice(1)));
-let scrollPending=false;window.addEventListener('scroll',()=>{if(scrollPending)return;scrollPending=true;requestAnimationFrame(()=>{activeSection();scrollPending=false;});},{passive:true});
-window.addEventListener('hashchange',()=>highlightSection(location.hash.slice(1)));if(location.hash)highlightSection(location.hash.slice(1));else activeSection();
+if(nativeScreens){
+ window.addEventListener('hashchange',()=>syncScreen(true));syncScreen();
+}else{
+ let scrollPending=false;window.addEventListener('scroll',()=>{if(scrollPending)return;scrollPending=true;requestAnimationFrame(()=>{activeSection();scrollPending=false;});},{passive:true});
+ window.addEventListener('hashchange',()=>highlightSection(location.hash.slice(1)));if(location.hash)highlightSection(location.hash.slice(1));else activeSection();
+}
 
 const realScenarios={base:[12,8],inflation:[12,20],loss:[-10,8]};
 $('real-scenarios').hidden=false;

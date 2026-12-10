@@ -31,9 +31,15 @@ async function run(){
  const d=frame.contentDocument,w=frame.contentWindow,$=id=>d.getElementById(id);
  for(let i=0;i<40&&$('library-controls').hidden;i++)await tick();
  check(!$('library-controls').hidden,'app initialized');
+ const screenOf=id=>$(id)?.closest('#main > section.section')?.id||'constellation';
+ const visibleScreens=()=>[...$('main').querySelectorAll(':scope > section.section')].filter(s=>s.getBoundingClientRect().width>0).map(s=>s.id);
+ const go=async id=>{if(w.location.hash!=='#'+id)w.location.hash=id;await tick();check(visibleScreens().join(',')===screenOf(id),'only active screen '+id);};
+ check(visibleScreens().join(',')==='constellation','root only presents approved scene');
+ await go('mascot');
  const states=$('maximus-states');states.open=true;const examples=[...states.querySelectorAll('.maximus-state')];check(examples.length===5&&examples.every(e=>e.querySelector('summary')&&e.querySelector('p')),'MAXIMUS state examples');
  examples[1].querySelector('summary').click();check(examples[1].open,'MAXIMUS thinking preview');examples[2].querySelector('summary').click();check(examples[2].open&&!examples[1].open,'MAXIMUS exclusive state');
  if(w.matchMedia('(prefers-reduced-motion: reduce)').matches)check(w.getComputedStyle(examples[2]).animationName==='none','MAXIMUS reduced motion');examples[2].open=false;states.open=false;
+ await go('ecosystem');
  const universe=[...d.querySelectorAll('.universe-card')];check(universe.length===6&&universe.filter(c=>c.dataset.state==='planned').every(c=>!c.querySelector('a'))&&!$('ecosystem').textContent.includes('/42'),'ecosystem status and hidden command');
  for(const width of [320,390,1440]){frame.width=String(width);await tick();for(const card of universe){check(card.scrollWidth<=card.clientWidth+2&&card.getBoundingClientRect().right<=d.documentElement.clientWidth+2,'universe geometry '+width+' '+card.dataset.component);}}frame.width='1280';await tick();
  const requests=w.performance.getEntriesByType('resource').map(e=>new URL(e.name).pathname);
@@ -77,7 +83,9 @@ async function run(){
   check(w.location.hash===a.hash&&a.getAttribute('aria-current')==='location'&&menu.querySelectorAll('[aria-current=location]').length===1,'menu active '+a.hash);
   check(title&&title.getBoundingClientRect().top>=header.getBoundingClientRect().bottom-2&&title.getBoundingClientRect().top<w.innerHeight,'anchor not obscured '+a.hash);
  }
- w.scrollTo(0,0);await tick();check(menuLinks[0].getAttribute('aria-current')==='location','first menu location after scroll to top');
+ logo.click();await tick();check(w.location.hash==='#main'&&visibleScreens().join(',')==='constellation'&&menuLinks[0].getAttribute('aria-current')==='location','logo returns to home');
+ await go('research');await go('library');w.history.back();await tick();check(w.location.hash==='#research'&&visibleScreens().join(',')==='research','Back restores lecture screen');w.history.forward();await tick();check(w.location.hash==='#library'&&visibleScreens().join(',')==='library','Forward restores library screen');
+ await go('scenario-title');check(menuLinks[4].getAttribute('aria-current')==='location','nested practice address');await go('club-events');check(menuLinks[6].getAttribute('aria-current')==='location','nested event address');await go('nonexistent-screen');check(menuLinks[0].getAttribute('aria-current')==='location','unknown address falls back to home');await go('library');
  d.documentElement.style.scrollBehavior=menuScroll;
  check($('resource-grid').children.length===resources.length,'initial library');
  check($('main').firstElementChild.id==='constellation'&&$('signal-home-title').tagName==='H1'&&$('research-title').tagName==='H2'&&$('research-title').textContent==='Лекции','root scene before lecture contents');
@@ -96,18 +104,22 @@ async function run(){
  check(d.querySelectorAll('.project .card-glyph').length===6,'initiative identities');
  const pixelImages=[...d.querySelectorAll('.card-glyph,.lab-icon')];check(pixelImages.length===resources.length+projects.length+d.querySelectorAll('#practice .lab > form').length,'all card and calculator icons');
  await Promise.all(pixelImages.map(img=>img.decode()));
- check(pixelImages.every(img=>img.naturalWidth===64&&img.alt===''&&img.getAttribute('aria-hidden')==='true'&&img.getBoundingClientRect().width>=32),'loaded accessible pixel icons');
+ for(const id of ['library','projects','practice']){await go(id);const images=pixelImages.filter(img=>img.closest('#main > section.section')?.id===id);check(images.length>0&&images.every(img=>img.naturalWidth===64&&img.alt===''&&img.getAttribute('aria-hidden')==='true'&&img.getBoundingClientRect().width>=32),'loaded accessible pixel icons '+id);}
  $('theme-toggle').click();check(d.documentElement.dataset.theme==='dark'&&pixelImages.every(img=>img.complete&&img.naturalWidth===64),'pixel icons in dark theme');$('theme-toggle').click();
+ await go('ecosystem');
  check(!$('core-preview').hidden&&$('signal-map').dataset.module==='research','core initial');
  const core=d.querySelectorAll('button[data-module]');check(core.length===4,'core buttons');
  core[1].click();check($('signal-map').dataset.module==='practice'&&core[1].getAttribute('aria-pressed')==='true'&&core[0].getAttribute('aria-pressed')==='false','core selection');
  check($('core-title').textContent==='Практикум'&&$('core-enter').getAttribute('href')==='#practice','core preview');
  $('core-enter').click();check(w.location.hash==='#practice','core link');
+ await go('ecosystem');
  core[2].click();check($('core-enter').getAttribute('href')==='#projects','projects preview');
+ await go('library');
  $('search').value='инфляции';$('search').dispatchEvent(new w.Event('input',{bubbles:true}));
  check($('resource-grid').children.length===1&&$('resource-grid').textContent.includes('инфляции'),'search');check(d.querySelector('.resource mark')!==null,'highlight match');
  d.querySelector('[data-filter="research"]').click();check($('resource-grid').textContent.includes('Ничего не найдено'),'filter empty');
  $('clear-search').click();check($('resource-grid').children.length===resources.length&&$('search').value===''&&$('clear-search').hidden,'clear filters');
+ await go('practice');
  const practiceDefaults=new Map(practiceCalculators.map(item=>{
   const id=item.id,form=$(id+'-form'),result=$(id+'-result'),chart=$(id+'-chart');
   return [id,{values:[...form.querySelectorAll('input')].map(x=>x.value),result:result.textContent,
@@ -127,8 +139,9 @@ async function run(){
  $('compound-annual').value='0';$('compound-annual').dispatchEvent(new w.Event('input',{bubbles:true}));check($('compound-total').textContent===$('compound-contributed').textContent&&parseFloat($('compound-chart-contributed-bar').style.width)===100,'compound zero rate');
  $('compound-months').value='0';$('compound-months').dispatchEvent(new w.Event('input',{bubbles:true}));check(!$('compound-error').hidden&&$('compound-result').hidden&&$('compound-chart').hidden,'compound invalid term');
  $('compound-months').value='12';$('compound-annual').value='10';$('compound-annual').dispatchEvent(new w.Event('input',{bubbles:true}));check($('compound-error').hidden&&!$('compound-result').hidden,'compound restored');
+ await go('ecosystem');
  if(!$('motion-toggle').disabled){const previous=d.documentElement.dataset.motion;$('motion-toggle').click();check(d.documentElement.dataset.motion!==previous,'motion toggle');}
- d.querySelector('a[href="#practice"]').click();check(w.location.hash==='#practice','navigation');check(d.querySelector('.nav a[href="#practice"]').getAttribute('aria-current')==='location','active nav');
+ d.querySelector('.nav a[href="#practice"]').click();check(w.location.hash==='#practice','navigation');check(d.querySelector('.nav a[href="#practice"]').getAttribute('aria-current')==='location','active nav');
  check(d.documentElement.scrollWidth<=frame.clientWidth+2,'desktop overflow');
  frame.width='360';await tick();await tick();check(d.documentElement.scrollWidth<=frame.clientWidth+2,'mobile overflow');
  frame.width='320';await tick();await tick();check(d.documentElement.scrollWidth<=frame.clientWidth+2,'narrow mobile overflow');
@@ -158,8 +171,10 @@ async function run(){
   if(d.documentElement.dataset.theme!==theme)$('theme-toggle').click();
   for(const width of [320,390,1440]){frame.width=String(width);await tick();const lab=$('scenario-form').closest('.lab'),rect=lab.getBoundingClientRect();check(rect.width>0&&rect.left>=-1&&rect.right<=frame.clientWidth+2&&lab.scrollWidth<=lab.clientWidth+2&&d.documentElement.scrollWidth<=frame.clientWidth+2,'scenario geometry '+theme+' '+width);}
  }
+ await go('library');
  $('search').value='сравнение сценариев';$('search').dispatchEvent(new w.Event('input',{bubbles:true}));check($('resource-grid').children.length===1&&$('resource-grid').textContent.includes('Что важнее'),'scenario search');
  $('resource-grid').querySelector('.reader-open').click();await readerReady();check($('reader').open&&$('reader-body').querySelectorAll('li').length===2&&$('reader-body').textContent.replace(/\s/g,'').includes('179959,17'),'scenario readable preview');$('reader-close').click();$('clear-search').click();
+ await go('practice');
  $('scenario-annual-a').value='0';$('scenario-annual-b').value='0';$('scenario-annual-b').dispatchEvent(new w.Event('input',{bubbles:true}));check($('scenario-delta-balance').textContent.replace(/\s/g,'').includes('12000,00')&&$('scenario-delta-interest').textContent.replace(/\s/g,'').includes('0,00'),'scenario zero rates');
  $('scenario-annual-a').value='10';$('scenario-annual-b').value='6';$('scenario-annual-b').dispatchEvent(new w.Event('input',{bubbles:true}));
  // A reset must restore every input and derived result, not only clear the error.
@@ -213,10 +228,11 @@ async function run(){
   w.clubTheme.apply(theme);
   for(const width of [320,390,1440]){
    frame.width=String(width);await tick();
-   for(const id of communityLinks){const link=$(id),r=link.getBoundingClientRect();check(link.tagName==='A'&&link.href.startsWith('https://')&&r.width>0&&r.height>=44&&r.left>=-2&&r.right<=d.documentElement.clientWidth+2,'community entry '+id+' '+theme+' '+width);}
+   for(const id of communityLinks){await go(screenOf(id));const link=$(id),r=link.getBoundingClientRect();check(link.tagName==='A'&&link.href.startsWith('https://')&&r.width>0&&r.height>=44&&r.left>=-2&&r.right<=d.documentElement.clientWidth+2,'community entry '+id+' '+theme+' '+width);}
   }
  }
  w.clubTheme.apply(communityTheme);frame.width=communityWidth;await tick();
+ await go('practice');
  const practiceLinks=[...$('practice-index').querySelectorAll('a')];check(practiceLinks.length===practiceCalculators.length,'practice menu count');
  const oldScroll=d.documentElement.style.scrollBehavior;d.documentElement.style.scrollBehavior='auto';
  for(const item of practiceCalculators){
@@ -259,10 +275,11 @@ async function run(){
    for(const item of practiceCalculators){const exercise=d.querySelector('[data-exercise="'+item.id+'"]'),details=exercise?.querySelector('.exercise-solution'),summary=details?.querySelector('summary');check(exercise&&summary&&!details.open&&summary.getBoundingClientRect().height>=44&&exercise.querySelector('.exercise-load button').getBoundingClientRect().height>=44&&exercise.querySelector('.exercise-load').scrollWidth<=exercise.querySelector('.exercise-load').clientWidth+2,'self-check collapsed '+item.id);summary.click();check(details.open&&exercise.scrollWidth<=exercise.clientWidth+2&&exercise.getBoundingClientRect().right<=frame.clientWidth+2,'self-check open geometry '+item.id+' '+theme+' '+width);summary.click();check(!details.open,'self-check closes '+item.id);const attempt=exercise.querySelector('.exercise-attempt');attempt.querySelector('summary').click();check(attempt.open&&attempt.scrollWidth<=attempt.clientWidth+2&&[...attempt.querySelectorAll('button')].every(b=>b.getBoundingClientRect().height>=44),'answer entry geometry '+item.id+' '+theme+' '+width);attempt.querySelector('summary').click();}
   }
  }
+ await go('library');
  $('search').value='сравнение сценариев';$('search').dispatchEvent(new w.Event('input',{bubbles:true}));const direct=$('resource-grid').querySelector('a[href="#scenario-title"]');check(direct,'practice link in search');direct.click();await tick();check(w.location.hash==='#scenario-title','library opens calculation');$('clear-search').click();
  d.documentElement.style.scrollBehavior=oldScroll;
- const nojs=document.createElement('iframe');nojs.title='Проверка ссылок без JavaScript';nojs.setAttribute('sandbox','allow-same-origin');nojs.hidden=true;const nojsLoaded=new Promise(resolve=>nojs.addEventListener('load',resolve,{once:true}));nojs.src='index.html';document.body.append(nojs);await nojsLoaded;
- const nd=nojs.contentDocument;check(nd.querySelectorAll('.portal-header .nav a').length===8&&[...nd.querySelectorAll('.portal-header .nav a')].every((a,i)=>a.querySelector('.nav-label')&&a.textContent.trim()===expectedMenu[i]&&!a.querySelector('small')&&nd.getElementById(a.hash.slice(1))),'all static menu destinations');for(const id of communityLinks)check(nd.getElementById(id)?.tagName==='A','static community entry '+id);check(nd.documentElement.dataset.theme==='dark'&&nojs.contentWindow.getComputedStyle(nd.documentElement).colorScheme==='dark'&&nd.querySelector('meta[name=theme-color]').content==='#0B1016','static dark default without JavaScript');check(nd.getElementById('library-controls').hidden&&nd.querySelectorAll('#practice-index a').length===practiceCalculators.length,'static practice menu without JavaScript');
+ const nojs=document.createElement('iframe');nojs.title='Проверка ссылок без JavaScript';nojs.setAttribute('sandbox','allow-same-origin');nojs.width='390';nojs.height='844';nojs.style.cssText='position:fixed;left:-10000px;top:0';const nojsLoaded=new Promise(resolve=>nojs.addEventListener('load',resolve,{once:true}));nojs.src='index.html';document.body.append(nojs);await nojsLoaded;
+ const nd=nojs.contentDocument;const staticVisible=()=>[...nd.querySelectorAll('#main > section.section')].filter(s=>s.getBoundingClientRect().width>0).map(s=>s.id).join(',');check(staticVisible()==='constellation','no JS root screen');for(const id of ['research','library','scenario-title','club-events','achievements','mascot','ecosystem','main']){nojs.contentWindow.location.hash=id;await tick();check(staticVisible()=== (nd.getElementById(id)?.closest('#main > section.section')?.id||'constellation'),'no JS screen '+id);}check(nd.querySelectorAll('.portal-header .nav a').length===8&&[...nd.querySelectorAll('.portal-header .nav a')].every((a,i)=>a.querySelector('.nav-label')&&a.textContent.trim()===expectedMenu[i]&&!a.querySelector('small')&&nd.getElementById(a.hash.slice(1))),'all static menu destinations');for(const id of communityLinks)check(nd.getElementById(id)?.tagName==='A','static community entry '+id);check(nd.documentElement.dataset.theme==='dark'&&nojs.contentWindow.getComputedStyle(nd.documentElement).colorScheme==='dark'&&nd.querySelector('meta[name=theme-color]').content==='#0B1016','static dark default without JavaScript');check(nd.getElementById('library-controls').hidden&&nd.querySelectorAll('#practice-index a').length===practiceCalculators.length,'static practice menu without JavaScript');
  for(const item of practiceCalculators){const hash=calculatorHref(item);check(nd.querySelector('#resource-grid a[href="'+hash+'"]')&&nd.getElementById(hash.slice(1))&&nd.getElementById(hash.slice(1)).closest('.lab').querySelector('a[href="#practice-index"]'),'static practice links '+item.id);}
  for(const item of practiceCalculators){const exercise=nd.querySelector('[data-exercise="'+item.id+'"]'),details=exercise?.querySelector('.exercise-solution');check(details&&!details.open&&details.querySelectorAll('li').length>=2&&exercise.querySelector('.exercise-load').hidden&&exercise.querySelector('.exercise-attempt').hidden&&!exercise.querySelector('.exercise-attempt form'),'static self-check '+item.id);details.querySelector('summary').click();check(details.open,'native self-check without JavaScript '+item.id);details.querySelector('summary').click();}
  for(const doc of [d,nd]){
@@ -280,6 +297,7 @@ async function run(){
   for(const [id,limit] of [['research-catalog',researchPublications.length],['research-feed',3]])check([...doc.querySelectorAll('#'+id+' .research-entry a')].map(a=>a.getAttribute('href')).join(',')===recentResearch(limit).map(x=>x.page).join(','),'research order '+id);
   for(const item of researchPublications){const card=[...doc.querySelectorAll('#resource-grid .resource')].find(x=>x.querySelector('a[href="'+item.page+'"]'));check(card&&(!item.questionAnchor||card.querySelector('a[href="'+item.page+item.questionAnchor+'"]')),'research library links '+item.id);}
  }
+ nojs.contentWindow.location.hash='research';await tick();check(staticVisible()==='research','static lecture screen visible');
  const toLecture=new Promise(resolve=>nojs.addEventListener('load',resolve,{once:true}));nd.querySelector('#research-catalog a[href="ruble/"]').click();await toLecture;
  check(nojs.contentWindow.location.pathname.endsWith('/ruble/')&&nojs.contentDocument.querySelector('a[href="../#research"]'),'lecture opens at existing route and has contents link');
  const toContents=new Promise(resolve=>nojs.addEventListener('load',resolve,{once:true}));nojs.contentDocument.querySelector('a[href="../#research"]').click();await toContents;
@@ -357,10 +375,10 @@ async function run(){
  for(const width of [320,390,768,1024,1440]){
    frame.width=String(width);await tick();await tick();
    check(d.documentElement.scrollWidth<=frame.clientWidth+2,'overflow '+width);
-   const lecture=$('research-catalog').querySelector('.research-entry'),lectureButton=lecture.querySelector('.button');check(lecture.scrollWidth<=lecture.clientWidth+2&&contained(lectureButton.getBoundingClientRect(),lecture.getBoundingClientRect())&&lectureButton.getBoundingClientRect().height>=44,'lecture card geometry '+width);
-   const rects=Array.from(d.querySelectorAll('.node')).map(n=>n.getBoundingClientRect()),map=$('signal-map').getBoundingClientRect();
+   await go('research');const lecture=$('research-catalog').querySelector('.research-entry'),lectureButton=lecture.querySelector('.button');check(lecture.scrollWidth<=lecture.clientWidth+2&&contained(lectureButton.getBoundingClientRect(),lecture.getBoundingClientRect())&&lectureButton.getBoundingClientRect().height>=44,'lecture card geometry '+width);
+   await go('ecosystem');const rects=Array.from(d.querySelectorAll('.node')).map(n=>n.getBoundingClientRect()),map=$('signal-map').getBoundingClientRect();
    rects.forEach((r,i)=>{check(r.height>=43&&r.width>=44,'node target '+width+' / '+i);check(r.left>=map.left-1&&r.right<=map.right+1&&r.top>=map.top-1&&r.bottom<=map.bottom+1,'node clipped '+width+' / '+i);for(let j=i+1;j<rects.length;j++)check(!overlap(r,rects[j]),'node overlap '+width+' / '+i+' / '+j);});
-   for(const button of d.querySelectorAll('.scenario-buttons button,.filters button,.reader-open,.nav a')){const r=button.getBoundingClientRect();check(r.height>=43,'control target '+width+' / '+button.textContent);}
+   for(const id of ['practice','library']){await go(id);for(const button of [...$(id).querySelectorAll('.scenario-buttons button,.filters button,.reader-open'),...d.querySelectorAll('.nav a')]){const r=button.getBoundingClientRect();check(r.height>=43,'control target '+width+' / '+button.textContent);}}
    const first=d.querySelector('.reader-open');first.focus({preventScroll:true});first.click();const dialog=$('reader').getBoundingClientRect();
    check(dialog.left>=-1&&dialog.right<=frame.clientWidth+1&&dialog.height<=frame.clientHeight+1,'dialog viewport '+width);
    check(d.activeElement===$('reader-close'),'dialog initial focus '+width);
@@ -381,6 +399,7 @@ async function run(){
  for(let i=0;i<40&&!rd.body.classList.contains('live-ready');i++)await tick();
  check(rd.body.classList.contains('live-ready')&&rd.body.dataset.modelsReady==='true','living canvas and models initialized');
  check(rw.getComputedStyle(rd.documentElement).colorScheme==='dark','accepted ruble uses dark scheme');
+ await go('mascot');
  const mascot=d.querySelector('.mascot-art');mascot.scrollIntoView({block:'center',behavior:'instant'});await mascot.decode();check($('mascot-title').textContent==='MAXIMUS'&&mascot.alt.startsWith('MAXIMUS,')&&mascot.naturalWidth===704&&mascot.naturalHeight===883&&mascot.loading==='lazy'&&mascot.getAttribute('src')==='portal/maximus-poster.webp','mascot identity and original image');
  const mode=()=>r('live-stage').dataset.mode,shown=()=>rd.querySelectorAll('.live-node:not([hidden])').length;
  const next=()=>r('r-next').click();
