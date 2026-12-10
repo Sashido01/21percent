@@ -83,8 +83,8 @@ with tempfile.TemporaryDirectory() as tmp:
                             print("SCENE_GEOMETRY_DIAGNOSTIC_UNAVAILABLE " + str(exc), flush=True)
                     raise RuntimeError("Browser check failed: " + description)
 
-                def open_theme(expected):
-                    target_url = url + "index.html?theme-probe=" + str(time.monotonic_ns())
+                def open_theme(expected, section=""):
+                    target_url = url + "index.html?theme-probe=" + str(time.monotonic_ns()) + ("#" + section if section else "")
                     dev.call("Page.navigate", url=target_url)
                     wait_for("location.href === " + json.dumps(target_url) +
                              " && document.readyState === 'complete' && document.documentElement.dataset.theme === "
@@ -93,6 +93,10 @@ with tempfile.TemporaryDirectory() as tmp:
                              + json.dumps(str(expected == 'dark').lower()) +
                              " && document.querySelector('meta[name=theme-color]').content === " +
                              json.dumps('#0B1016' if expected == 'dark' else '#F5F7FA'), "restore " + expected)
+                def open_screen(section):
+                    dev.evaluate("location.hash="+json.dumps(section)+"; true")
+                    wait_for("location.hash==="+json.dumps("#"+section)+" && document.getElementById("+json.dumps(section)+").getBoundingClientRect().width>0", "visible screen "+section)
+
                 dev.call("Emulation.setEmulatedMedia", features=[{"name":"prefers-reduced-motion","value":"reduce"},{"name":"prefers-color-scheme","value":"light"}])
                 open_theme("dark")
                 wait_for("localStorage.getItem('21percent.theme') === null && getComputedStyle(document.documentElement).colorScheme === 'dark'", "dark default even with light system")
@@ -113,16 +117,20 @@ with tempfile.TemporaryDirectory() as tmp:
                     open_theme(theme)
                     for width,height in ((1440,1000),(320,800)):
                         dev.call("Emulation.setDeviceMetricsOverride",width=width,height=height,deviceScaleFactor=1,mobile=False)
+                        open_screen("achievements")
                         wait_for("""(() => {const a=document.querySelectorAll('.achievement-grid li');return innerWidth==="""+str(width)+""" && a.length===6 && [...a].every(x=>{const i=x.querySelector('img'),r=x.getBoundingClientRect();return i.complete&&i.naturalWidth===192&&r.width>0&&r.left>=-1&&r.right<=innerWidth+1&&x.scrollWidth<=x.clientWidth+1})})()""", "achievement gallery "+theme+" "+str(width))
+                        open_screen("mascot")
                         dev.evaluate("document.querySelector('.mascot-art').scrollIntoView({block:'center',behavior:'instant'}); true")
-                        wait_for("""(() => {const a=document.querySelector('.mascot-art'),p=document.querySelector('.mascot-panel'),i=document.querySelector('.universe-card[data-component=maximus] img');if(!a||!p||!i)return false;const r=p.getBoundingClientRect(),ar=a.getBoundingClientRect();return a.complete&&a.naturalWidth===704&&a.naturalHeight===883&&i.complete&&i.naturalWidth===128&&i.naturalHeight===128&&ar.width>0&&ar.left>=r.left-1&&ar.right<=r.right+1&&r.left>=-1&&r.right<=innerWidth+1&&p.scrollWidth<=p.clientWidth+1&&getComputedStyle(p).backgroundImage.includes('pixel-pattern.svg')})()""","mascot and pattern "+theme+" "+str(width))
+                        wait_for("""(() => {const a=document.querySelector('.mascot-art'),p=document.querySelector('.mascot-panel');if(!a||!p)return false;const r=p.getBoundingClientRect(),ar=a.getBoundingClientRect();return a.complete&&a.naturalWidth===704&&a.naturalHeight===883&&ar.width>0&&ar.left>=r.left-1&&ar.right<=r.right+1&&r.left>=-1&&r.right<=innerWidth+1&&p.scrollWidth<=p.clientWidth+1&&getComputedStyle(p).backgroundImage.includes('pixel-pattern.svg')})()""","mascot and pattern "+theme+" "+str(width))
+                        open_screen("ecosystem")
+                        wait_for("(() => {const i=document.querySelector('.universe-card[data-component=maximus] img');return i.complete&&i.naturalWidth===128&&i.naturalHeight===128&&i.getBoundingClientRect().width>0})()", "ecosystem mascot "+theme+" "+str(width))
                 dev.call("Emulation.clearDeviceMetricsOverride")
                 dev.evaluate("localStorage.removeItem('21percent.theme'); true")
                 print("PASS: six achievement emblems in both themes at 320 and 1440 px",flush=True)
                 # Exercise the actual animation in the normal-motion browser before the reduced-motion regression.
                 dev.call("Emulation.setEmulatedMedia", features=[{"name":"prefers-reduced-motion","value":"no-preference"}])
                 dev.evaluate("localStorage.setItem('21percent.theme','light'); true")
-                open_theme("light")
+                open_theme("light", "ecosystem")
                 wait_for("!document.getElementById('brand-replay').hidden && document.querySelector('.hero-mark').dataset.brandMotion === 'playing'", "one-shot logo start")
                 wait_for("!document.querySelector('.hero-mark').dataset.brandMotion && getComputedStyle(document.querySelector('.hero-mark .pixel-two')).opacity === '1'", "complete static logo", timeout=8)
                 dev.evaluate("document.getElementById('theme-toggle').click(); document.getElementById('brand-replay').click(); true")
@@ -593,9 +601,11 @@ with tempfile.TemporaryDirectory() as tmp:
                     wait_for(edge_decoded, "home edge decode "+theme)
                     print("SIGNAL_HOME_COMPOSITION "+json.dumps(dev.evaluate("""(()=>{const map=document.querySelector('#signal-home-map'),box=e=>{const r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height]};return {theme:document.documentElement.dataset.theme,width:innerWidth,map:box(map),core:box(map.querySelector('.constellation-core-art')),intro:box(document.querySelector('.signal-home-intro')),heading:box(document.querySelector('.signal-home-intro h1')),actions:[...document.querySelectorAll('.signal-home-intro .actions a')].map(e=>box(e)),nodes:[...map.querySelectorAll('.constellation-node')].map(e=>({id:e.dataset.component,box:box(e),art:box(e.querySelector('.constellation-art'))})),shortcuts:[...document.querySelectorAll('.signal-shortcut')].map(e=>box(e)),home:box(map.closest('.signal-home')),panoramaHeight:parseFloat(getComputedStyle(map.closest('.signal-home'),'::after').height)}})()"""),ensure_ascii=False),flush=True)
                     for target in ("#signal-home-map", "#mascot"):
+                        open_screen("constellation")
                         dev.evaluate("document.querySelector('.signal-mascot-actions a[href='+JSON.stringify("+json.dumps(target)+")+']').click(); true")
                         wait_for("location.hash==="+json.dumps(target)+" && !!document.querySelector(location.hash)", "MAXIMUS quick action "+target)
                     for component,target in (("endurance","#research"),("matrix","#practice"),("maximus","#mascot")):
+                        open_screen("constellation")
                         dev.evaluate("document.querySelector('#signal-home-map [data-component="+component+"]' ).click(); true")
                         wait_for("location.hash==="+json.dumps(target)+" && !!document.querySelector(location.hash)", "home map navigation "+component)
                     open_theme(theme)
@@ -612,7 +622,7 @@ with tempfile.TemporaryDirectory() as tmp:
                 dev.call("Network.setCacheDisabled", cacheDisabled=True)
                 dev.call("Network.setBlockedURLs", urls=["*/portal/previews.mjs"])
                 try:
-                    open_theme("dark")
+                    open_theme("dark", "library")
                     wait_for("!!document.querySelector('.reader-open')", "library without preview module")
                     dev.evaluate("window.__readerProbe=document.querySelector('.reader-open'); window.__readerProbe.click(); true")
                     wait_for("document.getElementById('reader').open && document.getElementById('reader-body').dataset.previewState==='error' && !document.getElementById('reader-body').hasAttribute('aria-busy') && document.getElementById('reader-source').href.startsWith('https://github.com/TalonSQU/21percent/blob/main/')", "failed preview keeps original link")
