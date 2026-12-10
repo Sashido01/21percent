@@ -258,10 +258,10 @@ with tempfile.TemporaryDirectory() as tmp:
                             const word=text.data.split(' ')[0],range=document.createRange(),tops=[];
                             for(let i=0;i<word.length;i++){range.setStart(text,i);range.setEnd(text,i+1);tops.push(range.getBoundingClientRect().top);}
                             const s=getComputedStyle(art),p=getComputedStyle(art,'::before'),r=box(art);
-                            const l=r.left-14,t=r.top-4,b=r.bottom+4;
+                            const rise=innerWidth>=1840?7:4,l=r.left-14,t=r.top-rise,b=r.bottom+rise;
                             const terminal=box(field.querySelector('.scene-route-'+id+' circle'));
                             return s.backgroundSize==='0px 0px'&&p.backgroundImage===s.backgroundImage&&p.backgroundPosition===s.backgroundPosition&&p.backgroundSize==='auto 100%'&&p.backgroundRepeat==='no-repeat'&&p.pointerEvents==='none'&&p.position==='absolute'&&p.content==='""'&&
-                                parseFloat(p.left)===-14&&parseFloat(p.top)===-4&&parseFloat(p.bottom)===-4&&parseFloat(p.right)===0&&
+                                parseFloat(p.left)===-14&&parseFloat(p.top)===-rise&&parseFloat(p.bottom)===-rise&&parseFloat(p.right)===0&&
                                 l>=mid.right+8&&l>=terminal.right&&r.right<=box(copy).left&&t>=box(map).top&&b<=box(map).bottom&&
                                 nodes.filter(n=>n!==node).every(n=>{const q=box(n);return r.right<=q.left||l>=q.right||b<=q.top||t>=q.bottom-1;})&&
                                 box(art).width/box(node).width>=.48&&box(art).right<=box(copy).left&&inside(copy,node)&&Math.max(...tops)-Math.min(...tops)<=1;
@@ -412,8 +412,9 @@ with tempfile.TemporaryDirectory() as tmp:
                     const materialOk=!framed||(()=>{
                         const light=document.documentElement.dataset.theme==='light';
                         const max=getComputedStyle(nodes[0],'::before');
+                        const atmosphere=getComputedStyle(home).getPropertyValue('--scene-atmosphere').toLowerCase();
                         const panels=[...home.querySelectorAll('.signal-shortcut,.signal-discover-link')];
-                        return max.borderTopColor===(light?'rgb(169, 198, 0)':'rgb(199, 248, 0)')&&
+                        return atmosphere.includes(light?'#d9e5d464':'#0b263a80')&&max.borderTopColor===(light?'rgb(169, 198, 0)':'rgb(199, 248, 0)')&&
                             nodes.every(n=>getComputedStyle(n,'::before').boxShadow.includes('inset'))&&
                             panels.every(p=>getComputedStyle(p).boxShadow.includes('inset'))&&
                             panels.length===7;
