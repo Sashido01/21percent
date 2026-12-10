@@ -305,14 +305,15 @@ with tempfile.TemporaryDirectory() as tmp:
                         range.selectNodeContents(h.firstChild);
                         const lines=[...range.getClientRects()].filter(r=>r.width>0);
                         const shortcuts=home.querySelector('.signal-home-shortcuts'),fullHD=innerWidth>=1920;
-                        const target=getComputedStyle(actions[1],'::before'),iconSize=fullHD?24:20;
+                        const target=getComputedStyle(actions[1],'::before'),iconSize=fullHD?24:20,headingSize=fullHD?44:innerWidth>=1840?40:37;
                         return lines.length===2&&box(word).top>=lines[1].bottom-2&&
                             actions.length===2&&Math.abs(box(actions[0]).top-box(actions[1]).top)<=1&&
-                            parseFloat(getComputedStyle(h).fontSize)===(innerWidth>=1840?40:37)&&inside(h,intro)&&Math.abs(box(h).height-3*(innerWidth>=1840?40:37)*1.04)<=2&&
+                            parseFloat(getComputedStyle(h).fontSize)===headingSize&&inside(h,intro)&&Math.abs(box(h).height-3*headingSize*1.04)<=2&&
+                            (!fullHD||(box(intro).height<=box(map).height+1&&box(intro).height>=box(map).height-12))&&
                             box(actions[0]).width/box(actions[1]).width>=1.12&&
                             actions.every(a=>parseFloat(getComputedStyle(a).fontSize)===(fullHD?15:13.5))&&
                             (!fullHD||(target.content==='""'&&parseFloat(target.width)===16&&parseFloat(target.height)===16&&target.pointerEvents==='none'&&target.backgroundImage.includes('radial-gradient(')))&&
-                            parseFloat(getComputedStyle(intro.querySelector('.signal-home-lead')).fontSize)===(innerWidth>=1840?17:16)&&inside(intro.querySelector('.signal-home-lead'),intro)&&
+                            parseFloat(getComputedStyle(intro.querySelector('.signal-home-lead')).fontSize)===(fullHD?18:innerWidth>=1840?17:16)&&inside(intro.querySelector('.signal-home-lead'),intro)&&
                             valueItems.every(e=>{const icon=e.querySelector('svg'),title=e.querySelector('strong'),desc=e.querySelector('small'),copy=e.querySelector('span');return box(icon).width===iconSize&&box(icon).height===iconSize&&inside(e,values)&&inside(icon,e)&&inside(copy,e)&&inside(title,copy)&&inside(desc,copy)&&box(icon).right<=box(copy).left&&parseFloat(getComputedStyle(title).fontSize)===(fullHD?14:12)&&parseFloat(getComputedStyle(desc).fontSize)===(fullHD?13:11.5)&&copy.scrollWidth<=copy.clientWidth+1&&copy.scrollHeight<=copy.clientHeight+1;})&&
                             getComputedStyle(actions[0]).backgroundColor==='rgb(199, 248, 0)'&&
                             actions.every(a=>inside(a,intro)&&box(a).height>=48&&a.scrollWidth<=a.clientWidth+1&&a.scrollHeight<=a.clientHeight+1)&&
@@ -365,7 +366,7 @@ with tempfile.TemporaryDirectory() as tmp:
                         const panel=mascot.closest('.signal-shortcut'),bubble=panel.querySelector(':scope > span:nth-child(2) > span:not(.signal-mascot-actions)'),tip=getComputedStyle(bubble,'::before'),ellipse=mascot.querySelector('ellipse'),es=getComputedStyle(ellipse),light=document.documentElement.dataset.theme==='light';
                         const r=box(bubble),a=box(mascot);
                         const fullHD=innerWidth>=1920,title=panel.querySelector('strong');
-                        return box(mascot).height===(fullHD?148:142)&&inside(mascot,panel)&&inside(bubble,panel)&&inside(title,panel)&&
+                        return box(mascot).height===(fullHD?160:142)&&(!fullHD||(box(panel).height>=188&&box(panel).height<=190&&shortcutArt.every(art=>box(panel).height>=box(art.closest('a')).height+7)))&&inside(mascot,panel)&&inside(bubble,panel)&&inside(title,panel)&&
                             (!fullHD||(getComputedStyle(title).fontSize==='22px'&&getComputedStyle(bubble).fontSize==='15px'&&mascotActions.every(link=>getComputedStyle(link).fontSize==='13px')))&&
                             r.left-a.right>=6&&r.left-7>=a.right-1&&
                             es.stroke===(light?'rgb(156, 183, 0)':'rgb(212, 255, 53)')&&es.strokeWidth==='6px'&&es.fill!=='none'&&es.opacity==='0.95'&&es.filter.includes('drop-shadow')&&

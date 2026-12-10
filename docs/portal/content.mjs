@@ -1,4 +1,4 @@
-export const VERSION = '0.1.74';
+export const VERSION = '0.1.75';
 export const BASE = 'https://github.com/TalonSQU/21percent/blob/main/';
 export const researchPublications = [
   {
