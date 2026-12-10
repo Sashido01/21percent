@@ -176,9 +176,10 @@ with tempfile.TemporaryDirectory() as tmp:
                     const contrast=(a,b)=>{const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
                     const field=map.querySelector('.scene-field'),coreArt=core.querySelector('.constellation-core-art');
                     const desktop=innerWidth>=1000,mid=box(coreArt),home=map.closest('.signal-home');
+                    const compactDesktop=!!home&&innerWidth>=1440&&innerHeight<=1080;
                     const contentExtra=Math.max(0,Math.min(240,(innerWidth-1440)*.5))+Math.max(0,Math.min(120,(innerWidth-1840)*1.5)),contentWidth=1344+contentExtra;
                     const mediumBleed=Math.max(0,(innerWidth-Math.min(1320,innerWidth-64))/2-8);
-                    const viewportBleed=Math.max(0,(innerWidth-contentWidth)/2-8),localBleed=Math.min(48,viewportBleed),terrainBleed=Math.max(0,Math.min(48,viewportBleed-24)),panoramaBleed=Math.min((1960-contentWidth)/2,viewportBleed),panoramaHeight=Math.max(140,Math.min(192,140+(contentWidth+2*panoramaBleed-1424)*.097222));
+                    const viewportBleed=Math.max(0,(innerWidth-contentWidth)/2-8),localBleed=Math.min(48,viewportBleed),terrainBleed=Math.max(0,Math.min(48,viewportBleed-24)),panoramaBleed=Math.min((1960-contentWidth)/2,viewportBleed),originalPanoramaHeight=Math.max(140,Math.min(192,140+(contentWidth+2*panoramaBleed-1424)*.097222)),panoramaHeight=compactDesktop?Math.min(originalPanoramaHeight,Math.max(44,innerHeight-856)):originalPanoramaHeight;
                     const fade=s=>s.maskImage.startsWith('linear-gradient(')&&s.maskImage.includes('rgba(0, 0, 0, 0)');
                     const targets={maximus:'#mascot',arena:'universe/#component-arena',endurance:'#research',matrix:'#practice',zion:'universe/#component-zion',oasis:'oasis/'};
                     const openingOk=!home||(document.querySelector('#main').firstElementChild===home&&(innerWidth<1200||(box(home.querySelector('.signal-home-intro')).right<box(map).left&&box(map).bottom<=innerHeight+1)));
@@ -276,7 +277,7 @@ with tempfile.TemporaryDirectory() as tmp:
                         });
                     };
                     const discoverLinks=home?[...home.querySelectorAll('.signal-discover-link')]:[];
-                    const discoverOk=!home||(discoverLinks.length===3&&discoverLinks.map(a=>a.getAttribute('href')).join(',')==='#achievements,#feed,#club-events'&&discoverLinks.every(a=>a.getBoundingClientRect().height>=44&&a.scrollWidth<=a.clientWidth+1&&a.scrollHeight<=a.clientHeight+1&&inside(a,home.querySelector('.signal-discover-links'))&&a.querySelector('svg')?.getAttribute('aria-hidden')==='true'&&!!document.querySelector(a.getAttribute('href')))&&inside(home.querySelector('.signal-scroll-cue'),home.querySelector('.signal-home-more'))&&home.querySelector('.signal-scroll-cue').getAttribute('href')==='#signal-home-discover'&&!!home.querySelector('.signal-discover-heading a[href="universe/"]'));
+                    const discoverOk=!home||(discoverLinks.length===3&&discoverLinks.map(a=>a.getAttribute('href')).join(',')==='#achievements,#feed,#club-events'&&discoverLinks.every(a=>a.getBoundingClientRect().height>=44&&a.scrollWidth<=a.clientWidth+1&&a.scrollHeight<=a.clientHeight+1&&inside(a,home.querySelector('.signal-discover-links'))&&a.querySelector('svg')?.getAttribute('aria-hidden')==='true'&&!!document.querySelector(a.getAttribute('href')))&&(compactDesktop?getComputedStyle(home.querySelector('.signal-scroll-cue')).display==='none':inside(home.querySelector('.signal-scroll-cue'),home.querySelector('.signal-home-more')))&&home.querySelector('.signal-scroll-cue').getAttribute('href')==='#signal-home-discover'&&!!home.querySelector('.signal-discover-heading a[href="universe/"]'));
                     const values=home?.querySelector('.signal-home-values'),valueItems=values?[...values.querySelectorAll('.signal-value')]:[];
                     const horizonUrl=new URL('portal/signal-room/horizon-'+document.documentElement.dataset.theme+'.webp',location.href).href;
                     const horizonOk=!home||(valueItems.length===3&&valueItems.every(e=>inside(e,values)&&e.scrollWidth<=e.clientWidth+1&&e.scrollHeight<=e.clientHeight+1&&e.querySelector('svg')?.getAttribute('aria-hidden')==='true')&&(innerWidth>=1200?getComputedStyle(values,'::before').backgroundImage.includes(horizonUrl)&&getComputedStyle(values,'::before').pointerEvents==='none'&&performance.getEntriesByName(horizonUrl,'resource').some(e=>e.initiatorType==='css')&&valueItems.every(e=>box(e).top>=box(values).top+parseFloat(getComputedStyle(values,'::before').height)):getComputedStyle(values,'::before').backgroundImage==='none'));
@@ -354,7 +355,7 @@ with tempfile.TemporaryDirectory() as tmp:
                             const art=shortcutArt[i],arrow=a.querySelector('.signal-shortcut-arrow'),s=getComputedStyle(a);
                             return box(a).height>=144&&box(a).height<=151+contentExtra*.12&&box(art).width>=132&&
                                 parseFloat(s.paddingTop)===7&&s.borderTopColor===rims[i]&&box(arrow).width===28&&box(arrow).height===28&&inside(arrow,a);
-                        })&&Math.abs(box(cue).width-Math.min(1280,box(home).width))<=1&&parseFloat(getComputedStyle(cue).fontSize)===(innerWidth>=1920?16:14)&&['::before','::after'].every(side=>{const line=getComputedStyle(cue,side);return line.backgroundImage.startsWith('linear-gradient(')&&parseFloat(line.opacity)===.85&&parseFloat(line.height)===1;})&&Math.abs((box(cue).left+box(cue).right-box(home).left-box(home).right)/2)<=1&&
+                        })&&(compactDesktop?getComputedStyle(cue).display==='none':Math.abs(box(cue).width-Math.min(1280,box(home).width))<=1&&parseFloat(getComputedStyle(cue).fontSize)===(innerWidth>=1920?16:14)&&['::before','::after'].every(side=>{const line=getComputedStyle(cue,side);return line.backgroundImage.startsWith('linear-gradient(')&&parseFloat(line.opacity)===.85&&parseFloat(line.height)===1;})&&Math.abs((box(cue).left+box(cue).right-box(home).left-box(home).right)/2)<=1)&&
                             parseFloat(getComputedStyle(h).fontSize)===(innerWidth>=1920?35:32)&&inside(h,heading)&&box(h).height<=36&&parseFloat(mark.width)===8;
                     })();
                     const coreLightOk=!framed||(()=>{
@@ -404,7 +405,7 @@ with tempfile.TemporaryDirectory() as tmp:
                             beam.backgroundSize.includes('4px 84px')&&beam.pointerEvents==='none'&&
                             Math.abs(parseFloat(panorama.height)-panoramaHeight)<=.1&&
                             Math.abs(parseFloat(getComputedStyle(home.querySelector('.signal-home-values'),'::before').left)+viewportBleed)<=.1&&
-                            (innerWidth<1920||Math.abs(parseFloat(getComputedStyle(home).paddingBottom)-panoramaHeight-8)<=.1)&&
+                            ((!compactDesktop&&innerWidth<1920)||Math.abs(parseFloat(getComputedStyle(home).paddingBottom)-panoramaHeight-8)<=.1)&&
                             box(home).bottom<=1005+panoramaHeight-140;
                     })();
                     const mediumCanvasOk=!home||innerWidth<1200||innerWidth>=1440||(()=>{
@@ -449,11 +450,12 @@ with tempfile.TemporaryDirectory() as tmp:
                     });
                     const panoramaAspectOk=!framed||(()=>{
                         const p=getComputedStyle(home,'::after');
-                        return lightTheme?p.backgroundSize==='100% 100%'&&fade(p)&&p.maskImage.includes('rgb(0, 0, 0) 12px')&&p.maskImage.includes('calc(100% - 12px)'):p.backgroundSize==='auto 100%'&&p.backgroundPosition==='0% 100%'&&fade(p)&&p.maskImage.includes('rgb(0, 0, 0) 20px')&&p.maskImage.includes('72px')&&p.filter==='brightness(1.35) saturate(1.15)';
+                        return lightTheme?p.backgroundSize===(compactDesktop?'100% auto':'100% 100%')&&fade(p)&&p.maskImage.includes('rgb(0, 0, 0) 12px')&&p.maskImage.includes('calc(100% - 12px)'):p.backgroundSize==='auto 100%'&&p.backgroundPosition==='0% 100%'&&fade(p)&&p.maskImage.includes('rgb(0, 0, 0) 20px')&&p.maskImage.includes('72px')&&p.filter==='brightness(1.35) saturate(1.15)';
                     })();
                     const edgeOk=!home||(()=>{
                         const more=home.querySelector('.signal-home-more'),p=getComputedStyle(more,'::before');
                         if(!framed)return p.backgroundImage==='none';
+                        if(compactDesktop)return p.opacity==='0'&&p.pointerEvents==='none'&&p.backgroundImage.includes('edge-'+document.documentElement.dataset.theme+'.webp');
                         const r=box(more),w=parseFloat(p.width),h=parseFloat(p.height),right=r.right-parseFloat(p.right),top=r.top+parseFloat(p.top);
                         const shortcuts=[...home.querySelectorAll('.signal-shortcut')].map(box),lastRight=Math.max(...shortcuts.map(e=>e.right));
                         const url=new URL('portal/signal-room/edge-'+document.documentElement.dataset.theme+'.webp',location.href).href;
@@ -599,6 +601,15 @@ with tempfile.TemporaryDirectory() as tmp:
                     wait_for(panorama_decoded, "home panorama decode "+theme)
                     wait_for(horizon_decoded, "home horizon decode "+theme)
                     wait_for(edge_decoded, "home edge decode "+theme)
+                    for width,height in ((1440,900),(1920,1080)):
+                        dev.call("Emulation.setDeviceMetricsOverride",width=width,height=height,deviceScaleFactor=1,mobile=False)
+                        dev.evaluate("window.scrollTo({top:0,behavior:'instant'}); true")
+                        wait_for("innerWidth==="+str(width)+" && innerHeight==="+str(height)+" && "+scene_geometry,"compact desktop scene "+theme+" "+str(width))
+                        detail=dev.evaluate("""(()=>{const root=document.documentElement,home=document.getElementById('constellation'),footer=document.querySelector('footer.footer'),box=e=>{const r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height]},visible=e=>e.getClientRects().length>0;return {theme:root.dataset.theme,width:innerWidth,height:innerHeight,documentHeight:root.scrollHeight,overflowY:Math.max(0,root.scrollHeight-root.clientHeight),overflowX:Math.max(0,root.scrollWidth-root.clientWidth),home:box(home),footer:box(footer),links:[...home.querySelectorAll('a'),...footer.querySelectorAll('a')].filter(visible).map(e=>({href:e.getAttribute('href'),box:box(e)})),warning:footer.querySelector('p').textContent}})()""")
+                        print("SIGNAL_HOME_VIEWPORT "+json.dumps(detail,ensure_ascii=False),flush=True)
+                        if detail["overflowY"]>1 or detail["overflowX"]>1 or not all(x["box"][1]>=-1 and x["box"][1]+x["box"][3]<=height+1 and x["box"][3]>=44 for x in detail["links"]) or "не индивидуальная инвестиционная рекомендация" not in detail["warning"]:
+                            raise RuntimeError("Compact desktop viewport failed "+theme+" "+str(width))
+                    dev.call("Emulation.setDeviceMetricsOverride",width=1920,height=900,deviceScaleFactor=1,mobile=False)
                     print("SIGNAL_HOME_COMPOSITION "+json.dumps(dev.evaluate("""(()=>{const map=document.querySelector('#signal-home-map'),box=e=>{const r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height]};return {theme:document.documentElement.dataset.theme,width:innerWidth,map:box(map),core:box(map.querySelector('.constellation-core-art')),intro:box(document.querySelector('.signal-home-intro')),heading:box(document.querySelector('.signal-home-intro h1')),actions:[...document.querySelectorAll('.signal-home-intro .actions a')].map(e=>box(e)),nodes:[...map.querySelectorAll('.constellation-node')].map(e=>({id:e.dataset.component,box:box(e),art:box(e.querySelector('.constellation-art'))})),shortcuts:[...document.querySelectorAll('.signal-shortcut')].map(e=>box(e)),home:box(map.closest('.signal-home')),panoramaHeight:parseFloat(getComputedStyle(map.closest('.signal-home'),'::after').height)}})()"""),ensure_ascii=False),flush=True)
                     for target in ("#signal-home-map", "#mascot"):
                         open_screen("constellation")

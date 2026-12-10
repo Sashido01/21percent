@@ -855,6 +855,26 @@ body{background:radial-gradient(ellipse at 86% 0%,#A970FF12,transparent 46rem),v
  #main.shell:has(> #constellation.signal-home):not(:has(> section.section:target, > section.section :target)) > section.section:not(#constellation){display:none}
  #main.shell:has(> #constellation.signal-home):has(> section.section:target, > section.section :target) > section.section:not(:target):not(:has(:target)){display:none}
 }
+
+/* N03a: fit the approved desktop opening to the viewport without resizing its hit areas.
+   The redundant scroll cue disappears; the destination links remain. Natural scroll is
+   retained for shorter windows, zoom and large text. Preserve the panorama's proportions. */
+@media(min-width:1440px) and (max-height:1080px){
+ @supports selector(:has(*)){
+  .signal-home{
+   --panorama-height:min(clamp(140px,calc(140px + (var(--scene-content-width) + 2 * var(--scene-panorama-bleed) - 1424px) * .097222),192px),max(44px,calc(100svh - 856px)));
+   padding-top:12px;padding-bottom:calc(var(--panorama-height) + 8px)
+  }
+  :root[data-theme=light] .signal-home::after{background-size:100% auto}
+  .signal-home .signal-scroll-cue{display:none}
+  .signal-home-more{padding-top:10px;gap:0}
+  .signal-home-more::before{opacity:0}
+  #main.shell:has(> #constellation.signal-home):not(:has(> section.section:not(#constellation):target, > section.section:not(#constellation) :target)) + .footer{
+   padding-block:0 2px;gap:16px;min-height:44px
+  }
+  #main.shell:has(> #constellation.signal-home):not(:has(> section.section:not(#constellation):target, > section.section:not(#constellation) :target)) + .footer :is(.wordmark,.text-link){display:inline-flex;align-items:center;min-height:44px}
+ }
+}
 @media(max-width:1100px){.signal-home-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.signal-home-shortcuts{grid-template-columns:1fr}.signal-shortcut{min-height:78px}.signal-home-intro .actions .button{flex:1 1 144px}}
 
