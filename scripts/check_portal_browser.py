@@ -244,7 +244,7 @@ with tempfile.TemporaryDirectory() as tmp:
                                 l>=intro.right+4&&r.right<=copy.left&&t>=box(map).top&&b<=box(map).bottom&&
                                 nodes.filter(n=>n!==el.closest('a')).every(n=>{const q=box(n);return r.right<=q.left||l>=q.right||b<=q.top||t>=q.bottom-1;});
                         };
-                        return (wide?painted(station,-24,innerWidth>=1920?-12:-8,innerWidth>=1920?-8:-6)&&painted(city,innerWidth>=1920?-42:-36,-12,0):getComputedStyle(station).backgroundSize==='116% auto')&&box(city).height>=(wide?118:108)&&
+                        return (wide?painted(station,-24,innerWidth>=1920?-12:-8,-6)&&painted(city,innerWidth>=1920?-42:-36,-12,0):getComputedStyle(station).backgroundSize==='116% auto')&&box(city).height>=(wide?118:108)&&
                             (!wide||(box(station).width/box(stationNode).width>=.45&&box(station).right<=box(stationCopy).left&&inside(stationCopy,stationNode)&&box(avatar).height>=115&&Math.abs(box(nodes[0]).height-125.4375)<=2&&Math.abs(box(cityNode).height-128)<=2))&&
                             box(city).width/box(cityNode).width>=.48&&box(city).right<=box(cityCopy).left&&inside(cityCopy,cityNode);
                     };
@@ -258,10 +258,10 @@ with tempfile.TemporaryDirectory() as tmp:
                             const word=text.data.split(' ')[0],range=document.createRange(),tops=[];
                             for(let i=0;i<word.length;i++){range.setStart(text,i);range.setEnd(text,i+1);tops.push(range.getBoundingClientRect().top);}
                             const s=getComputedStyle(art),p=getComputedStyle(art,'::before'),r=box(art);
-                            const rise=innerWidth>=1920?9:innerWidth>=1840?7:4,l=r.left-14,t=r.top-rise,b=r.bottom+rise;
+                            const rise=innerWidth>=1920?9:innerWidth>=1840?7:4,fall=innerWidth>=1840?7:4,l=r.left-14,t=r.top-rise,b=r.bottom+fall;
                             const terminal=box(field.querySelector('.scene-route-'+id+' circle'));
                             return s.backgroundSize==='0px 0px'&&p.backgroundImage===s.backgroundImage&&p.backgroundPosition===s.backgroundPosition&&p.backgroundSize==='auto 100%'&&p.backgroundRepeat==='no-repeat'&&p.pointerEvents==='none'&&p.position==='absolute'&&p.content==='""'&&
-                                parseFloat(p.left)===-14&&parseFloat(p.top)===-rise&&parseFloat(p.bottom)===-rise&&parseFloat(p.right)===0&&
+                                parseFloat(p.left)===-14&&parseFloat(p.top)===-rise&&parseFloat(p.bottom)===-fall&&parseFloat(p.right)===0&&
                                 l>=mid.right+8&&l>=terminal.right&&r.right<=box(copy).left&&t>=box(map).top&&b<=box(map).bottom&&
                                 nodes.filter(n=>n!==node).every(n=>{const q=box(n);return r.right<=q.left||l>=q.right||b<=q.top||t>=q.bottom-1;})&&
                                 box(art).width/box(node).width>=.48&&box(art).right<=box(copy).left&&inside(copy,node)&&Math.max(...tops)-Math.min(...tops)<=1;
