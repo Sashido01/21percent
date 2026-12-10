@@ -985,7 +985,7 @@ body{background:radial-gradient(ellipse at 86% 0%,#A970FF12,transparent 46rem),v
   }
   :root[data-page=portal]:has(#main > #constellation.signal-home):not(:has(#main > section.section:not(#constellation):target, #main > section.section:not(#constellation) :target)) .portal-header .top-inner .nav{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
   :root[data-page=portal]:has(#main > #constellation.signal-home):not(:has(#main > section.section:not(#constellation):target, #main > section.section:not(#constellation) :target)) .portal-header .nav a{min-height:44px;font-size:.8125rem;padding:4px}
-  .signal-home::after{content:none;background-image:none}
+  :root[data-theme] .signal-home::after{content:none;background-image:none;height:0}
   .signal-home .constellation-map[data-layout=signal-room]{grid-template-areas:none}
   .signal-home .constellation-map[data-layout=signal-room] .constellation-node[data-component]{grid-area:auto}
   .signal-home .constellation-core{grid-area:auto;grid-column:1/-1}
