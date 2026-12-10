@@ -801,6 +801,6 @@ test('Native fragment screens preserve the complete root route contract',()=>{
  assert.deepEqual([...main.matchAll(/<section id="([^"]+)"/g)].map(m=>m[1]),['constellation','research','ecosystem','feed','library','practice','projects','community','achievements','mascot']);
  const ids=new Set([...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]));
  for(const m of html.matchAll(/href="#([^"]+)"/g))assert.ok(ids.has(m[1]),'Missing fragment '+m[1]);
- assert.ok(css.includes('@supports selector(:has(*))')&&css.includes('section.section:is(:target,:has(:target))')&&css.includes('section.section:not(#constellation){display:none}'));
+ assert.ok(css.includes('@supports selector(:has(*))')&&css.includes(':has(> section.section:target, > section.section :target)')&&!css.includes('section.section:is(:target,:has(:target))')&&css.includes('section.section:not(#constellation){display:none}'));
  assert.ok(html.includes('href="ruble/"')&&html.includes('href="oasis/"')&&html.includes('href="universe/"'));
 });

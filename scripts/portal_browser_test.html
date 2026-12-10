@@ -33,7 +33,9 @@ async function run(){
  check(!$('library-controls').hidden,'app initialized');
  const screenOf=id=>$(id)?.closest('#main > section.section')?.id||'constellation';
  const visibleScreens=()=>[...$('main').querySelectorAll(':scope > section.section')].filter(s=>s.getBoundingClientRect().width>0).map(s=>s.id);
- const go=async id=>{if(w.location.hash!=='#'+id)w.location.hash=id;await tick();check(visibleScreens().join(',')===screenOf(id),'only active screen '+id);};
+ const screenSelector='#main.shell:has(> #constellation.signal-home):has(> section.section:target, > section.section :target) > section.section:not(:target):not(:has(:target))';
+ check(w.CSS.supports('selector('+screenSelector+')'),'native screen selector parses');
+ const go=async id=>{if(w.location.hash!=='#'+id)w.location.hash=id;await tick();const visible=visibleScreens().join(','),expected=screenOf(id);check(visible===expected,'only active screen '+id+' expected='+expected+' visible='+visible+' target='+(d.querySelector(':target')?.id||'none'));};
  check(visibleScreens().join(',')==='constellation','root only presents approved scene');
  await go('mascot');
  const states=$('maximus-states');states.open=true;const examples=[...states.querySelectorAll('.maximus-state')];check(examples.length===5&&examples.every(e=>e.querySelector('summary')&&e.querySelector('p')),'MAXIMUS state examples');

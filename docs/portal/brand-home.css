@@ -849,8 +849,8 @@ body{background:radial-gradient(ellipse at 86% 0%,#A970FF12,transparent 46rem),v
 /* SIGNAL-NAV: native fragment screens, including nested anchors, without a router or JS.
    Older engines keep the original document flow; no content is discarded. */
 @supports selector(:has(*)){
- #main.shell:has(> #constellation.signal-home):not(:has(> section.section:is(:target,:has(:target)))) > section.section:not(#constellation){display:none}
- #main.shell:has(> #constellation.signal-home):has(> section.section:is(:target,:has(:target))) > section.section:not(:target):not(:has(:target)){display:none}
+ #main.shell:has(> #constellation.signal-home):not(:has(> section.section:target, > section.section :target)) > section.section:not(#constellation){display:none}
+ #main.shell:has(> #constellation.signal-home):has(> section.section:target, > section.section :target) > section.section:not(:target):not(:has(:target)){display:none}
 }
 @media(max-width:1100px){.signal-home-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.signal-home-shortcuts{grid-template-columns:1fr}.signal-shortcut{min-height:78px}.signal-home-intro .actions .button{flex:1 1 144px}}
