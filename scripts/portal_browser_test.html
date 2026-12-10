@@ -374,6 +374,7 @@ async function run(){
  const ratio=(a,b)=>{const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);};
 
  // N04a: all nine interior routes share a frame, with real content and native return.
+ const screenFailures=[];
  for(const theme of ['light','dark']){
   if(d.documentElement.dataset.theme!==theme)$('theme-toggle').click();
   for(const width of [390,1440]){
@@ -381,16 +382,25 @@ async function run(){
    for(const id of ['research','ecosystem','feed','library','practice','projects','community','achievements','mascot']){
     await go(id);w.scrollTo({top:0,behavior:'instant'});await tick();
     const s=$(id),title=$(s.getAttribute('aria-labelledby')),head=s.querySelector(':scope > .section-head')||(id==='community'?s.firstElementChild:s.querySelector('.mascot-panel')),bodyStyle=w.getComputedStyle(d.body),ss=w.getComputedStyle(s),hs=w.getComputedStyle(head),ts=w.getComputedStyle(title),r=title.getBoundingClientRect(),hr=header.getBoundingClientRect();
-    check(ss.getPropertyValue('--screen-layout').trim()==='signal-room'&&bodyStyle.display==='flex'&&bodyStyle.flexDirection==='column','shared screen frame '+theme+' '+width+' '+id);
-    check(d.documentElement.scrollWidth<=d.documentElement.clientWidth+1&&s.scrollWidth<=s.clientWidth+1&&r.width>0&&r.top>=hr.bottom-2&&r.top<w.innerHeight&&contained(r,head.getBoundingClientRect()),'screen title fits '+theme+' '+width+' '+id);
-    check(ratio(ts.color,hs.backgroundColor)>=4.5&&ratio(ss.color,bodyStyle.backgroundColor)>=4.5&&(theme!=='light'||hs.backgroundColor!=='rgb(255, 255, 255)'),'screen surface contrast '+theme+' '+width+' '+id);
-    check(d.querySelector('footer.footer').getBoundingClientRect().bottom+w.scrollY>=w.innerHeight-2,'screen fills viewport '+theme+' '+width+' '+id);
-    check(menuLinks.every(a=>a.getBoundingClientRect().height>=44&&a.getBoundingClientRect().width>=44),'complete interior menu '+theme+' '+width+' '+id);
-    check(!overlap(hr,head.getBoundingClientRect()),'screen header clear '+theme+' '+width+' '+id);
+    const verdicts={
+     frame:ss.getPropertyValue('--screen-layout').trim()==='signal-room'&&bodyStyle.display==='flex'&&bodyStyle.flexDirection==='column',
+     horizontal:d.documentElement.scrollWidth<=d.documentElement.clientWidth+1&&s.scrollWidth<=s.clientWidth+1,
+     title:r.width>0&&r.top>=hr.bottom-2&&r.top<w.innerHeight&&contained(r,head.getBoundingClientRect()),
+     contrast:ratio(ts.color,hs.backgroundColor)>=4.5&&ratio(ss.color,bodyStyle.backgroundColor)>=4.5&&(theme!=='light'||hs.backgroundColor!=='rgb(255, 255, 255)'),
+     footer:d.querySelector('footer.footer').getBoundingClientRect().bottom+w.scrollY>=w.innerHeight-2,
+     menu:menuLinks.every(a=>a.getBoundingClientRect().height>=44&&a.getBoundingClientRect().width>=44),
+     header:!overlap(hr,head.getBoundingClientRect())
+    };
+    const failed=Object.keys(verdicts).filter(key=>!verdicts[key]);
+    if(failed.length){
+     const boundary=s.getBoundingClientRect(),overflow=[...s.querySelectorAll('*')].filter(e=>e.getClientRects().length&&e.getBoundingClientRect().right>boundary.right+1).slice(0,12).map(e=>({tag:e.tagName,id:e.id,className:e.getAttribute('class'),rect:e.getBoundingClientRect().toJSON(),client:e.clientWidth,scroll:e.scrollWidth}));
+     screenFailures.push({theme,width,id,failed,viewport:{inner:w.innerWidth,client:d.documentElement.clientWidth,scroll:d.documentElement.scrollWidth,y:w.scrollY},section:{rect:boundary.toJSON(),client:s.clientWidth,scroll:s.scrollWidth},header:hr.toJSON(),head:head.getBoundingClientRect().toJSON(),title:r.toJSON(),contrast:[ratio(ts.color,hs.backgroundColor),ratio(ss.color,bodyStyle.backgroundColor)],overflow});
+    }
    }
    logo.click();await tick();check(visibleScreens().join(',')==='constellation'&&w.getComputedStyle(d.body).display!=='flex','return restores unmodified opening '+theme+' '+width);
   }
  }
+ check(screenFailures.length===0,'interior screen geometry '+JSON.stringify(screenFailures));
  frame.width='1440';frame.height='900';await go('library');
  const fieldStyle=w.getComputedStyle($('search'));check(ratio(fieldStyle.borderTopColor,fieldStyle.backgroundColor)>=3,'input boundary contrast');
  check(ratio(fieldStyle.color,fieldStyle.backgroundColor)>=4.5,'input text contrast');

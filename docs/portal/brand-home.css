@@ -1056,6 +1056,16 @@ body{background:radial-gradient(ellipse at 86% 0%,#A970FF12,transparent 46rem),v
  :root[data-page=portal] #main > section.section:not(#constellation) :is(.research-entry,.resource,.project,.lab,.community-note,.universe-card,.achievement-grid li,.mascot-panel):focus-within{border-color:var(--control-line)}
  :root[data-page=portal] #main > section.section:not(#constellation) .research-glyph{border-color:var(--control-line)}
  :root[data-page=portal] #main > section.section:not(#constellation) .mascot-panel{border-left:3px solid var(--signal)}
+ /* Legacy ecosystem content is now inside a separate screen. Keep intrinsic grid
+    widths within its shell, including long counters and unbroken component names. */
+ :root[data-page=portal] #ecosystem :is(.hero,.hero-content,.map-stack,.universe-grid,.universe-card,.universe-copy,.index-strip,.index-strip>div,.section-head>div){min-width:0;max-width:100%}
+ :root[data-page=portal] #ecosystem :is(.index-strip strong,.index-strip .micro,.universe-copy h3,.universe-copy .micro,.universe-copy p){overflow-wrap:anywhere}
+ :root[data-page=portal] #ecosystem .index-strip>div{grid-template-columns:minmax(0,1fr)}
+ @media(max-width:760px){
+  :root[data-page=portal] #ecosystem .hero{grid-template-columns:minmax(0,1fr)}
+  :root[data-page=portal] #ecosystem .index-strip>div{padding-inline:10px}
+ }
+
  @media(max-width:768px){
   :root[data-page=portal] #main > section.section:not(#constellation){padding-block:16px 20px}
   :root[data-page=portal] #main > section.section:not(#constellation) > .section-head{padding:14px;margin-bottom:12px}
