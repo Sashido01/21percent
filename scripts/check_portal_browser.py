@@ -304,14 +304,16 @@ with tempfile.TemporaryDirectory() as tmp:
                         const h=intro.querySelector('h1'),word=h.querySelector('span'),range=document.createRange();
                         range.selectNodeContents(h.firstChild);
                         const lines=[...range.getClientRects()].filter(r=>r.width>0);
-                        const shortcuts=home.querySelector('.signal-home-shortcuts');
+                        const shortcuts=home.querySelector('.signal-home-shortcuts'),fullHD=innerWidth>=1920;
+                        const target=getComputedStyle(actions[1],'::before'),iconSize=fullHD?24:20;
                         return lines.length===2&&box(word).top>=lines[1].bottom-2&&
                             actions.length===2&&Math.abs(box(actions[0]).top-box(actions[1]).top)<=1&&
                             parseFloat(getComputedStyle(h).fontSize)===(innerWidth>=1840?40:37)&&inside(h,intro)&&Math.abs(box(h).height-3*(innerWidth>=1840?40:37)*1.04)<=2&&
                             box(actions[0]).width/box(actions[1]).width>=1.12&&
-                            actions.every(a=>parseFloat(getComputedStyle(a).fontSize)===13.5)&&
+                            actions.every(a=>parseFloat(getComputedStyle(a).fontSize)===(fullHD?15:13.5))&&
+                            (!fullHD||(target.content==='""'&&parseFloat(target.width)===16&&parseFloat(target.height)===16&&target.pointerEvents==='none'&&target.backgroundImage.includes('radial-gradient(')))&&
                             parseFloat(getComputedStyle(intro.querySelector('.signal-home-lead')).fontSize)===(innerWidth>=1840?17:16)&&inside(intro.querySelector('.signal-home-lead'),intro)&&
-                            valueItems.every(e=>box(e.querySelector('svg')).width===20&&box(e.querySelector('svg')).height===20&&inside(e,values))&&
+                            valueItems.every(e=>{const icon=e.querySelector('svg'),title=e.querySelector('strong'),desc=e.querySelector('small'),copy=e.querySelector('span');return box(icon).width===iconSize&&box(icon).height===iconSize&&inside(e,values)&&inside(icon,e)&&inside(copy,e)&&inside(title,copy)&&inside(desc,copy)&&box(icon).right<=box(copy).left&&parseFloat(getComputedStyle(title).fontSize)===(fullHD?14:12)&&parseFloat(getComputedStyle(desc).fontSize)===(fullHD?13:11.5)&&copy.scrollWidth<=copy.clientWidth+1&&copy.scrollHeight<=copy.clientHeight+1;})&&
                             getComputedStyle(actions[0]).backgroundColor==='rgb(199, 248, 0)'&&
                             actions.every(a=>inside(a,intro)&&box(a).height>=48&&a.scrollWidth<=a.clientWidth+1&&a.scrollHeight<=a.clientHeight+1)&&
                             box(shortcuts).top-box(map).bottom>=12&&box(shortcuts).top-box(map).bottom<=36;
