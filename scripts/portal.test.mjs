@@ -799,6 +799,8 @@ test('Native fragment screens preserve the complete root route contract',()=>{
  const html=readFileSync(new URL('../docs/index.html',import.meta.url),'utf8'),css=readFileSync(new URL('../docs/portal/brand-home.css',import.meta.url),'utf8');
  const main=html.slice(html.indexOf('<main id="main"'),html.indexOf('</main>'));
  assert.deepEqual([...main.matchAll(/<section id="([^"]+)"/g)].map(m=>m[1]),['constellation','research','ecosystem','feed','library','practice','projects','community','achievements','mascot']);
+ const ecosystem=main.slice(main.indexOf('<section id="ecosystem"'),main.indexOf('<section id="feed"'));
+ assert.ok(ecosystem.includes('<section class="hero"')&&ecosystem.includes('class="index-strip"')&&ecosystem.endsWith('</section>\n '),'historic map and counters belong to ecosystem screen');
  const ids=new Set([...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]));
  for(const m of html.matchAll(/href="#([^"]+)"/g))assert.ok(ids.has(m[1]),'Missing fragment '+m[1]);
  assert.ok(css.includes('@supports selector(:has(*))')&&css.includes(':has(> section.section:target, > section.section :target)')&&!css.includes('section.section:is(:target,:has(:target))')&&css.includes('section.section:not(#constellation){display:none}'));
