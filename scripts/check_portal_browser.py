@@ -276,6 +276,13 @@ with tempfile.TemporaryDirectory() as tmp:
                         ? vars.backgroundColor==='rgba(0, 0, 0, 0)'
                         : vars.backgroundColor===(document.documentElement.dataset.theme==='light'?'rgb(234, 230, 217)':'rgb(8, 21, 33)');
                     const framed=home&&innerWidth>=1440;
+                    const sceneGlintsOk=(()=>{
+                        const glints=field.querySelector('.scene-glints');
+                        if(!home)return !glints;
+                        if(!glints||field.getAttribute('aria-hidden')!=='true'||field.getAttribute('focusable')!=='false')return false;
+                        const s=getComputedStyle(glints),points=[...glints.querySelectorAll('circle')];
+                        return points.length===18&&points.every(p=>{const x=p.cx.baseVal.value,y=p.cy.baseVal.value,r=p.r.baseVal.value;return r>=1.2&&r<=2&&x-r>=0&&x+r<=1000&&y-r>=0&&y+r<=520;})&&s.pointerEvents==='none'&&(!framed?s.display==='none':s.display!=='none'&&s.fill===(lightTheme?'rgb(110, 153, 125)':'rgb(132, 230, 244)')&&s.opacity===(lightTheme?'0.46':'0.7')&&(lightTheme?s.filter==='none':s.filter.includes('drop-shadow')));
+                    })();
                     const terrainDetailOk=(()=>{
                         const trails=field.querySelector('.scene-signal-trails');
                         if(!home)return !trails;
@@ -428,7 +435,7 @@ with tempfile.TemporaryDirectory() as tmp:
                     });
                     const panoramaAspectOk=!framed||(()=>{
                         const p=getComputedStyle(home,'::after');
-                        return lightTheme?p.backgroundSize==='100% 100%'&&fade(p)&&p.maskImage.includes('rgb(0, 0, 0) 12px')&&p.maskImage.includes('calc(100% - 12px)'):p.backgroundSize==='auto 100%'&&p.backgroundPosition==='0% 100%'&&fade(p)&&p.maskImage.includes('rgb(0, 0, 0) 20px')&&p.maskImage.includes('72px');
+                        return lightTheme?p.backgroundSize==='100% 100%'&&fade(p)&&p.maskImage.includes('rgb(0, 0, 0) 12px')&&p.maskImage.includes('calc(100% - 12px)'):p.backgroundSize==='auto 100%'&&p.backgroundPosition==='0% 100%'&&fade(p)&&p.maskImage.includes('rgb(0, 0, 0) 20px')&&p.maskImage.includes('72px')&&p.filter==='brightness(1.35) saturate(1.15)';
                     })();
                     const edgeOk=!home||(()=>{
                         const more=home.querySelector('.signal-home-more'),p=getComputedStyle(more,'::before');
@@ -478,7 +485,7 @@ with tempfile.TemporaryDirectory() as tmp:
                         }
                         return Math.max(...tops)-Math.min(...tops)<=1;
                     };
-                    const checks={panoramaAspectOk,landscapeIntegrationOk,mediumCanvasOk,terrainContinuityOk,headerAlignOk,discoverFinishOk,mascotFinishOk,terrainDetailOk,coreLightOk,lowerRhythmOk,edgeOk,edgeFadeOk,materialOk,rhythmOk,bleedOk,mascotActionsOk,finishOk,hierarchyOk,introFitOk,staggerOk,atmosphereOk,mascotOk,wireAnchorsOk,mapSurfaceOk,sceneSurfaceOk,enduranceTitleOk:enduranceTitleOk(),horizonOk,compactOk,discoverOk,shortcutsOk,compositionOk,carrierScaleOk:carrierScaleOk(),rightCarrierScaleOk:rightCarrierScaleOk(),panoramaOk,lightWires,wirePaletteOk,wireDepthOk,nodeCopyOk,terrainOk};
+                    const checks={sceneGlintsOk,panoramaAspectOk,landscapeIntegrationOk,mediumCanvasOk,terrainContinuityOk,headerAlignOk,discoverFinishOk,mascotFinishOk,terrainDetailOk,coreLightOk,lowerRhythmOk,edgeOk,edgeFadeOk,materialOk,rhythmOk,bleedOk,mascotActionsOk,finishOk,hierarchyOk,introFitOk,staggerOk,atmosphereOk,mascotOk,wireAnchorsOk,mapSurfaceOk,sceneSurfaceOk,enduranceTitleOk:enduranceTitleOk(),horizonOk,compactOk,discoverOk,shortcutsOk,compositionOk,carrierScaleOk:carrierScaleOk(),rightCarrierScaleOk:rightCarrierScaleOk(),panoramaOk,lightWires,wirePaletteOk,wireDepthOk,nodeCopyOk,terrainOk};
                     window.__sceneGeometryFailures=Object.entries(checks).filter(([,ok])=>!ok).map(([name])=>name);
                     return Object.values(checks).every(Boolean)&&field?.querySelectorAll('.scene-wire').length===6&&field.getAttribute('aria-hidden')==='true'&&layoutOk&&openingOk&&nodes.length===6&&art.length===7&&art.every(i=>{const loaded=i.tagName==='IMG'?i.complete&&i.naturalWidth>0&&i.naturalHeight>0:(()=>{const id=i.closest('[data-component]')?.dataset.component;if(!['endurance','zion','arena','matrix','oasis'].includes(id))return false;const name=id+'-'+document.documentElement.dataset.theme+'.webp';const url=new URL((home?'portal/':'../portal/')+'signal-room/'+name,location.href).href;return i.classList.contains('constellation-art-'+id)&&i.getAttribute('aria-hidden')==='true'&&getComputedStyle(i).backgroundImage.includes(url)&&performance.getEntriesByName(url,'resource').some(e=>e.initiatorType==='css')})();return loaded&&inside(i,i.closest('.constellation-node,.constellation-core-mark'))})&&
                         inside(core,map)&&nodes.every(n=>inside(n,map)&&n.scrollWidth<=n.clientWidth+1&&n.scrollHeight<=n.clientHeight+1&&n.getAttribute('href')===(home?targets[n.dataset.component]:'#component-'+n.dataset.component))&&
