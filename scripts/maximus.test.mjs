@@ -5,7 +5,8 @@ import {readFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {spawnSync} from 'node:child_process';
-import {replyTo,publicCommands,username,portal} from '../bot/maximus.mjs';
+import {replyTo,publicCommands,username,portal,nearestEvent} from '../bot/maximus.mjs';
+import {resolveEventSchedule,selectUpcomingEvent} from '../docs/portal/content.mjs';
 import {processBatch,runTelegram,runGuardedTelegram,makeApi,checkConfiguration} from '../bot/telegram.mjs';
 function update(id,text,opts={}){
  return {update_id:id,message:{chat:{id:123,type:'private'},from:{is_bot:false},text,entities:[{type:'bot_command',offset:0,length:text.split(/\s/)[0].length}],...opts}};
@@ -13,24 +14,55 @@ function update(id,text,opts={}){
 test('Public commands use the registered identity and common portal',()=>{
  assert.equal(username,'MaximusMD_bot');assert.deepEqual(publicCommands.map(c=>c.command),['start','help']);
  for(const text of ['/start','/start payload','/help@MaximusMD_bot']){
-  const r=replyTo(update(1,text));assert.ok(r.text);assert.equal(r.reply_markup.inline_keyboard[0][0].web_app.url,portal);
+  const r=replyTo(update(1,text));assert.ok(r.text);assert.equal(r.reply_markup.inline_keyboard[0][0].web_app.url,portal);assert.deepEqual(r.reply_markup.inline_keyboard[1],[{text:'Лента клуба',url:portal+'#feed'}]);
  }
 });
-test('Published announcement in existing commands, never after its date or terminal status',()=>{
+test('MAXIMUS and portal share the same selection and show only published scheduled events',()=>{
  const rows=JSON.parse(readFileSync(new URL('../docs/portal/events.json',import.meta.url),'utf8'));
- const now=new Date('2026-12-07T12:00:00Z'),today=now.toISOString().slice(0,10);
- const expected=rows.find(e=>e.status==='planned'&&e.approved<=today&&today<=e.date);
+ const now=new Date('2026-12-07T12:00:00Z');
+ const portalRows=rows.map(e=>({...e,...(resolveEventSchedule(e)||{start:null,end:null})}));
+ const expected=selectUpcomingEvent(portalRows,now.getTime());
+ assert.equal(nearestEvent(rows,now.getTime())?.event.id??null,expected?.id??null);
  for(const command of ['/start','/help']){
   const r=replyTo(update(1,command),now);
   assert.ok(r.text.length<=4096);
+  for(const e of rows)assert.equal(r.text.includes(portal+'#'+e.id),e.id===expected?.id);
   if(expected){
-   for(const text of [expected.title,expected.dateLabel,expected.time,expected.venue,portal+'#'+expected.id])assert.ok(r.text.includes(text),text);
+   const e=rows.find(x=>x.id===expected.id);
+   for(const text of [e.title,e.dateLabel,e.time,e.venue])assert.ok(r.text.includes(text),text);
   }
-  for(const e of rows.filter(e=>e.status!=='planned'||e.approved>today||e.date<today))assert.ok(!r.text.includes(portal+'#'+e.id));
   const later=replyTo(update(1,command),new Date('9999-12-31T12:00:00Z'));
   for(const e of rows.filter(e=>e.date<'9999-12-31'))assert.ok(!later.text.includes(portal+'#'+e.id));
  }
  for(const e of rows)assert.ok(!replyTo(update(1,'/42'),now).text.includes(portal+'#'+e.id));
+});
+test('MAXIMUS prioritizes actual schedule across timezones, excludes terminal and unpublished records',()=>{
+ const e=(id,date,time,timezone,status='planned',published='2026-12-01')=>({id,date,time,timezone,status,published,approved:'2026-12-01',title:'Тест '+id,dateLabel:date,venue:'Тестовая площадка',invitation:'Синтетический текст'});
+ const rows=[
+  e('second','2026-12-13','20:00–21:00','UTC'),
+  e('cancelled','2026-12-13','15:00–16:00','UTC','cancelled'),
+  e('held','2026-12-13','15:00–16:00','UTC','held'),
+  e('unpublished','2026-12-13','15:00–16:00','UTC','planned','2026-12-14'),
+  e('first','2026-12-14','01:00–02:00','Asia/Tokyo'),
+  e('expired','2026-12-13','10:00–11:00','UTC')
+ ];
+ const before=JSON.stringify(rows);
+ for(const [at,id,label] of [['2026-12-13T12:00:00Z','first','Ближайшая встреча'],['2026-12-13T16:30:00Z','first','По расписанию сейчас'],['2026-12-13T17:00:00Z','second','Ближайшая встреча'],['2026-12-13T21:00:00Z',null,null]]){
+  const now=new Date(at),r=replyTo(update(1,'/help'),now,rows);
+  for(const row of rows)assert.equal(r.text.includes(portal+'#'+row.id),row.id===id);
+  if(label)assert.ok(r.text.includes(label));else assert.ok(!r.text.includes('Ближайшая встреча'));
+  assert.ok(r.text.length<=4096);assert.deepEqual(r.reply_markup.inline_keyboard[1],[{text:'Лента клуба',url:portal+'#feed'}]);
+ }
+ assert.equal(JSON.stringify(rows),before);
+ const legacy=e('legacy','2026-12-13','12:30–14:30',undefined);
+ const legacyNow=new Date('2026-12-13T23:59:59Z');
+ assert.ok(replyTo(update(1,'/start'),legacyNow,[legacy]).text.includes('Ближайшая по дате (часовой пояс не указан)'));
+ assert.ok(!replyTo(update(1,'/start'),new Date('2026-12-14T00:00:00Z'),[legacy]).text.includes(portal+'#legacy'));
+ const long={...rows[0],invitation:'x'.repeat(5000)};
+ const compact=replyTo(update(1,'/start'),new Date('2026-12-13T12:00:00Z'),[long]);
+ assert.ok(compact.text.length<=4096&&compact.text.includes(portal+'#second'));
+ assert.equal(replyTo(update(1,'/42'),legacyNow,[legacy]).reply_markup,undefined);
+ assert.ok(!replyTo(update(1,'/42'),legacyNow,[legacy]).text.includes(portal+'#legacy'));
 });
 test('Hidden command is separate, symbolic and never advertised',()=>{
  const r=replyTo(update(2,'/42'));assert.ok(r.text.includes('42')&&r.text.includes('Искатель вопроса')&&r.text.includes('постоянный учёт пока не реализован'));assert.equal(r.reply_markup,undefined);
