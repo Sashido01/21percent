@@ -39,7 +39,9 @@ export async function webhookRequest(request,env,forward){
 export async function sendTelegram(token,reply,fetcher=fetch){
  if(!tokenOK(token))throw Error('INVALID_TOKEN');
  try{
-  const r=await fetcher('https://api.telegram.org/bot'+token+'/sendMessage',{method:'POST',redirect:'error',headers:{'Content-Type':'application/json'},body:JSON.stringify(reply),signal:AbortSignal.timeout(10000)});
+  const r=await fetcher('https://api.telegram.org/bot'+token+'/sendMessage',{method:'POST',redirect:'manual',headers:{'Content-Type':'application/json'},body:JSON.stringify(reply),signal:AbortSignal.timeout(10000)});
+  // workerd before the fetch_redirect_error flag rejects redirect:'error' before I/O.
+  // Manual redirect plus the 2xx check never forwards the token or request to a Location.
   if(!r.ok)throw Error('HTTP');
   const data=await r.json();if(data?.ok!==true||!Number.isSafeInteger(data.result?.message_id))throw Error('API');
  }catch{throw Error('SEND_UNCERTAIN');}

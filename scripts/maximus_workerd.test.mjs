@@ -19,13 +19,15 @@ const endpoint='http://localhost/telegram';
 
 test('Bundled Worker and SQLite Durable Object on workerd, offline Telegram mock, restart and retries',async()=>{
  const data=await mkdtemp(join(tmpdir(),'maximus-worker-test-'));
- let sends=0,unexpected=0,mf;
+ let sends=0,unexpected=0,mf,redirectNext=false;
  // Every outbound fetch is intercepted by workerd's configured service. Never forward to the network.
  const outboundService=async request=>{
   if(request.url!=='https://api.telegram.org/bot'+token+'/sendMessage'||request.method!=='POST'){unexpected++;return new Response('Blocked',{status:502});}
   const body=await request.json();
   if(body.chat_id!==123||typeof body.text!=='string'){unexpected++;return new Response('Invalid',{status:400});}
-  sends++;return Response.json({ok:true,result:{message_id:7}});
+  sends++;
+  if(redirectNext){redirectNext=false;return new Response(null,{status:302,headers:{Location:'https://blocked.invalid/'}});}
+  return Response.json({ok:true,result:{message_id:7}});
  };
  const start=enabled=>new Miniflare(convertV4MiniflareOptions({
   name:config.name,modules:true,scriptPath,modulesRoot:resolve(bundleDir),compatibilityDate:config.compatibility_date,
@@ -56,7 +58,11 @@ test('Bundled Worker and SQLite Durable Object on workerd, offline Telegram mock
   assert.equal(sends,1,'durable claim must survive runtime restart');
   assert.equal((await post(update(3))).status,200);
   assert.equal(sends,2,'distinct update must be delivered');
-  assert.equal(unexpected,0,'all outbound traffic must match mock');
+  redirectNext=true;
+  assert.equal((await post(update(4))).status,200);
+  assert.equal((await post(update(4))).status,200);
+  assert.equal(sends,3,'redirected request must be attempted only once');
+  assert.equal(unexpected,0,'no redirect or other outbound request may escape the mock');
  } finally {
   try{if(mf)await mf.dispose();}finally{await rm(data,{recursive:true,force:true});}
  }
