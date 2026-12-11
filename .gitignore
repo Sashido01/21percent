@@ -16,3 +16,9 @@ Thumbs.db
 
 # Воспроизводимые результаты визуальных проверок
 visual-qa/
+
+# MAXIMUS: конфиденциальные bindings и воспроизводимые зависимости
+.dev.vars
+.dev.vars.*
+.wrangler/
+node_modules/
