@@ -3,7 +3,7 @@ import {readFileSync,writeFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {researchPublications,recentResearch} from '../docs/portal/content.mjs';
+import {researchPublications,recentResearch,resolveEventSchedule} from '../docs/portal/content.mjs';
 
 const escapeHTML=value=>String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const slug=/^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -33,7 +33,7 @@ export function validateEvents(items){
   for(const key of ['details','emphasis','audience','closing'])if(e[key]!==undefined&&(typeof e[key]!=='string'||!e[key].trim()))throw Error('Некорректное поле '+key+': '+e.id);
   if(e.timezone!==undefined){
    if(typeof e.timezone!=='string'||! /^(?:UTC|[A-Za-z_]+(?:\/[A-Za-z0-9_+\-]+)+)$/.test(e.timezone))throw Error('Некорректный часовой пояс');
-   try{new Intl.DateTimeFormat('ru-RU',{timeZone:e.timezone});}catch{throw Error('Неизвестный часовой пояс');}
+   try{resolveEventSchedule(e);}catch{throw Error('Некорректный часовой пояс или местное время: '+e.id);}
   }
   if(e.sourceIssue!==undefined||e.sourceDigest!==undefined){
    if(!Number.isSafeInteger(e.sourceIssue)||e.sourceIssue<1||sourceIssues.has(e.sourceIssue)||! /^[a-f0-9]{64}$/.test(e.sourceDigest)||e.id!=='event-'+e.sourceIssue+'-'+e.date||!e.timezone)throw Error('Некорректный источник события');
@@ -66,7 +66,9 @@ function renderFeedCard(entry,index){
  const meta=(event?'АНОНС ВСТРЕЧИ':'ЛЕКЦИЯ · '+escapeHTML(item.category.toUpperCase()))+' · '+dateMarkup(published);
  const note=event?'<p class="micro">Дата встречи: '+eventWhen(item)+' · '+eventStatus(item)+'</p>':'';
  const href=event?'#'+item.id:item.page;
- return '<article class="research-entry" data-feed-id="'+escapeHTML(id)+'" data-feed-kind="'+kind+'" data-published="'+escapeHTML(published)+'"><span class="research-glyph" aria-hidden="true">'+String(index+1).padStart(2,'0')+'</span><div><p class="micro">'+meta+'</p><h3>'+escapeHTML(item.title)+'</h3>'+note+'<p>'+escapeHTML(event?item.invitation:item.description)+'</p></div><a class="button primary" href="'+escapeHTML(href)+'">'+(event?'Подробнее ↗':'Открыть презентацию ↗')+'</a></article>';
+ const schedule=event?resolveEventSchedule(item):null;
+ const eventData=event?' data-event-date="'+escapeHTML(item.date)+'" data-event-status="'+escapeHTML(item.status)+'"'+(schedule?' data-event-start="'+schedule.start+'" data-event-end="'+schedule.end+'"':''):'';
+ return '<article class="research-entry" data-feed-id="'+escapeHTML(id)+'" data-feed-kind="'+kind+'" data-published="'+escapeHTML(published)+'"'+eventData+'><span class="research-glyph" aria-hidden="true">'+String(index+1).padStart(2,'0')+'</span><div><p class="micro">'+meta+'</p><h3>'+escapeHTML(item.title)+'</h3>'+note+'<p>'+escapeHTML(event?item.invitation:item.description)+'</p></div><a class="button primary" href="'+escapeHTML(href)+'">'+(event?'Подробнее ↗':'Открыть презентацию ↗')+'</a></article>';
 }
 function paragraphs(value,strong=false){return value?value.split(/\n+/).map(p=>'<p>'+(strong?'<strong>':'')+escapeHTML(p)+(strong?'</strong>':'')+'</p>').join(''):'';}
 function renderEventDetail(e){
