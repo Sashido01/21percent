@@ -332,7 +332,10 @@ async function run(){
   if(theme==='light')check(uw.getComputedStyle(universeMap).backgroundColor!=='rgb(255, 255, 255)'&&uw.getComputedStyle(universeNodes[0]).backgroundColor!=='rgb(255, 255, 255)','universe warm light surfaces');
  }}
  if(uw.matchMedia('(prefers-reduced-motion: reduce)').matches)check(ud.documentElement.dataset.motion==='paused'&&uw.getComputedStyle(ud.querySelector('#component-matrix .universe-symbol')).animationName==='none','universe reduced motion');
- const back=ud.querySelector('a[href="../#research"]'),backLoaded=new Promise(resolve=>uf.addEventListener('load',resolve,{once:true}));back.click();await backLoaded;check(uf.contentWindow.location.hash==='#research','universe returns to root lectures');uf.remove();
+ const back=ud.querySelector('a[href="../#research"]'),backLoaded=new Promise(resolve=>uf.addEventListener('load',resolve,{once:true}));back.click();await backLoaded;check(uf.contentWindow.location.hash==='#research','universe returns to root lectures');
+ const universeAgain=new Promise(resolve=>uf.addEventListener('load',resolve,{once:true}));uf.src='universe/';await universeAgain;
+ const universeHome=uf.contentDocument.querySelector('.wordmark'),universeHomeLoaded=new Promise(resolve=>uf.addEventListener('load',resolve,{once:true}));universeHome.click();await universeHomeLoaded;
+ check(uf.contentWindow.location.hash==='#constellation'&&uf.contentDocument.getElementById('constellation').getClientRects().length>0,'universe returns to opening map');uf.remove();
 
  const oframe=document.createElement('iframe');oframe.title='OASIS test';oframe.width='1440';oframe.height='900';
  const oasisLoaded=new Promise(resolve=>oframe.addEventListener('load',resolve,{once:true}));oframe.src='oasis/';document.body.append(oframe);await oasisLoaded;
@@ -362,6 +365,8 @@ async function run(){
   for(const width of [320,390,768,1024,1440]){oframe.width=String(width);await tick();check(od.documentElement.scrollWidth<=od.documentElement.clientWidth+2&&od.querySelector('.oasis-table').scrollWidth<=od.querySelector('.oasis-table').clientWidth+2&&contained(o('oasis-scenario').getBoundingClientRect(),o('oasis-form').getBoundingClientRect())&&[...o('oasis-form').querySelectorAll('button')].every(b=>b.getBoundingClientRect().height>=44),'OASIS responsive '+theme+' '+width);}
  }
  check(d.querySelector('.universe-card[data-component="oasis"] a[href="oasis/"]')&&od.querySelector('a[href="../#ecosystem"]'),'OASIS navigation');
+ const oasisHome=od.querySelector('.wordmark'),oasisHomeLoaded=new Promise(resolve=>oframe.addEventListener('load',resolve,{once:true}));oasisHome.click();await oasisHomeLoaded;
+ check(oframe.contentWindow.location.hash==='#constellation'&&oframe.contentDocument.getElementById('constellation').getClientRects().length>0,'OASIS returns to opening map');
  oframe.remove();
  const noOasis=document.createElement('iframe');noOasis.title='OASIS no JS';noOasis.setAttribute('sandbox','allow-same-origin');noOasis.hidden=true;
  const noOasisLoaded=new Promise(resolve=>noOasis.addEventListener('load',resolve,{once:true}));noOasis.src='oasis/';document.body.append(noOasis);await noOasisLoaded;

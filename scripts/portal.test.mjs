@@ -380,6 +380,18 @@ test('Ecosystem registry and truthful availability',()=>{
  assert.equal(new Set(eggs.map(e=>e.id)).size,eggs.length);assert.ok(eggs.every(e=>r.components.some(c=>c.id===e.component)&&e.publicMenu===false));
 });
 
+test('Secondary routes return directly to the opening map and preserve lecture and ecosystem links',()=>{
+ for(const route of ['universe','oasis']){
+  const page=readFileSync(new URL('../docs/'+route+'/index.html',import.meta.url),'utf8');
+  assert.ok(page.includes('class="wordmark" href="../#constellation" aria-label="21% — главная"'),route);
+  assert.ok(page.includes('href="../#constellation">На главную ↗</a>'),route);
+  for(const anchor of ['research','ecosystem','practice'])assert.ok(page.includes('href="../#'+anchor+'"'),route+' '+anchor);
+ }
+ const missing=readFileSync(new URL('../docs/404.html',import.meta.url),'utf8');
+ assert.ok(missing.includes('href="https://talonsqu.github.io/21percent/">На главную ↗</a>'));
+ assert.ok(missing.includes('href="https://talonsqu.github.io/21percent/#research">К лекциям ↗</a>'));
+});
+
 test('Universe page and 404 are generated, honest and secret-free',()=>{
  const r=JSON.parse(readFileSync(new URL('../docs/portal/ecosystem.json',import.meta.url),'utf8'));
  const u=readFileSync(new URL('../docs/universe/index.html',import.meta.url),'utf8');const missing=readFileSync(new URL('../docs/404.html',import.meta.url),'utf8');
