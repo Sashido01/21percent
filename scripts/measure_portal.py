@@ -477,9 +477,10 @@ def historical_docs(baseline_path=None):
         yield sha, root / "docs"
 
 
-def paired_resource_measurement(dev, proc, current_url, universe=False):
+def paired_resource_measurement(dev, proc, current_url, universe=False, *, baseline_path=None, trace_renderer=True):
     """Alternate five A/B navigations per cache mode on the same runner."""
-    baseline_path = ROOT / "benchmarks/universe-baseline.json" if universe else None
+    if baseline_path is None and universe:
+        baseline_path = ROOT / "benchmarks/universe-baseline.json"
     route = "universe/" if universe else "index.html"
     with historical_docs(baseline_path) as (sha, before_dir), serve(before_dir) as before_url:
         report = {"schema": 1, "baseline_commit": sha,
@@ -516,7 +517,7 @@ def paired_resource_measurement(dev, proc, current_url, universe=False):
                 "differences": compare_resources(summaries["baseline"], summaries["current"])}
             if not universe:
                 report["cache_modes"]["disabled" if disabled else "enabled"]["phase_attribution"] = paired_phase_summary(samples)
-        if not universe:
+        if not universe and trace_renderer:
             report["renderer_attribution"] = measure_renderer_work(dev, proc, origins, route)
         return report
 
@@ -709,6 +710,9 @@ def measure(chrome, compare_baseline=False, compare_universe=False):
                 ensure(dev.evaluate("window.__labErrors===0"), "OASIS error during interactions")
                 if compare_baseline:
                     report["resource_attribution"] = paired_resource_measurement(dev, proc, url)
+                    report["signal_nav_attribution"] = paired_resource_measurement(
+                        dev, proc, url, baseline_path=ROOT / "benchmarks/signal-nav-baseline.json",
+                        trace_renderer=False)
                 if compare_universe:
                     report["universe_attribution"] = paired_resource_measurement(dev, proc, url, universe=True)
                 report["page_errors_observed"] = 0
@@ -743,7 +747,8 @@ def main():
         args.out.parent.mkdir(parents=True, exist_ok=True)
         args.out.write_text(data + "\n", encoding="utf-8")
     for key, marker in (("resource_attribution", "RESOURCE_ATTRIBUTION"),
-                        ("universe_attribution", "UNIVERSE_ATTRIBUTION")):
+                        ("universe_attribution", "UNIVERSE_ATTRIBUTION"),
+                        ("signal_nav_attribution", "SIGNAL_NAV_ATTRIBUTION")):
         if key not in report:
             continue
         attribution = report[key]
