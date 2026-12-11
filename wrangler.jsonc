@@ -1,0 +1,29 @@
+{
+  "name": "maximus-21percent",
+  "main": "bot/cloudflare-worker.mjs",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": {
+    "enabled": false
+  },
+  "vars": {
+    "MAXIMUS_ENABLED": "0"
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "DELIVERY",
+        "class_name": "MaximusDelivery"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": [
+        "MaximusDelivery"
+      ]
+    }
+  ]
+}
