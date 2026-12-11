@@ -4,6 +4,7 @@ import {execFileSync} from 'node:child_process';
 import {resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {researchPublications,recentResearch,resolveEventSchedule} from '../docs/portal/content.mjs';
+import {validateOutcomeSources,archiveEntries} from './event_outcome.mjs';
 
 const escapeHTML=value=>String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const slug=/^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -22,7 +23,7 @@ function isSourceLink(link,domain){
  const host=match[1].toLowerCase();
  return host.split('.').every(label=>/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label))&&(host===domain||host.endsWith('.'+domain));
 }
-export function validateEvents(items){
+export function validateEvents(items,publications=researchPublications){
  if(!Array.isArray(items))throw Error('Реестр событий должен быть массивом');
  const ids=new Set(),sourceIssues=new Set();
  for(const e of items){
@@ -43,14 +44,12 @@ export function validateEvents(items){
   }
   if(!Array.isArray(e.topics)||!e.topics.length||e.topics.some(t=>typeof t!=='string'||!t.trim()))throw Error('Нет тем встречи: '+e.id);
   if(!['planned','held','cancelled'].includes(e.status))throw Error('Некорректный статус: '+e.id);
-  if(e.status==='planned'){
-   if(e.statusDate!==undefined||e.statusNote!==undefined)throw Error('Итоги требуют подтверждённого статуса: '+e.id);
-  }else if(!isCalendarDate(e.statusDate)||e.statusDate<e.published||(e.status==='held'&&e.statusDate<e.date)||typeof e.statusNote!=='string'||!e.statusNote.trim())throw Error('Нет подтверждения изменения статуса: '+e.id);
   ids.add(e.id);
  }
+ validateOutcomeSources(items,publications);
 }
 export function clubFeedEntries(publications,events){
- validateEvents(events);
+ validateEvents(events,publications);
  return [
   ...publications.map(item=>({kind:'lecture',id:'lecture:'+item.id,published:item.date,item})),
   ...events.map(item=>({kind:'event',id:'event:'+item.id,published:item.published,item}))
@@ -71,10 +70,11 @@ function renderFeedCard(entry,index){
  return '<article class="research-entry" data-feed-id="'+escapeHTML(id)+'" data-feed-kind="'+kind+'" data-published="'+escapeHTML(published)+'"'+eventData+'><span class="research-glyph" aria-hidden="true">'+String(index+1).padStart(2,'0')+'</span><div><p class="micro">'+meta+'</p><h3>'+escapeHTML(item.title)+'</h3>'+note+'<p>'+escapeHTML(event?item.invitation:item.description)+'</p></div><a class="button primary" href="'+escapeHTML(href)+'">'+(event?'Подробнее ↗':'Открыть презентацию ↗')+'</a></article>';
 }
 function paragraphs(value,strong=false){return value?value.split(/\n+/).map(p=>'<p>'+(strong?'<strong>':'')+escapeHTML(p)+(strong?'</strong>':'')+'</p>').join(''):'';}
-function renderEventDetail(e){
+function renderEventDetail(e,publications){
  const when=dateMarkup(e.date,e.dateLabel)+' · '+escapeHTML(e.time)+(e.timezone?' ('+escapeHTML(e.timezone)+')':'')+' · '+escapeHTML(e.venue);
- const update=e.status==='planned'?'':'<p><strong>'+eventStatus(e)+' · '+dateMarkup(e.statusDate)+'</strong> — '+escapeHTML(e.statusNote)+'</p>';
- return '<article id="'+escapeHTML(e.id)+'" aria-labelledby="'+escapeHTML(e.id)+'-title"><p class="micro">АНОНС · '+dateMarkup(e.published)+' · '+eventStatus(e)+'</p><h3 id="'+escapeHTML(e.id)+'-title">'+escapeHTML(e.title)+'</h3><p><strong>📅 '+when+'</strong></p>'+update+paragraphs(e.intro)+paragraphs(e.invitation)+'<p><strong>О чём поговорим:</strong></p><ul>'+e.topics.map(t=>'<li>'+escapeHTML(t)+'</li>').join('')+'</ul>'+paragraphs(e.details)+paragraphs(e.emphasis,true)+paragraphs(e.audience)+paragraphs(e.closing,true)+'</article>';
+ const update=e.status==='planned'?'':'<p><strong>'+eventStatus(e)+' · '+dateMarkup(e.statusDate)+'</strong></p>'+paragraphs(e.statusNote)+'<p><a class="text-link" href="https://github.com/TalonSQU/21percent/issues/'+e.statusIssue+'">Подтверждение организатора ↗</a></p>';
+ const materials=e.status==='held'&&e.materials.length?'<p><strong>Материалы встречи:</strong></p><ul>'+e.materials.map(id=>{const p=publications.find(x=>x.id===id);return '<li><a href="'+escapeHTML(p.page)+'">'+escapeHTML(p.title)+' ↗</a></li>';}).join('')+'</ul>':'';
+ return '<article id="'+escapeHTML(e.id)+'" aria-labelledby="'+escapeHTML(e.id)+'-title"><p class="micro">АНОНС · '+dateMarkup(e.published)+' · '+eventStatus(e)+'</p><h3 id="'+escapeHTML(e.id)+'-title">'+escapeHTML(e.title)+'</h3><p><strong>📅 '+when+'</strong></p>'+update+materials+(e.status==='planned'?'':'<p><strong>Исходный анонс</strong></p>')+paragraphs(e.intro)+paragraphs(e.invitation)+'<p><strong>О чём поговорим:</strong></p><ul>'+e.topics.map(t=>'<li>'+escapeHTML(t)+'</li>').join('')+'</ul>'+paragraphs(e.details)+paragraphs(e.emphasis,true)+paragraphs(e.audience)+paragraphs(e.closing,true)+'</article>';
 }
 export function validateResearchPublications(items){
  if(!Array.isArray(items))throw Error('Реестр исследований должен быть массивом');
@@ -130,15 +130,20 @@ export function renderResearchLibraryCard(item){
  const question=item.questionAnchor?'<a href="'+escapeHTML(item.page+item.questionAnchor)+'">Найти вопрос ↗</a>':'';
  return '<article class="resource" data-kind="research"><div class="card-top"><img class="card-glyph" src="portal/icons/research.svg" alt="" width="64" height="64" aria-hidden="true"><span class="micro">ИССЛЕДОВАНИЯ</span></div><h3>'+escapeHTML(item.title)+'</h3><p>'+escapeHTML(item.description)+'</p><div class="card-actions"><a href="'+escapeHTML(item.page)+'">Открыть презентацию ↗</a>'+question+'</div></article>';
 }
+function renderEventArchive(events,publications){
+ const entries=archiveEntries(events,publications);
+ return entries.length?'<ul>'+entries.map(e=>'<li data-archive-id="'+escapeHTML(e.id)+'" data-archive-status="'+e.status+'"><a href="#'+escapeHTML(e.id)+'">'+escapeHTML(e.title)+'</a> · '+dateMarkup(e.date)+' · '+eventStatus(e)+'</li>').join('')+'</ul>':'<p>Подтверждённых итогов пока нет.</p>';
+}
 export function syncResearchSections(html,items=researchPublications,events=clubEvents){
  validateResearchPublications(items);
  const feed=clubFeedEntries(items,events);
- const details=[...events].sort((a,b)=>b.published.localeCompare(a.published)||a.id.localeCompare(b.id,'en')).map(renderEventDetail).join('\n');
+ const details=[...events].sort((a,b)=>b.published.localeCompare(a.published)||a.id.localeCompare(b.id,'en')).map(e=>renderEventDetail(e,items)).join('\n');
  for(const [id,body] of [
   ['club-feed',feed.map(renderFeedCard).join('\n')||'<p class="empty">Пока нет опубликованных записей.</p>'],
   ['research-catalog',recentResearch(items.length,items).map((item,index)=>renderResearchCard(item,index,'h2')).join('')],
   ['research-library',items.map(renderResearchLibraryCard).join('\n   ')],
-  ['club-event-detail','\n'+(details||'<p>Пока нет согласованных встреч.</p>')+'\n']
+  ['club-event-detail','\n'+(details||'<p>Пока нет согласованных встреч.</p>')+'\n'],
+  ['club-event-archive',renderEventArchive(events,items)]
  ]){
   const start='<!-- '+id+':start -->',end='<!-- '+id+':end -->';
   if(html.split(start).length!==2||html.split(end).length!==2||html.indexOf(end)<html.indexOf(start))throw Error('Некорректные границы: '+id);

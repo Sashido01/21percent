@@ -1,0 +1,53 @@
+name: "Итоги мероприятия"
+description: "Организатор: подтвердить проведение или отмену и подготовить архивную запись."
+title: "[ИТОГ] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Форма публичная. Не вводите персональные данные, закрытые материалы, пароли и токены.
+        Только заявка владельца формирует черновик. Статус на сайте меняется после защищённого PR.
+  - type: input
+    id: event_id
+    attributes:
+      label: "ID встречи"
+      description: "ID из ссылки на опубликованный анонс после символа #."
+    validations:
+      required: true
+  - type: dropdown
+    id: status
+    attributes:
+      label: "Статус встречи"
+      options:
+        - "Проведена"
+        - "Отменена"
+    validations:
+      required: true
+  - type: input
+    id: confirmed_date
+    attributes:
+      label: "Дата подтверждения"
+      description: "YYYY-MM-DD, не позже даты отправки формы (UTC)."
+    validations:
+      required: true
+  - type: textarea
+    id: note
+    attributes:
+      label: "Подтверждённый итог"
+      description: "Краткие факты или причина отмены, до 1200 символов. Не добавляйте неподтверждённые сведения."
+    validations:
+      required: true
+  - type: textarea
+    id: materials
+    attributes:
+      label: "Материалы"
+      description: "ID уже опубликованных и разрешённых лекций, по одному в строке, или Нет. Для отмены — Нет."
+    validations:
+      required: true
+  - type: checkboxes
+    id: approval
+    attributes:
+      label: "Разрешение публикации"
+      options:
+        - label: "Подтверждаю указанный статус и факты; разрешаю публикацию текста и перечисленных материалов без закрытых данных и персональных данных участников."
+          required: true

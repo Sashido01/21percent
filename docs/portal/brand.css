@@ -1158,5 +1158,6 @@ body{background:radial-gradient(ellipse at 86% 0%,#A970FF12,transparent 46rem),v
 .oasis-page .oasis-path-label{color:var(--muted);margin:0 0 8px;overflow-wrap:anywhere}
 /* route-only:end */
 
-#feed-next{margin:8px 0 0}
-#feed-next-link{display:inline-flex;align-items:center;min-height:44px;min-width:44px;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+#feed-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px;min-width:0}
+#feed-next{margin:0;min-width:0;max-width:100%}
+#feed-tools .button,#event-archive a{display:inline-flex;align-items:center;min-height:44px;min-width:44px;max-width:100%;white-space:normal;overflow-wrap:anywhere}

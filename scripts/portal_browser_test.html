@@ -325,6 +325,11 @@ async function run(){
  }
  nojs.contentWindow.location.hash='research';await tick();check(staticVisible()==='research','static lecture screen visible');
  nd.querySelector('.portal-header .nav a[href="#feed"]').click();await tick();check(nojs.contentWindow.location.hash==='#feed'&&staticVisible()==='feed','mobile feed directly opens without JS');
+ check(nd.querySelector('#feed a[href="#event-archive"]').getBoundingClientRect().height>=44,'static archive touch target');
+ nd.querySelector('#feed a[href="#event-archive"]').click();await tick();check(nojs.contentWindow.location.hash==='#event-archive'&&staticVisible()==='community','native event archive from feed');
+ const archiveExpected=clubEvents.filter(e=>e.status==='held'||e.status==='cancelled').slice().sort((a,b)=>b.date.localeCompare(a.date)||b.statusDate.localeCompare(a.statusDate)||a.id.localeCompare(b.id,'en'));
+ check(JSON.stringify([...nd.querySelectorAll('#event-archive [data-archive-id]')].map(e=>[e.dataset.archiveId,e.dataset.archiveStatus,e.querySelector('a').hash]))===JSON.stringify(archiveExpected.map(e=>[e.id,e.status,'#'+e.id])),'static confirmed event archive order');
+ nd.querySelector('#event-archive a[href="#feed"]').click();await tick();check(staticVisible()==='feed','archive returns to feed');
  const firstEvent=expectedFeed.find(x=>x.id.startsWith('event:'));
  if(firstEvent){nd.querySelector('#research-feed a[href="'+firstEvent.href+'"]').click();await tick();check(nojs.contentWindow.location.hash===firstEvent.href&&staticVisible()==='community','native event detail from chronological feed');}
  nd.querySelector('.portal-header .nav a[href="#research"]').click();await tick();check(staticVisible()==='research','native lecture catalog remains reachable');
