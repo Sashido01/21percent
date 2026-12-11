@@ -372,6 +372,65 @@ async function run(){
  // Use shared geometry helper (avoid shadowing it before reset checks).
  const lum=rgb=>{const v=rgb.match(/[\d.]+/g).slice(0,3).map(x=>Number(x)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);return .2126*v[0]+.7152*v[1]+.0722*v[2];};
  const ratio=(a,b)=>{const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);};
+
+ // N04a: all nine interior routes share a frame, with real content and native return.
+ const screenFailures=[];
+ for(const theme of ['light','dark']){
+  if(d.documentElement.dataset.theme!==theme)$('theme-toggle').click();
+  for(const width of [390,1440]){
+   frame.width=String(width);frame.height=width===390?'844':'900';await tick();
+   for(const id of ['research','ecosystem','feed','library','practice','projects','community','achievements','mascot']){
+    await go(id);w.scrollTo({top:0,behavior:'instant'});await tick();
+    const s=$(id),title=$(s.getAttribute('aria-labelledby')),head=s.querySelector(':scope > .section-head')||(id==='community'?s.firstElementChild:s.querySelector('.mascot-panel')),bodyStyle=w.getComputedStyle(d.body),ss=w.getComputedStyle(s),hs=w.getComputedStyle(head),ts=w.getComputedStyle(title),r=title.getBoundingClientRect(),hr=header.getBoundingClientRect();
+    const verdicts={
+     frame:ss.getPropertyValue('--screen-layout').trim()==='signal-room'&&bodyStyle.display==='flex'&&bodyStyle.flexDirection==='column',
+     horizontal:d.documentElement.scrollWidth<=d.documentElement.clientWidth+1&&s.scrollWidth<=s.clientWidth+1,
+     title:r.width>0&&r.top>=hr.bottom-2&&r.top<w.innerHeight&&contained(r,head.getBoundingClientRect()),
+     contrast:ratio(ts.color,hs.backgroundColor)>=4.5&&ratio(ss.color,bodyStyle.backgroundColor)>=4.5&&(theme!=='light'||hs.backgroundColor!=='rgb(255, 255, 255)'),
+     footer:d.querySelector('footer.footer').getBoundingClientRect().bottom+w.scrollY>=w.innerHeight-2,
+     menu:menuLinks.every(a=>a.getBoundingClientRect().height>=44&&a.getBoundingClientRect().width>=44),
+     header:!overlap(hr,head.getBoundingClientRect()),
+     logoFrame:id!=='ecosystem'||(()=>{const mark=s.querySelector('.hero-mark'),m=mark.getBoundingClientRect(),p=w.getComputedStyle(mark,'::after'),c=mark.closest('.hero-content').getBoundingClientRect(),svg=mark.querySelector('svg').getBoundingClientRect();return m.left+parseFloat(p.left)>=c.left-1&&m.right-parseFloat(p.right)<=c.right+1&&contained(svg,m)&&parseFloat(p.left)===-7&&parseFloat(p.right)===-7&&p.pointerEvents==='none';})()
+    };
+    const failed=Object.keys(verdicts).filter(key=>!verdicts[key]);
+    if(failed.length){
+     const boundary=s.getBoundingClientRect(),overflow=[...s.querySelectorAll('*')].filter(e=>e.getClientRects().length&&e.getBoundingClientRect().right>boundary.right+1).slice(0,12).map(e=>({tag:e.tagName,id:e.id,className:e.getAttribute('class'),rect:e.getBoundingClientRect().toJSON(),client:e.clientWidth,scroll:e.scrollWidth}));
+     // A border box can fit while its text, pseudo-element or descendant ink
+     // produces scroll overflow. Isolate in the live browser, not by guessing CSS.
+     const describe=e=>({tag:e.tagName,id:e.id,cls:e.getAttribute('class'),rect:e.getBoundingClientRect().toJSON(),client:e.clientWidth,scroll:e.scrollWidth});
+     const intrinsic=[s,...s.querySelectorAll('*')].filter(e=>e.getClientRects().length&&e.clientWidth>0&&e.scrollWidth>e.clientWidth+1).slice(0,20).map(describe);
+     const textOverflow=[],walker=d.createTreeWalker(s,w.NodeFilter.SHOW_TEXT),range=d.createRange();
+     while(walker.nextNode()){
+      const n=walker.currentNode;if(!n.textContent.trim()||!n.parentElement.getClientRects().length)continue;
+      range.selectNodeContents(n);
+      for(const q of range.getClientRects())if(q.right>boundary.right+1||q.left<boundary.left-1){
+       textOverflow.push({text:n.textContent.trim().slice(0,100),parent:describe(n.parentElement),rect:q.toJSON()});
+       break;
+      }
+     }
+     // Reversible subtree probes measure actual scroll width before/after hiding
+     // one branch, restoring its complete inline style in finally. Diagnostic only.
+     const isolate=(parent,depth=0)=>{
+      if(depth>4)return [];
+      const before=s.scrollWidth,result=[];
+      for(const e of [...parent.children].filter(e=>e.getClientRects().length)){
+       const attr=e.getAttribute('style');let after;
+       try{e.style.setProperty('display','none','important');after=s.scrollWidth;}
+       finally{if(attr===null)e.removeAttribute('style');else e.setAttribute('style',attr);}
+       if(after<before-1)result.push({element:describe(e),before,after,children:isolate(e,depth+1)});
+      }
+      return result;
+     };
+     const isolation=failed.includes('horizontal')?isolate(s):[];
+     const restored=s.scrollWidth;
+     screenFailures.push({theme,width,id,failed,viewport:{inner:w.innerWidth,client:d.documentElement.clientWidth,scroll:d.documentElement.scrollWidth,y:w.scrollY},section:{rect:boundary.toJSON(),client:s.clientWidth,scroll:s.scrollWidth},header:hr.toJSON(),head:head.getBoundingClientRect().toJSON(),title:r.toJSON(),contrast:[ratio(ts.color,hs.backgroundColor),ratio(ss.color,bodyStyle.backgroundColor)],overflow,intrinsic,textOverflow:textOverflow.slice(0,12),isolation,restored});
+    }
+   }
+   logo.click();await tick();check(visibleScreens().join(',')==='constellation'&&w.getComputedStyle(d.body).display!=='flex','return restores unmodified opening '+theme+' '+width);
+  }
+ }
+ check(screenFailures.length===0,'interior screen geometry '+JSON.stringify(screenFailures));
+ frame.width='1440';frame.height='900';await go('library');
  const fieldStyle=w.getComputedStyle($('search'));check(ratio(fieldStyle.borderTopColor,fieldStyle.backgroundColor)>=3,'input boundary contrast');
  check(ratio(fieldStyle.color,fieldStyle.backgroundColor)>=4.5,'input text contrast');
  for(const width of [320,390,768,1024,1440]){
