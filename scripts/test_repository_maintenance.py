@@ -170,6 +170,65 @@ class MaintenanceTests(unittest.TestCase):
             self.pr["number"]=99
             self.assertIsNone(decide())
 
+    def test_archive_qa_requires_exact_reviewed_prless_head(self):
+        for name, sha in m.ARCHIVE_QA_HEADS.items():
+            branch = {"name": name, "commit": {"sha": sha}, "protected": False}
+            self.assertTrue(m.archive_qa_candidate(branch, set(), []))
+            self.assertFalse(m.archive_qa_candidate(branch, {name}, []))
+            self.assertFalse(m.archive_qa_candidate(branch, set(), [self.pr]))
+            self.assertFalse(m.archive_qa_candidate(dict(branch, protected=True), set(), []))
+            self.assertFalse(m.archive_qa_candidate(dict(branch, commit={"sha": self.sha}), set(), []))
+            self.assertFalse(m.archive_qa_candidate(dict(branch, name="qa/unrelated"), set(), []))
+
+    def test_archive_qa_gate_requires_completed_acceptance_and_exact_ci(self):
+        accepted = m.ARCHIVE_QA_ACCEPTED
+        with patch.object(m, "api", return_value={"state":"closed", "state_reason":"completed"}) as api, \
+                patch.object(m, "quality_passed", return_value=True) as quality, \
+                patch.object(m, "public_passed", return_value=True) as public:
+            self.assertFalse(m.archive_qa_gate([]))
+            api.assert_not_called()
+            self.assertTrue(m.archive_qa_gate([accepted]))
+            quality.assert_called_once_with(accepted)
+            public.assert_called_once_with(accepted)
+            api.return_value = {"state":"open"}
+            self.assertFalse(m.archive_qa_gate([accepted]))
+            api.return_value = {"state":"closed", "state_reason":"not_planned"}
+            self.assertFalse(m.archive_qa_gate([accepted]))
+            api.return_value = {"state":"closed", "state_reason":"completed"}
+            quality.return_value = False
+            self.assertFalse(m.archive_qa_gate([accepted]))
+            quality.return_value = True
+            public.return_value = False
+            self.assertFalse(m.archive_qa_gate([accepted]))
+
+    def test_archive_qa_atomic_leased_push_and_readback(self):
+        name, sha = next(iter(m.ARCHIVE_QA_HEADS.items()))
+        ref = "refs/heads/" + name
+        archive = "refs/tags/archive/" + name
+        for before in ({}, {archive: sha}):
+            with patch.object(m, "current_tags", side_effect=[before, {archive: sha}]), \
+                    patch.object(m, "push") as push, patch.object(m, "git", return_value=""):
+                self.assertEqual(m.archive_qa_head(name, sha), archive)
+                push.assert_called_once_with("--atomic", "--force-with-lease="+ref+":"+sha,
+                                             "origin", sha+":"+archive, ":"+ref)
+        with patch.object(m, "current_tags", return_value={archive: self.sha}), patch.object(m, "push") as push:
+            with self.assertRaises(RuntimeError):
+                m.archive_qa_head(name, sha)
+            push.assert_not_called()
+        with patch.object(m, "current_tags", side_effect=[{}, {}]), patch.object(m, "push"), \
+                patch.object(m, "git", return_value=""):
+            with self.assertRaises(RuntimeError):
+                m.archive_qa_head(name, sha)
+        with patch.object(m, "current_tags", return_value={}), \
+                patch.object(m, "push", side_effect=RuntimeError("remote refused")) as push:
+            with self.assertRaises(RuntimeError):
+                m.archive_qa_head(name, sha)
+            push.assert_called_once()
+        with patch.object(m, "push") as push:
+            with self.assertRaises(ValueError):
+                m.archive_qa_head(name, self.sha)
+            push.assert_not_called()
+
     def test_verified_commit_tree(self):
         tree_sha="f"*40
         with patch.object(m,"api",return_value={"sha":self.sha,"tree":{"sha":tree_sha}}) as get:

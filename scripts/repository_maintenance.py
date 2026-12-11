@@ -7,7 +7,7 @@ import re
 import subprocess
 import time
 from urllib.error import HTTPError, URLError
-from urllib.parse import urlencode
+from urllib.parse import quote, urlencode
 from urllib.request import Request, urlopen
 
 REPO = "TalonSQU/21percent"
@@ -48,6 +48,18 @@ SUPERSEDED = {
 
 # Owner explicitly cancelled this closed PR on 01.12.2026; exact immutable head only.
 CANCELLED_HEADS = {66: "ad1423049f71391ade5a6a0ad83abbd0fbbbce70"}
+
+# Owner requested cleanup after accepting SIGNAL-NAV (#193), 11.12.2026.
+# Exact historical heads only. Archive the entire commit history, not just
+# the already integrated artwork. Never apply this exception to a new head.
+ARCHIVE_QA_ACCEPTED = "6a32d8c7364d00c6b295aec7a6b3641b84e49432"
+ARCHIVE_QA_HEADS = {
+    "qa/signal-room-environment": "d63d011a1b00a197b4d64d1c2428c700585589cc",
+    "qa/signal-room-left-terrain": "8232a9c81ddf0c91c3ef6bbe2f0553b488fca96c",
+    "qa/signal-room-matrix": "12ba23958a6d4206960b4d09c62980c3eb221f0f",
+    "qa/signal-room-shortcuts": "2daf84543909748cc39f2dfa5ed10c969148ced2",
+    "qa/signal-room-theme-budget": "b2f284cfbd9a404c47c7b6525ccf2fa9ae06c85b",
+}
 
 def git(*args):
     return subprocess.check_output(["git", *args], text=True, timeout=90).strip()
@@ -163,6 +175,40 @@ def cancelled_branch(branch, pr, open_heads):
     if head.get("ref") != name or head.get("sha") != sha or base.get("ref") != DEFAULT:
         return None
     return f"owner cancelled PR #{pr['number']}"
+
+def archive_qa_candidate(branch, open_heads, closed_candidates):
+    """Only the five reviewed PR-less heads are eligible for archiving."""
+    name = branch.get("name", "")
+    expected = ARCHIVE_QA_HEADS.get(name)
+    return bool(expected and branch.get("commit", {}).get("sha") == expected
+                and not branch.get("protected") and name not in open_heads
+                and not closed_candidates)
+
+def archive_qa_gate(chain):
+    """The accepted product must still be in main and its checks verified."""
+    if ARCHIVE_QA_ACCEPTED not in chain:
+        return False
+    issue = api("issues/193")
+    return (issue.get("state") == "closed" and issue.get("state_reason") == "completed"
+            and quality_passed(ARCHIVE_QA_ACCEPTED) and public_passed(ARCHIVE_QA_ACCEPTED))
+
+def archive_qa_head(name, sha):
+    """Atomic archive creation + leased deletion; no force on the archive tag."""
+    if ARCHIVE_QA_HEADS.get(name) != sha or not SHA.fullmatch(sha):
+        raise ValueError("Unreviewed QA head")
+    ref = "refs/heads/" + name
+    archive = "refs/tags/archive/" + name
+    before = current_tags().get(archive)
+    if before is not None and before != sha:
+        raise RuntimeError("Archive tag conflict; branch untouched")
+    # Git's atomic push prevents deletion unless the archive ref can be created
+    # in the same transaction. The exact branch lease rejects concurrent edits.
+    # An existing identical lightweight archive is safe; never move any tag.
+    push("--atomic", "--force-with-lease=" + ref + ":" + sha,
+         "origin", sha + ":" + archive, ":" + ref)
+    if current_tags().get(archive) != sha or git("ls-remote", "origin", ref):
+        raise RuntimeError("Archive transaction not verified")
+    return archive
 
 def verified_commit_tree(sha):
     """Read immutable Git object metadata, including squash heads no longer on branches."""
@@ -480,6 +526,7 @@ def main():
     closed = list(pages("pulls", state="closed"))
     main_trees = {sha: (tree(sha), chain[i+1] if i+1<len(chain) else None)
                   for i, sha in enumerate(chain)}
+    archive_gate = None
     for branch in branches:
         name, sha = branch["name"], branch["commit"]["sha"]
         if name == DEFAULT:
@@ -491,11 +538,22 @@ def main():
             reason = next((r for p in candidates if (r := superseded_branch(branch,p,open_heads,main_trees,closed,verified_commit_tree,quality_passed))), None)
         if not reason:
             reason = next((r for p in candidates if (r := cancelled_branch(branch,p,open_heads))), None)
+        archive_qa = False
+        if not reason and archive_qa_candidate(branch, open_heads, candidates):
+            try:
+                if archive_gate is None:
+                    archive_gate = not errors and archive_qa_gate(chain)
+                if archive_gate:
+                    archive_qa = True
+                    reason = "accepted SIGNAL ROOM; exact head archived"
+            except (subprocess.SubprocessError, RuntimeError, HTTPError, URLError, TimeoutError, ValueError) as exc:
+                errors.append(f"FAILED archive gate {name}: {exc}")
         if not reason:
             lines.append(f"KEEP branch {name}: no safe integration or replacement proof")
             continue
         if not args.apply:
-            lines.append(f"DRY RUN delete {name}: {reason}")
+            action = "archive and delete" if archive_qa else "delete"
+            lines.append(f"DRY RUN {action} {name}: {reason}")
             continue
         try:
             # Recheck all open PRs; lease protects against a concurrent head change.
@@ -511,11 +569,31 @@ def main():
             if remote.split("\t",1)[0] != sha:
                 lines.append(f"KEEP branch {name}: head changed")
                 continue
-            push("--force-with-lease="+ref+":"+sha, "origin", ":"+ref)
-            if git("ls-remote","origin",ref):
-                raise RuntimeError("Branch deletion not verified")
+            if archive_qa:
+                if errors:
+                    lines.append(f"KEEP branch {name}: unresolved maintenance errors")
+                    continue
+                fresh = api("branches/" + quote(name, safe=""))
+                fresh_closed = list(pages("pulls", state="closed", head=REPO.split("/", 1)[0]+":"+name))
+                if not archive_qa_candidate(fresh, set(), fresh_closed):
+                    lines.append(f"KEEP branch {name}: archive eligibility changed")
+                    continue
+                # Fail closed if the exact accepted main or completed issue changed.
+                if git("ls-remote", "origin", "refs/heads/main").split("\t", 1)[0] != tip:
+                    lines.append(f"KEEP branch {name}: main changed")
+                    continue
+                issue = api("issues/193")
+                if issue.get("state") != "closed" or issue.get("state_reason") != "completed":
+                    lines.append(f"KEEP branch {name}: acceptance changed")
+                    continue
+                archive = archive_qa_head(name, sha)
+                lines.append(f"ARCHIVED {name} -> {archive} {sha}")
+            else:
+                push("--force-with-lease="+ref+":"+sha, "origin", ":"+ref)
+                if git("ls-remote","origin",ref):
+                    raise RuntimeError("Branch deletion not verified")
             lines.append(f"DELETED branch {name}: {reason}")
-        except (subprocess.SubprocessError, RuntimeError) as exc:
+        except (subprocess.SubprocessError, RuntimeError, HTTPError, URLError, TimeoutError, ValueError) as exc:
             errors.append(f"FAILED branch {name}: {exc}")
     current_version = ver(tip)
     if is_release_version(current_version):
