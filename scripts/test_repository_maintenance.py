@@ -190,6 +190,15 @@ class MaintenanceTests(unittest.TestCase):
             self.assertTrue(m.archive_qa_gate([accepted]))
             quality.assert_called_once_with(accepted)
             public.assert_called_once_with(accepted)
+            self.assertTrue(m.archive_qa_gate([self.merge, accepted]))
+            quality.assert_called_with(self.merge)
+            public.assert_called_with(self.merge)
+            quality.side_effect = lambda sha: sha == accepted
+            self.assertFalse(m.archive_qa_gate([self.merge, accepted]))
+            quality.side_effect = None
+            public.side_effect = lambda sha: sha == accepted
+            self.assertFalse(m.archive_qa_gate([self.merge, accepted]))
+            public.side_effect = None
             api.return_value = {"state":"open"}
             self.assertFalse(m.archive_qa_gate([accepted]))
             api.return_value = {"state":"closed", "state_reason":"not_planned"}
@@ -205,12 +214,14 @@ class MaintenanceTests(unittest.TestCase):
         name, sha = next(iter(m.ARCHIVE_QA_HEADS.items()))
         ref = "refs/heads/" + name
         archive = "refs/tags/archive/" + name
-        for before in ({}, {archive: sha}):
-            with patch.object(m, "current_tags", side_effect=[before, {archive: sha}]), \
-                    patch.object(m, "push") as push, patch.object(m, "git", return_value=""):
-                self.assertEqual(m.archive_qa_head(name, sha), archive)
-                push.assert_called_once_with("--atomic", "--force-with-lease="+ref+":"+sha,
-                                             "origin", sha+":"+archive, ":"+ref)
+        with patch.object(m, "current_tags", side_effect=[{}, {archive: sha}]), \
+                patch.object(m, "push") as push, patch.object(m, "git", return_value=""):
+            self.assertEqual(m.archive_qa_head(name, sha), archive)
+            push.assert_called_once_with("--atomic", "--force-with-lease="+ref+":"+sha,
+                                         "origin", sha+":"+archive, ":"+ref)
+        with patch.object(m, "current_tags", return_value={archive: sha}), patch.object(m, "push") as push:
+            self.assertIsNone(m.archive_qa_head(name, sha))
+            push.assert_not_called()
         with patch.object(m, "current_tags", return_value={archive: self.sha}), patch.object(m, "push") as push:
             with self.assertRaises(RuntimeError):
                 m.archive_qa_head(name, sha)
