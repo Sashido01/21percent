@@ -110,6 +110,18 @@ def check_home_contract(html):
     check(all('id="' + target[1:] + '"' in html for _, target in links if target.startswith("#")),
           "Missing local map target")
     check(scene.count('class="signal-shortcut"') == 4, "Missing home shortcuts")
+    check('<a class="button primary" href="#feed">Открыть ленту ↗</a>' in scene
+          and '<strong>Лента клуба</strong><span>Анонсы и лекции</span>' in scene,
+          "Missing direct feed access")
+    feed = re.search(r'<!-- club-feed:start -->(.*?)<!-- club-feed:end -->', html, re.S)
+    check(feed is not None, "Missing unified club feed")
+    records = re.findall(r'data-feed-id="([^"]+)" data-feed-kind="([^"]+)" data-published="(\d{4}-\d{2}-\d{2})"', feed.group(1))
+    check(len(records) == len({row[0] for row in records})
+          and [row[2] for row in records] == sorted((row[2] for row in records), reverse=True)
+          and all(row[1] in ("event", "lecture") for row in records)
+          and ('lecture:ruble', 'lecture', '2026-11-28') in records
+          and ('event:skills-business-2026-12-13', 'event', '2026-12-07') in records,
+          "Public chronological feed differs")
     check('class="signal-shortcut-mascot"' in scene and 'href="portal/maximus-poster.webp"' in scene
           and 'clip-path="url(#signal-maximus-silhouette)"' in scene, "Missing approved MAXIMUS full-body shortcut")
     mascot_actions = re.search(r'<span class="signal-mascot-actions">(.*?)</span></span></div>', scene, re.S)
