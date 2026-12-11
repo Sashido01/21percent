@@ -1,6 +1,6 @@
 # Текущее состояние и цель
 
-Актуализация: 11.12.2026. Источник фактов — GitHub refs, CI и решения владельца; этот файл только рабочий указатель.
+Актуализация: 12.12.2026. Источник фактов — GitHub refs, CI и решения владельца; этот файл только рабочий указатель.
 
 ## Миграция GitHub-логина — DONE
 
@@ -8,7 +8,7 @@
 
 ## Активная цель EVENTS-01
 
-Статус: IN_PROGRESS — [#206](https://github.com/TalonSQU/21percent/issues/206). E01–E03 технически интегрированы; E01/E03 живые формы WAITING. E04/E05: 0.1.88 main `38cfa457e0384c62b4c24ca45767cf7d7a6f934c`, PR #210 quality 48867203145/public 48867203129 PASS, 92/92 снимка идентичны; main Pages 48871189867/public 48871191007 PASS, quality 48871190919/maintenance/tag подлежат readback. Сквозная синтетическая проверка PASS. Владелец одобрил отдельный облачный webhook [#211](https://github.com/TalonSQU/21percent/issues/211). MAXIMUS-CLOUD-01 C01 кандидат 0.1.89: общий переносимый обработчик, Workers/SQLite ledger с fail-closed и защитой повторов; C02 сборка/runtime/deploy, C03 настройка секретов и webhook владельцем, C04 реальная приёмка. Код не развёрнут. Не менять существующий Mini App, не создавать фиктивное событие, не отправлять сообщения и не запрашивать токен в чат.
+Статус: IN_PROGRESS — [#206](https://github.com/TalonSQU/21percent/issues/206). E01–E03 технически интегрированы; E01/E03 живые формы WAITING. E04/E05: 0.1.88 main `38cfa457e0384c62b4c24ca45767cf7d7a6f934c`, PR #210 quality 48867203145/public 48867203129 PASS, 92/92 снимка идентичны; main Pages 48871189867/public 48871191007 PASS, quality 48871190919/maintenance 48878435991/tag PASS. Сквозная синтетическая проверка PASS. Владелец одобрил отдельный облачный webhook [#211](https://github.com/TalonSQU/21percent/issues/211). MAXIMUS-CLOUD-01 C01 DONE: main 0.1.89 `1545e70c71249eb6432a5043b518291629390310`, PR #212 quality 48871994510/public 48871994400 PASS, 92/92 снимка идентичны; main quality 48882924996/public 48882924987/Pages 48882922303/maintenance 48884417019 и точный тег PASS. C02 #213, кандидат 0.1.90: exact runtime 48885809428 PASS на `f8b13a3e32731153aa01c5560361c68c4c82b45c` после исправления redirect; lockfile/Node/npm зафиксированы. Подготовлен manual preflight/initial disabled deployment, новый exact CI требуется, дальнейшие обновления/rollback остаются C02. C03: владелец настроил environment и два Cloudflare secrets, значения и доступ не проверены; webhook отдельно. C04 реальная приёмка. Код не развёрнут. Не менять существующий Mini App, не создавать фиктивное событие, не отправлять сообщения и не запрашивать токен в чат.
 
 ## FEED-01 — DONE
 
