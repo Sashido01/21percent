@@ -190,7 +190,9 @@ def archive_qa_gate(chain):
         return False
     issue = api("issues/193")
     return (issue.get("state") == "closed" and issue.get("state_reason") == "completed"
-            and quality_passed(ARCHIVE_QA_ACCEPTED) and public_passed(ARCHIVE_QA_ACCEPTED))
+            and quality_passed(ARCHIVE_QA_ACCEPTED) and public_passed(ARCHIVE_QA_ACCEPTED)
+            and (chain[0] == ARCHIVE_QA_ACCEPTED
+                 or (quality_passed(chain[0]) and public_passed(chain[0]))))
 
 def archive_qa_head(name, sha):
     """Atomic archive creation + leased deletion; no force on the archive tag."""
@@ -199,11 +201,13 @@ def archive_qa_head(name, sha):
     ref = "refs/heads/" + name
     archive = "refs/tags/archive/" + name
     before = current_tags().get(archive)
-    if before is not None and before != sha:
-        raise RuntimeError("Archive tag conflict; branch untouched")
+    if before is not None:
+        if before != sha:
+            raise RuntimeError("Archive tag conflict; branch untouched")
+        return None  # A deliberately restored branch must not be deleted again.
     # Git's atomic push prevents deletion unless the archive ref can be created
     # in the same transaction. The exact branch lease rejects concurrent edits.
-    # An existing identical lightweight archive is safe; never move any tag.
+    # Never move an existing tag.
     push("--atomic", "--force-with-lease=" + ref + ":" + sha,
          "origin", sha + ":" + archive, ":" + ref)
     if current_tags().get(archive) != sha or git("ls-remote", "origin", ref):
@@ -587,6 +591,9 @@ def main():
                     lines.append(f"KEEP branch {name}: acceptance changed")
                     continue
                 archive = archive_qa_head(name, sha)
+                if archive is None:
+                    lines.append(f"KEEP branch {name}: archive already exists; restored branch preserved")
+                    continue
                 lines.append(f"ARCHIVED {name} -> {archive} {sha}")
             else:
                 push("--force-with-lease="+ref+":"+sha, "origin", ":"+ref)
