@@ -1,5 +1,5 @@
 import {setupThemeToggle} from './theme-controls.mjs';
-import {VERSION,BASE,resources,projects,categoryNames,selectResources,researchPublications,recentResearch,practiceCalculators,calculatorHref,calculatorCountLabel} from './content.mjs?v=0.1.85';
+import {VERSION,BASE,resources,projects,categoryNames,selectResources,researchPublications,recentResearch,practiceCalculators,calculatorHref,calculatorCountLabel,selectUpcomingEvent} from './content.mjs?v=0.1.86';
 import {realReturn,reserveCalc,compoundSavings,compareDeposit,annuityLoan,financialGoal,compareSavingsScenarios,checkExerciseAnswer} from './calculations.mjs';
 import {iconPath} from './icon-paths.mjs';
 const $=id=>document.getElementById(id);
@@ -79,6 +79,35 @@ $('project-grid').replaceChildren(...projects.map(item=>itemCard(item,true)));
 renderLibrary();
 function publicationCard(item,index,heading="h3"){const article=el('article',undefined,'research-entry');const glyph=el('span',String(index+1).padStart(2,'0'),'research-glyph');glyph.setAttribute('aria-hidden','true');article.append(glyph);const copy=el('div');const date=item.date.split('-').reverse().join('.');const meta=el('p',item.category.toUpperCase()+' · ','micro');const time=el('time',date);time.dateTime=item.date;meta.append(time);copy.append(meta,el(heading,item.title),el('p',item.description));const link=el('a','Открыть презентацию ↗','button primary');link.href=item.page;article.append(copy,link);return article;}
 $('research-catalog').replaceChildren(...recentResearch(researchPublications.length).map((item,index)=>publicationCard(item,index,'h2')));
+// Derive the nearest scheduled event from the already published feed.
+const nextEventBox=$('feed-next'),nextEventLink=$('feed-next-link');
+const eventCards=[...$('research-feed').querySelectorAll('[data-feed-kind=event]')];
+const eventEntries=eventCards.map(card=>({id:card.dataset.feedId,date:card.dataset.eventDate,published:card.dataset.published,status:card.dataset.eventStatus,start:card.hasAttribute('data-event-start')?Number(card.dataset.eventStart):null,end:card.hasAttribute('data-event-end')?Number(card.dataset.eventEnd):null}));
+function updateUpcomingEvent(){
+ const next=selectUpcomingEvent(eventEntries);
+ const card=next&&eventCards.find(e=>e.dataset.feedId===next.id);
+ if(!card){nextEventBox.hidden=true;delete nextEventBox.dataset.mode;nextEventLink.removeAttribute('href');nextEventLink.textContent='';return;}
+ const date=next.date.split('-').reverse().join('.');
+ const label=next.mode==='scheduled-now'?'По расписанию сейчас':next.mode==='date-only'?'Ближайшая по дате (часовой пояс не указан)':'Ближайшая встреча';
+ nextEventLink.textContent=label+' · '+date+' ↗';
+ nextEventLink.href=card.querySelector('a').getAttribute('href');
+ nextEventBox.dataset.mode=next.mode;
+ nextEventBox.hidden=false;
+}
+let feedRefresh;
+function refreshUpcomingOnFeed(){
+ clearTimeout(feedRefresh);
+ if(location.hash!=='#feed'&&!document.getElementById(location.hash.slice(1))?.closest('#feed'))return;
+ updateUpcomingEvent();
+ // All published time boundaries are minute-aligned. Refresh only while
+ // the feed is visible; no polling/network activity elsewhere.
+ if(!document.hidden)feedRefresh=setTimeout(refreshUpcomingOnFeed,60000-Date.now()%60000);
+}
+window.addEventListener('hashchange',refreshUpcomingOnFeed);
+window.addEventListener('pageshow',refreshUpcomingOnFeed);
+window.addEventListener('pagehide',()=>clearTimeout(feedRefresh));
+document.addEventListener('visibilitychange',refreshUpcomingOnFeed);
+refreshUpcomingOnFeed();
 function paintChart(id,items,format,note,outcome){
  const max=Math.max(1e-12,...items.map(item=>item[1]));
  for(const [key,value] of items){$(id+'-'+key+'-value').textContent=format(value);$(id+'-'+key+'-bar').style.width=(100*Math.max(0,value)/max)+'%';}

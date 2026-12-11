@@ -49,7 +49,26 @@ async function run(){
  check(!requests.some(p=>p.endsWith('/portal/previews.mjs')),'preview module deferred on initial navigation');
  const {resources,projects,practiceCalculators,calculatorHref,calculatorCountLabel,researchPublications,recentResearch,selectResources}=await import('./portal/content.mjs');
  const clubEvents=await fetch('./portal/events.json').then(response=>{if(!response.ok)throw Error('Missing event registry');return response.json()});
+ const {resolveEventSchedule,selectUpcomingEvent}=await import('./portal/content.mjs');
  const expectedFeed=[...researchPublications.map(x=>({id:'lecture:'+x.id,published:x.date,href:x.page})),...clubEvents.map(x=>({id:'event:'+x.id,published:x.published,href:'#'+x.id}))].sort((a,b)=>b.published.localeCompare(a.published)||a.id.localeCompare(b.id,'en'));
+ const upcomingEntries=clubEvents.map(e=>({id:'event:'+e.id,date:e.date,status:e.status,published:e.published,...(resolveEventSchedule(e)||{start:null,end:null})}));
+ const nextExpected=selectUpcomingEvent(upcomingEntries,w.Date.now());
+ await go('feed');
+ const nextBox=$('feed-next'),nextLink=$('feed-next-link');
+ check(nextExpected?(!nextBox.hidden&&nextLink.hash==='#'+nextExpected.id.slice(6)&&nextBox.dataset.mode===nextExpected.mode&&nextLink.getBoundingClientRect().height>=44):nextBox.hidden,'live nearest scheduled event derived without changing chronological feed');
+ // Freeze only the iframe's clock for reproducible before/after checks;
+ // do not depend on the date when CI runs.
+ const realNow=w.Date.now;
+ try{
+  w.Date.now=()=>Date.parse('2026-12-11T12:00:00Z');
+  await go('library');await go('feed');
+  const scheduled=selectUpcomingEvent(upcomingEntries,w.Date.now());
+  check(scheduled?(!nextBox.hidden&&nextLink.hash==='#'+scheduled.id.slice(6)):nextBox.hidden,'frozen clock: next event');
+  w.Date.now=()=>Date.parse('9999-12-31T12:00:00Z');
+  await go('library');await go('feed');
+  check(nextBox.hidden&&!nextLink.hasAttribute('href')&&!nextBox.hasAttribute('data-mode'),'frozen clock: no future events');
+ }finally{w.Date.now=realNow;await go('library');await go('feed');}
+ await go('ecosystem');
  check(d.documentElement.dataset.theme==='dark'&&d.querySelectorAll('.pixel-logo').length===3&&!$('theme-toggle').hidden&&w.getComputedStyle(d.documentElement).colorScheme==='dark','pixel identity and dark default');
  check(w.localStorage.getItem('21percent.theme')===null,'default is not an implicit saved choice');
  const darkColor=w.getComputedStyle(d.body).color;
