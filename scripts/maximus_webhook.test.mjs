@@ -56,7 +56,10 @@ test('Uncertain send, crash after claim, storage errors, ignored command',async(
 test('Telegram adapter restricts destination and sanitizes errors',async()=>{
  let call;const reply=replyTo(update());
  await sendTelegram(token,reply,async(url,opts)=>{call={url,opts};return Response.json({ok:true,result:{message_id:7}});});
- assert.equal(call.url,'https://api.telegram.org/bot'+token+'/sendMessage');assert.equal(call.opts.redirect,'error');assert.deepEqual(JSON.parse(call.opts.body),reply);
+ assert.equal(call.url,'https://api.telegram.org/bot'+token+'/sendMessage');assert.equal(call.opts.redirect,'manual');assert.deepEqual(JSON.parse(call.opts.body),reply);
  await assert.rejects(sendTelegram(token,reply,async()=>{throw Error(token);}),e=>e.message==='SEND_UNCERTAIN'&&!e.message.includes(token));
  await assert.rejects(sendTelegram(token,reply,async()=>Response.json({ok:false,description:token})),/SEND_UNCERTAIN/);
+ let attempts=0;
+ await assert.rejects(sendTelegram(token,reply,async(_url,opts)=>{attempts++;assert.equal(opts.redirect,'manual');return new Response(null,{status:302,headers:{Location:'https://blocked.invalid/'}});}),/SEND_UNCERTAIN/);
+ assert.equal(attempts,1);
 });

@@ -1,0 +1,47 @@
+name: MAXIMUS runtime
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: maximus-runtime-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  runtime:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      CI: 'true'
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup pinned Node
+        uses: actions/setup-node@2028fbc5c25fe9cf00d9f06a71cc4710d4507903 # v6.0.0
+        with:
+          node-version: '22.23.5'
+          package-manager-cache: false
+      - name: Verify lockfile and toolchain
+        run: |
+          test "$(node --version)" = v22.23.5
+          test "$(npm --version)" = 10.9.9
+          echo 'b90734079d068d2ca6fdb636bef9e7acdf294f07592832a552a25bac98847983  package-lock.json' | sha256sum --check
+      - name: Test initial deployment guards
+        run: python3 -m unittest discover -s scripts -p test_maximus_deploy.py -v
+      - name: Install exact locked dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Bundle without Cloudflare access
+        run: |
+          ./node_modules/.bin/wrangler --version
+          ./node_modules/.bin/wrangler deploy --dry-run --outdir "$RUNNER_TEMP/maximus-bundle"
+      - name: Test production bundle on workerd with mocked Telegram
+        run: MAXIMUS_BUNDLE_DIR="$RUNNER_TEMP/maximus-bundle" node --test scripts/maximus_workerd.test.mjs

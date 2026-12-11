@@ -1,0 +1,82 @@
+name: MAXIMUS initial cloud deployment
+
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Read-only preflight or first disabled deployment
+        type: choice
+        options:
+          - preflight
+          - first-deploy
+        default: preflight
+        required: true
+      expected_sha:
+        description: Exact current main SHA with green push CI and version tag
+        type: string
+        required: true
+
+permissions: {}
+
+concurrency:
+  group: maximus-production
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    if: github.repository == 'TalonSQU/21percent' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Test deployment guards
+        run: python3 -m unittest discover -s scripts -p test_maximus_deploy.py -v
+      - name: Verify exact main and CI
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+        run: python3 scripts/maximus_deploy.py gate --expected-sha "$EXPECTED_SHA"
+  cloud:
+    needs: gate
+    if: github.repository == 'TalonSQU/21percent' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: maximus-production
+    permissions:
+      contents: read
+      actions: read
+    env:
+      CI: 'true'
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Setup pinned Node
+        if: inputs.operation == 'first-deploy'
+        uses: actions/setup-node@2028fbc5c25fe9cf00d9f06a71cc4710d4507903 # v6.0.0
+        with:
+          node-version: '22.23.5'
+          package-manager-cache: false
+      - name: Install exact dependencies without cloud credentials
+        if: inputs.operation == 'first-deploy'
+        run: |
+          test "$(node --version)" = v22.23.5
+          test "$(npm --version)" = 10.9.9
+          echo 'b90734079d068d2ca6fdb636bef9e7acdf294f07592832a552a25bac98847983  package-lock.json' | sha256sum --check
+          npm ci --no-audit --no-fund
+      - name: Preflight or initial disabled deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          OPERATION: ${{ inputs.operation }}
+        run: python3 scripts/maximus_deploy.py "$OPERATION" --expected-sha "$EXPECTED_SHA"
