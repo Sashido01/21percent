@@ -44,7 +44,7 @@ test('Legacy date only never infers an offset or changes status',()=>{
 });
 test('Registry validation enforces unique UTC schedule for new explicitly zoned records',()=>{
  const source=JSON.parse(readFileSync(new URL('../docs/portal/events.json',import.meta.url),'utf8'));
- const base={...source[0],id:'synthetic-2027-03-28',approved:'2026-12-11',published:'2026-12-11',date:'2027-03-28',timezone:'Europe/Paris'};
+ const base={id:'synthetic-2027-03-28',status:'planned',approved:'2026-12-11',published:'2026-12-11',date:'2027-03-28',dateLabel:'28 марта',timezone:'Europe/Paris',venue:'Тест',title:'Синтетика',intro:'Текст',invitation:'Анонс',topics:['Тема']};
  assert.throws(()=>validateEvents([{...base,time:'02:10–03:10'}]));
  assert.doesNotThrow(()=>validateEvents([{...base,time:'01:10–03:10'}]));
  assert.doesNotThrow(()=>validateEvents(source));

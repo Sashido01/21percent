@@ -122,6 +122,14 @@ def check_home_contract(html):
           and ('lecture:ruble', 'lecture', '2026-11-28') in records
           and ('event:skills-business-2026-12-13', 'event', '2026-12-07') in records,
           "Public chronological feed differs")
+    archive = re.search(r'<!-- club-event-archive:start -->(.*?)<!-- club-event-archive:end -->', html, re.S)
+    check(archive is not None and 'id="event-archive"' in html
+          and 'id="feed-archive-link" class="button secondary" href="#event-archive"' in html,
+          "Missing public event archive")
+    rows = re.findall(r'data-archive-id="([^"]+)" data-archive-status="([^"]+)"', archive.group(1))
+    check(len(rows) == len({row[0] for row in rows})
+          and all(row[1] in ("held", "cancelled") and 'id="' + row[0] + '"' in html for row in rows),
+          "Unexpected unconfirmed or duplicate archive records")
     check('class="signal-shortcut-mascot"' in scene and 'href="portal/maximus-poster.webp"' in scene
           and 'clip-path="url(#signal-maximus-silhouette)"' in scene, "Missing approved MAXIMUS full-body shortcut")
     mascot_actions = re.search(r'<span class="signal-mascot-actions">(.*?)</span></span></div>', scene, re.S)

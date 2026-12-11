@@ -814,12 +814,12 @@ test('Chronological club feed combines all publications and validated announceme
  assert.ok(home.includes('<a class="button primary" href="#feed">Открыть ленту ↗</a>')&&home.includes('<strong>Лента клуба</strong><span>Анонсы и лекции</span>'));
  const exemplar=events.find(e=>e.id==='skills-business-2026-12-13');
  assert.equal(exemplar.published,'2026-12-07');
- const event=(id,published,date)=>({...exemplar,id,approved:published,published,date,title:'<Учебное событие & тест>'});
+ const event=(id,published,date)=>({id,status:'planned',approved:published,published,date,dateLabel:date,time:exemplar.time,venue:exemplar.venue,title:'<Учебное событие & тест>',intro:exemplar.intro,invitation:exemplar.invitation,topics:exemplar.topics});
  const later=event('later-2026-12-30','2026-12-01','2026-12-30');
  const tie=event('tie-2026-12-20','2026-11-28','2026-12-20');
  const older=event('older-2027-01-01','2026-11-01','2027-01-01');
- const held={...older,status:'held',statusDate:'2027-01-02',statusNote:'Подтверждённый синтетический итог'};
- const cancelled={...tie,status:'cancelled',statusDate:'2026-11-29',statusNote:'Синтетическая отмена'};
+ const held={...older,status:'held',statusDate:'2027-01-02',statusNote:'Подтверждённый синтетический итог',statusIssue:999991,statusDigest:'a'.repeat(64),statusConfirmedAt:'2027-01-02T12:00:00Z',materials:['ruble']};
+ const cancelled={...tie,status:'cancelled',statusDate:'2026-11-29',statusNote:'Синтетическая отмена',statusIssue:999992,statusDigest:'b'.repeat(64),statusConfirmedAt:'2026-11-29T12:00:00Z',materials:[]};
  const fixtures=[held,cancelled,later];
  const input=JSON.stringify(fixtures);
  const lectureFixture=researchPublications.filter(item=>item.id==='ruble');

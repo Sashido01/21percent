@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtemp,readdir,rm} from 'node:fs/promises';
+import {readFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {spawnSync} from 'node:child_process';
@@ -15,15 +16,21 @@ test('Public commands use the registered identity and common portal',()=>{
   const r=replyTo(update(1,text));assert.ok(r.text);assert.equal(r.reply_markup.inline_keyboard[0][0].web_app.url,portal);
  }
 });
-test('Approved meeting announcement in existing commands, never after its date',()=>{
- const now=new Date('2026-12-07T12:00:00Z');
+test('Published announcement in existing commands, never after its date or terminal status',()=>{
+ const rows=JSON.parse(readFileSync(new URL('../docs/portal/events.json',import.meta.url),'utf8'));
+ const now=new Date('2026-12-07T12:00:00Z'),today=now.toISOString().slice(0,10);
+ const expected=rows.find(e=>e.status==='planned'&&e.approved<=today&&today<=e.date);
  for(const command of ['/start','/help']){
   const r=replyTo(update(1,command),now);
-  assert.ok(r.text.includes('ТВОИ НАВЫКИ — ТВОЙ БИЗНЕС!')&&r.text.includes('Аксентор')&&r.text.includes('13 декабря, воскресенье')&&r.text.includes('12:30–14:30')&&r.text.includes('Школа 21')&&r.text.length<=4096);
-  assert.ok(r.text.includes(portal+'#skills-business-2026-12-13'));
-  assert.ok(!replyTo(update(1,command),new Date('2026-12-14T00:00:00Z')).text.includes('Аксентор'));
+  assert.ok(r.text.length<=4096);
+  if(expected){
+   for(const text of [expected.title,expected.dateLabel,expected.time,expected.venue,portal+'#'+expected.id])assert.ok(r.text.includes(text),text);
+  }
+  for(const e of rows.filter(e=>e.status!=='planned'||e.approved>today||e.date<today))assert.ok(!r.text.includes(portal+'#'+e.id));
+  const later=replyTo(update(1,command),new Date('9999-12-31T12:00:00Z'));
+  for(const e of rows.filter(e=>e.date<'9999-12-31'))assert.ok(!later.text.includes(portal+'#'+e.id));
  }
- assert.ok(!replyTo(update(1,'/42'),now).text.includes('Аксентор'));
+ for(const e of rows)assert.ok(!replyTo(update(1,'/42'),now).text.includes(portal+'#'+e.id));
 });
 test('Hidden command is separate, symbolic and never advertised',()=>{
  const r=replyTo(update(2,'/42'));assert.ok(r.text.includes('42')&&r.text.includes('Искатель вопроса')&&r.text.includes('постоянный учёт пока не реализован'));assert.equal(r.reply_markup,undefined);
