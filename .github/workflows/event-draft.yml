@@ -1,0 +1,37 @@
+name: Club event draft
+
+on:
+  issues:
+    types: [opened, edited]
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    if: >-
+      github.repository == 'TalonSQU/21percent' &&
+      github.event.issue.state == 'open' &&
+      github.event.issue.user.login == github.repository_owner &&
+      github.event.sender.login == github.repository_owner &&
+      github.actor == github.repository_owner &&
+      startsWith(github.event.issue.title, '[АНОНС] ')
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    concurrency:
+      group: club-event-draft-${{ github.event.issue.number }}
+      cancel-in-progress: true
+    steps:
+      - name: Checkout trusted default branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Validate owner form and prepare draft
+        run: node scripts/prepare_event_draft.mjs
+      - name: Preserve validated draft
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: club-event-draft-${{ github.event.issue.number }}
+          path: event-draft/draft.json
+          if-no-files-found: error
+          retention-days: 7

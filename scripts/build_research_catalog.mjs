@@ -24,12 +24,23 @@ function isSourceLink(link,domain){
 }
 export function validateEvents(items){
  if(!Array.isArray(items))throw Error('Реестр событий должен быть массивом');
- const ids=new Set();
+ const ids=new Set(),sourceIssues=new Set();
  for(const e of items){
   if(!e||typeof e.id!=='string'||!slug.test(e.id)||!/-\d{4}-\d{2}-\d{2}$/.test(e.id)||ids.has(e.id))throw Error('Некорректный или повторный ID события');
   for(const key of ['approved','published','date'])if(!isCalendarDate(e[key]))throw Error('Некорректная дата '+key+': '+e.id);
   if(e.approved>e.published||e.published>e.date)throw Error('Нарушена хронология согласования и анонса: '+e.id);
-  for(const key of ['dateLabel','time','venue','title','intro','invitation','details','emphasis','audience','closing'])if(typeof e[key]!=='string'||!e[key].trim())throw Error('Не заполнено поле '+key+': '+e.id);
+  for(const key of ['dateLabel','time','venue','title','intro','invitation'])if(typeof e[key]!=='string'||!e[key].trim())throw Error('Не заполнено поле '+key+': '+e.id);
+  for(const key of ['details','emphasis','audience','closing'])if(e[key]!==undefined&&(typeof e[key]!=='string'||!e[key].trim()))throw Error('Некорректное поле '+key+': '+e.id);
+  if(e.timezone!==undefined){
+   if(typeof e.timezone!=='string'||! /^(?:UTC|[A-Za-z_]+(?:\/[A-Za-z0-9_+\-]+)+)$/.test(e.timezone))throw Error('Некорректный часовой пояс');
+   try{new Intl.DateTimeFormat('ru-RU',{timeZone:e.timezone});}catch{throw Error('Неизвестный часовой пояс');}
+  }
+  if(e.sourceIssue!==undefined||e.sourceDigest!==undefined){
+   if(!Number.isSafeInteger(e.sourceIssue)||e.sourceIssue<1||sourceIssues.has(e.sourceIssue)||! /^[a-f0-9]{64}$/.test(e.sourceDigest)||e.id!=='event-'+e.sourceIssue+'-'+e.date||!e.timezone)throw Error('Некорректный источник события');
+   const hours=e.time.match(/^([01]\d|2[0-3]):([0-5]\d)–([01]\d|2[0-3]):([0-5]\d)$/);
+   if(!hours||e.time.slice(0,5)>=e.time.slice(6))throw Error('Некорректный интервал встречи');
+   sourceIssues.add(e.sourceIssue);
+  }
   if(!Array.isArray(e.topics)||!e.topics.length||e.topics.some(t=>typeof t!=='string'||!t.trim()))throw Error('Нет тем встречи: '+e.id);
   if(!['planned','held','cancelled'].includes(e.status))throw Error('Некорректный статус: '+e.id);
   if(e.status==='planned'){
@@ -48,7 +59,7 @@ export function clubFeedEntries(publications,events){
 function dateText(date){return date.split('-').reverse().join('.');}
 function dateMarkup(date,label=dateText(date)){return '<time datetime="'+escapeHTML(date)+'">'+escapeHTML(label)+'</time>';}
 function eventStatus(e){return ({planned:'Проведение не подтверждено',held:'Проведено',cancelled:'Отменено'})[e.status];}
-function eventWhen(e){return dateMarkup(e.date)+' · '+escapeHTML(e.time)+' · '+escapeHTML(e.venue);}
+function eventWhen(e){return dateMarkup(e.date)+' · '+escapeHTML(e.time)+(e.timezone?' ('+escapeHTML(e.timezone)+')':'')+' · '+escapeHTML(e.venue);}
 function renderFeedCard(entry,index){
  const {kind,id,published,item}=entry;
  const event=kind==='event';
@@ -57,10 +68,11 @@ function renderFeedCard(entry,index){
  const href=event?'#'+item.id:item.page;
  return '<article class="research-entry" data-feed-id="'+escapeHTML(id)+'" data-feed-kind="'+kind+'" data-published="'+escapeHTML(published)+'"><span class="research-glyph" aria-hidden="true">'+String(index+1).padStart(2,'0')+'</span><div><p class="micro">'+meta+'</p><h3>'+escapeHTML(item.title)+'</h3>'+note+'<p>'+escapeHTML(event?item.invitation:item.description)+'</p></div><a class="button primary" href="'+escapeHTML(href)+'">'+(event?'Подробнее ↗':'Открыть презентацию ↗')+'</a></article>';
 }
+function paragraphs(value,strong=false){return value?value.split(/\n+/).map(p=>'<p>'+(strong?'<strong>':'')+escapeHTML(p)+(strong?'</strong>':'')+'</p>').join(''):'';}
 function renderEventDetail(e){
- const when=dateMarkup(e.date,e.dateLabel)+' · '+escapeHTML(e.time)+' · '+escapeHTML(e.venue);
+ const when=dateMarkup(e.date,e.dateLabel)+' · '+escapeHTML(e.time)+(e.timezone?' ('+escapeHTML(e.timezone)+')':'')+' · '+escapeHTML(e.venue);
  const update=e.status==='planned'?'':'<p><strong>'+eventStatus(e)+' · '+dateMarkup(e.statusDate)+'</strong> — '+escapeHTML(e.statusNote)+'</p>';
- return '<article id="'+escapeHTML(e.id)+'" aria-labelledby="'+escapeHTML(e.id)+'-title"><p class="micro">АНОНС · '+dateMarkup(e.published)+' · '+eventStatus(e)+'</p><h3 id="'+escapeHTML(e.id)+'-title">'+escapeHTML(e.title)+'</h3><p><strong>📅 '+when+'</strong></p>'+update+'<p>'+escapeHTML(e.intro)+'</p><p>'+escapeHTML(e.invitation)+'</p><p><strong>О чём поговорим:</strong></p><ul>'+e.topics.map(t=>'<li>'+escapeHTML(t)+'</li>').join('')+'</ul><p>'+escapeHTML(e.details)+'</p><p><strong>'+escapeHTML(e.emphasis)+'</strong></p><p>'+escapeHTML(e.audience)+'</p><p><strong>'+escapeHTML(e.closing)+'</strong></p></article>';
+ return '<article id="'+escapeHTML(e.id)+'" aria-labelledby="'+escapeHTML(e.id)+'-title"><p class="micro">АНОНС · '+dateMarkup(e.published)+' · '+eventStatus(e)+'</p><h3 id="'+escapeHTML(e.id)+'-title">'+escapeHTML(e.title)+'</h3><p><strong>📅 '+when+'</strong></p>'+update+paragraphs(e.intro)+paragraphs(e.invitation)+'<p><strong>О чём поговорим:</strong></p><ul>'+e.topics.map(t=>'<li>'+escapeHTML(t)+'</li>').join('')+'</ul>'+paragraphs(e.details)+paragraphs(e.emphasis,true)+paragraphs(e.audience)+paragraphs(e.closing,true)+'</article>';
 }
 export function validateResearchPublications(items){
  if(!Array.isArray(items))throw Error('Реестр исследований должен быть массивом');

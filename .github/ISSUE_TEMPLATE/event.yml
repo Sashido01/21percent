@@ -1,0 +1,72 @@
+name: "Анонс мероприятия"
+description: "Организатор: подготовить согласованный анонс для ленты клуба."
+title: "[АНОНС] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Форма публичная. Не вводите личные данные, закрытые материалы, пароли и токены.
+        Только заявка владельца автоматически проходит проверку и создаёт черновик. Публикация — отдельно, через защищённый PR.
+  - type: input
+    id: title
+    attributes:
+      label: "Название встречи"
+      description: "Короткое название без кода и разметки."
+    validations:
+      required: true
+  - type: input
+    id: date
+    attributes:
+      label: "Дата встречи"
+      description: "Календарная дата YYYY-MM-DD."
+    validations:
+      required: true
+  - type: input
+    id: time
+    attributes:
+      label: "Время встречи"
+      description: "Интервал HH:MM–HH:MM по времени площадки."
+    validations:
+      required: true
+  - type: input
+    id: timezone
+    attributes:
+      label: "Часовой пояс"
+      description: "Часовой пояс IANA, например Europe/Moscow или UTC. Укажите фактический пояс."
+    validations:
+      required: true
+  - type: input
+    id: venue
+    attributes:
+      label: "Место встречи"
+      description: "Место или формат встречи."
+    validations:
+      required: true
+  - type: textarea
+    id: invitation
+    attributes:
+      label: "Короткий анонс"
+      description: "До 280 символов для карточки ленты."
+    validations:
+      required: true
+  - type: textarea
+    id: intro
+    attributes:
+      label: "Подробности встречи"
+      description: "До 1000 символов, обычный текст; абзацы можно разделять пустой строкой."
+    validations:
+      required: true
+  - type: textarea
+    id: topics
+    attributes:
+      label: "Темы встречи"
+      description: "От одной до восьми тем, каждая с новой строки (до 160 символов)."
+    validations:
+      required: true
+  - type: checkboxes
+    id: approval
+    attributes:
+      label: "Разрешение публикации"
+      options:
+        - label: "Подтверждаю согласование анонса и разрешаю подготовить его к публикации; текст не содержит закрытых материалов и персональных данных участников."
+          required: true
