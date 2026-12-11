@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import {mkdtemp, readdir, readFile, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join, resolve} from 'node:path';
-import {Miniflare, createFetchMock} from 'miniflare';
+import miniflare from 'miniflare';
+const {Miniflare,convertV4MiniflareOptions}=miniflare;
 
 const config=JSON.parse(await readFile(new URL('../wrangler.jsonc',import.meta.url),'utf8'));
 const bundleDir=process.env.MAXIMUS_BUNDLE_DIR;
@@ -18,17 +19,20 @@ const endpoint='http://localhost/telegram';
 
 test('Bundled Worker and SQLite Durable Object on workerd, offline Telegram mock, restart and retries',async()=>{
  const data=await mkdtemp(join(tmpdir(),'maximus-worker-test-'));
- const mock=createFetchMock();
- mock.disableNetConnect();
- let sends=0,mf;
- mock.get('https://api.telegram.org').intercept({method:'POST',path:'/bot'+token+'/sendMessage'})
-  .reply(200,()=>{sends++;return JSON.stringify({ok:true,result:{message_id:7}});},{headers:{'content-type':'application/json'}}).persist();
- const start=enabled=>new Miniflare({
-  name:config.name,modules:true,scriptPath,compatibilityDate:config.compatibility_date,
-  cf:false,fetchMock:mock,durableObjectsPersist:data,
+ let sends=0,unexpected=0,mf;
+ // Every outbound fetch is intercepted by workerd's configured service. Never forward to the network.
+ const outboundService=async request=>{
+  if(request.url!=='https://api.telegram.org/bot'+token+'/sendMessage'||request.method!=='POST'){unexpected++;return new Response('Blocked',{status:502});}
+  const body=await request.json();
+  if(body.chat_id!==123||typeof body.text!=='string'){unexpected++;return new Response('Invalid',{status:400});}
+  sends++;return Response.json({ok:true,result:{message_id:7}});
+ };
+ const start=enabled=>new Miniflare(convertV4MiniflareOptions({
+  name:config.name,modules:true,scriptPath,modulesRoot:resolve(bundleDir),compatibilityDate:config.compatibility_date,
+  cf:false,outboundService,resourcePersistencePath:data,
   durableObjects:{DELIVERY:{className:config.durable_objects.bindings[0].class_name,useSQLite:true}},
   bindings:{MAXIMUS_ENABLED:enabled,MAXIMUS_BOT_TOKEN:token,TELEGRAM_WEBHOOK_SECRET:secret}
- });
+ }));
  const post=(body,header=secret,url=endpoint)=>mf.dispatchFetch(url,{method:'POST',headers:{'Content-Type':'application/json','X-Telegram-Bot-Api-Secret-Token':header},body:typeof body==='string'?body:JSON.stringify(body)});
  try {
   assert.equal(config.vars.MAXIMUS_ENABLED,'0');
@@ -52,7 +56,8 @@ test('Bundled Worker and SQLite Durable Object on workerd, offline Telegram mock
   assert.equal(sends,1,'durable claim must survive runtime restart');
   assert.equal((await post(update(3))).status,200);
   assert.equal(sends,2,'distinct update must be delivered');
+  assert.equal(unexpected,0,'all outbound traffic must match mock');
  } finally {
-  try{if(mf)await mf.dispose();}finally{await mock.close();await rm(data,{recursive:true,force:true});}
+  try{if(mf)await mf.dispose();}finally{await rm(data,{recursive:true,force:true});}
  }
 });
