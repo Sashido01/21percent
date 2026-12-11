@@ -507,13 +507,13 @@ with tempfile.TemporaryDirectory() as tmp:
                         const visible=e=>e&&e.getClientRects().length>0,nav=document.querySelector('.portal-header .nav');
                         const links=[...document.querySelectorAll('.portal-header a,#constellation a,.footer a')].filter(visible);
                         const hrefs=new Set(links.map(a=>a.getAttribute('href')));
-                        const required=['#constellation','#research','#feed','#library','#practice','#projects','#community','#mascot','universe/#component-arena','universe/#component-zion','oasis/','universe/','#achievements','#club-events','#main'];
+                        const required=['#research','#feed','#library','#practice','#projects','#community','#mascot','universe/#component-arena','universe/#component-zion','oasis/','universe/','#achievements','#club-events','#main'];
                         const hidden=[...home.querySelectorAll('.signal-home-shortcuts a,.signal-home-intro .actions a,.signal-scroll-cue'),...nav.querySelectorAll('a')].filter(a=>!visible(a));
                         const navShown=[...nav.querySelectorAll('a')].filter(visible).map(a=>a.getAttribute('href'));
-                        const duplicate=hidden.every(a=>{const h=a.getAttribute('href');return !visible(a)&&(hrefs.has(h)||(['#signal-home-map','#signal-home-discover'].includes(h)&&visible(document.querySelector(h))));});
+                        const duplicate=hidden.every(a=>{const h=a.getAttribute('href');return !visible(a)&&(hrefs.has(h)||(h==='#constellation'&&hrefs.has('#main'))||(['#signal-home-map','#signal-home-discover'].includes(h)&&visible(document.querySelector(h))));});
                         const cards=[...nodes,core],rects=cards.map(box),columns=compactLandscape?4:innerWidth>=600?3:2;
                         const overlap=(a,b)=>Math.min(a.right,b.right)-Math.max(a.left,b.left)>1&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1;
-                        return required.every(h=>hrefs.has(h))&&duplicate&&navShown.join(',')==='#constellation,#library,#projects,#community'&&getComputedStyle(nav).gridTemplateColumns.split(' ').length===4&&
+                        return required.every(h=>hrefs.has(h))&&duplicate&&navShown.join(',')==='#feed,#library,#projects,#community'&&getComputedStyle(nav).gridTemplateColumns.split(' ').length===4&&
                             getComputedStyle(map).gridTemplateColumns.split(' ').length===columns&&
                             (!compactLandscape||getComputedStyle(core).gridColumnStart==='1'&&getComputedStyle(core).gridRowStart==='1'&&box(core).height>box(nodes[0]).height)&&
                             rects.every((r,i)=>rects.slice(i+1).every(s=>!overlap(r,s)))&&
@@ -651,7 +651,7 @@ with tempfile.TemporaryDirectory() as tmp:
                     finally:
                         dev.evaluate("document.activeElement?.blur(); document.documentElement.style.removeProperty('font-size'); window.scrollTo({top:0,behavior:'instant'}); true")
                     dev.call("Emulation.setDeviceMetricsOverride",width=390,height=844,deviceScaleFactor=1,mobile=False)
-                    for selector,target,screen in (("#signal-home-map [data-component=endurance]","#research","research"),(".signal-discover-link[data-discover=events]","#club-events","community")):
+                    for selector,target,screen in ((".portal-header .nav a[href=\"#feed\"]","#feed","feed"),("#signal-home-map [data-component=endurance]","#research","research"),(".signal-discover-link[data-discover=events]","#club-events","community")):
                         open_screen("constellation")
                         dev.evaluate("document.querySelector("+json.dumps(selector)+").focus(); true")
                         dev.call("Input.dispatchKeyEvent", type="rawKeyDown", key="Enter", code="Enter", windowsVirtualKeyCode=13)

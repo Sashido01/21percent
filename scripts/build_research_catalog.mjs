@@ -1,4 +1,4 @@
-// Статический каталог и лента из общего реестра.
+// Статические каталог, единая лента и события из реестров публикаций.
 import {readFileSync,writeFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {resolve} from 'node:path';
@@ -7,6 +7,7 @@ import {researchPublications,recentResearch} from '../docs/portal/content.mjs';
 
 const escapeHTML=value=>String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const slug=/^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const clubEvents=JSON.parse(readFileSync(new URL('../docs/portal/events.json',import.meta.url),'utf8'));
 const sourceDomains={"cbr":"cbr.ru","habr":"habr.com","reddit":"reddit.com"};
 function isCalendarDate(value){
  if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;
@@ -20,6 +21,46 @@ function isSourceLink(link,domain){
  if(!match)return false;
  const host=match[1].toLowerCase();
  return host.split('.').every(label=>/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label))&&(host===domain||host.endsWith('.'+domain));
+}
+export function validateEvents(items){
+ if(!Array.isArray(items))throw Error('Реестр событий должен быть массивом');
+ const ids=new Set();
+ for(const e of items){
+  if(!e||typeof e.id!=='string'||!slug.test(e.id)||!/-\d{4}-\d{2}-\d{2}$/.test(e.id)||ids.has(e.id))throw Error('Некорректный или повторный ID события');
+  for(const key of ['approved','published','date'])if(!isCalendarDate(e[key]))throw Error('Некорректная дата '+key+': '+e.id);
+  if(e.approved>e.published||e.published>e.date)throw Error('Нарушена хронология согласования и анонса: '+e.id);
+  for(const key of ['dateLabel','time','venue','title','intro','invitation','details','emphasis','audience','closing'])if(typeof e[key]!=='string'||!e[key].trim())throw Error('Не заполнено поле '+key+': '+e.id);
+  if(!Array.isArray(e.topics)||!e.topics.length||e.topics.some(t=>typeof t!=='string'||!t.trim()))throw Error('Нет тем встречи: '+e.id);
+  if(!['planned','held','cancelled'].includes(e.status))throw Error('Некорректный статус: '+e.id);
+  if(e.status==='planned'){
+   if(e.statusDate!==undefined||e.statusNote!==undefined)throw Error('Итоги требуют подтверждённого статуса: '+e.id);
+  }else if(!isCalendarDate(e.statusDate)||e.statusDate<e.published||(e.status==='held'&&e.statusDate<e.date)||typeof e.statusNote!=='string'||!e.statusNote.trim())throw Error('Нет подтверждения изменения статуса: '+e.id);
+  ids.add(e.id);
+ }
+}
+export function clubFeedEntries(publications,events){
+ validateEvents(events);
+ return [
+  ...publications.map(item=>({kind:'lecture',id:'lecture:'+item.id,published:item.date,item})),
+  ...events.map(item=>({kind:'event',id:'event:'+item.id,published:item.published,item}))
+ ].sort((a,b)=>b.published.localeCompare(a.published)||a.id.localeCompare(b.id,'en'));
+}
+function dateText(date){return date.split('-').reverse().join('.');}
+function dateMarkup(date,label=dateText(date)){return '<time datetime="'+escapeHTML(date)+'">'+escapeHTML(label)+'</time>';}
+function eventStatus(e){return ({planned:'Проведение не подтверждено',held:'Проведено',cancelled:'Отменено'})[e.status];}
+function eventWhen(e){return dateMarkup(e.date)+' · '+escapeHTML(e.time)+' · '+escapeHTML(e.venue);}
+function renderFeedCard(entry,index){
+ const {kind,id,published,item}=entry;
+ const event=kind==='event';
+ const meta=(event?'АНОНС ВСТРЕЧИ':'ЛЕКЦИЯ · '+escapeHTML(item.category.toUpperCase()))+' · '+dateMarkup(published);
+ const note=event?'<p class="micro">Дата встречи: '+eventWhen(item)+' · '+eventStatus(item)+'</p>':'';
+ const href=event?'#'+item.id:item.page;
+ return '<article class="research-entry" data-feed-id="'+escapeHTML(id)+'" data-feed-kind="'+kind+'" data-published="'+escapeHTML(published)+'"><span class="research-glyph" aria-hidden="true">'+String(index+1).padStart(2,'0')+'</span><div><p class="micro">'+meta+'</p><h3>'+escapeHTML(item.title)+'</h3>'+note+'<p>'+escapeHTML(event?item.invitation:item.description)+'</p></div><a class="button primary" href="'+escapeHTML(href)+'">'+(event?'Подробнее ↗':'Открыть презентацию ↗')+'</a></article>';
+}
+function renderEventDetail(e){
+ const when=dateMarkup(e.date,e.dateLabel)+' · '+escapeHTML(e.time)+' · '+escapeHTML(e.venue);
+ const update=e.status==='planned'?'':'<p><strong>'+eventStatus(e)+' · '+dateMarkup(e.statusDate)+'</strong> — '+escapeHTML(e.statusNote)+'</p>';
+ return '<article id="'+escapeHTML(e.id)+'" aria-labelledby="'+escapeHTML(e.id)+'-title"><p class="micro">АНОНС · '+dateMarkup(e.published)+' · '+eventStatus(e)+'</p><h3 id="'+escapeHTML(e.id)+'-title">'+escapeHTML(e.title)+'</h3><p><strong>📅 '+when+'</strong></p>'+update+'<p>'+escapeHTML(e.intro)+'</p><p>'+escapeHTML(e.invitation)+'</p><p><strong>О чём поговорим:</strong></p><ul>'+e.topics.map(t=>'<li>'+escapeHTML(t)+'</li>').join('')+'</ul><p>'+escapeHTML(e.details)+'</p><p><strong>'+escapeHTML(e.emphasis)+'</strong></p><p>'+escapeHTML(e.audience)+'</p><p><strong>'+escapeHTML(e.closing)+'</strong></p></article>';
 }
 export function validateResearchPublications(items){
  if(!Array.isArray(items))throw Error('Реестр исследований должен быть массивом');
@@ -75,9 +116,16 @@ export function renderResearchLibraryCard(item){
  const question=item.questionAnchor?'<a href="'+escapeHTML(item.page+item.questionAnchor)+'">Найти вопрос ↗</a>':'';
  return '<article class="resource" data-kind="research"><div class="card-top"><img class="card-glyph" src="portal/icons/research.svg" alt="" width="64" height="64" aria-hidden="true"><span class="micro">ИССЛЕДОВАНИЯ</span></div><h3>'+escapeHTML(item.title)+'</h3><p>'+escapeHTML(item.description)+'</p><div class="card-actions"><a href="'+escapeHTML(item.page)+'">Открыть презентацию ↗</a>'+question+'</div></article>';
 }
-export function syncResearchSections(html,items=researchPublications){
+export function syncResearchSections(html,items=researchPublications,events=clubEvents){
  validateResearchPublications(items);
- for(const [id,body] of [['research-feed',recentResearch(3,items).map((item,index)=>renderResearchCard(item,index)).join('')],['research-catalog',recentResearch(items.length,items).map((item,index)=>renderResearchCard(item,index,'h2')).join('')],['research-library',items.map(renderResearchLibraryCard).join('\n   ')] ]){
+ const feed=clubFeedEntries(items,events);
+ const details=[...events].sort((a,b)=>b.published.localeCompare(a.published)||a.id.localeCompare(b.id,'en')).map(renderEventDetail).join('\n');
+ for(const [id,body] of [
+  ['club-feed',feed.map(renderFeedCard).join('\n')||'<p class="empty">Пока нет опубликованных записей.</p>'],
+  ['research-catalog',recentResearch(items.length,items).map((item,index)=>renderResearchCard(item,index,'h2')).join('')],
+  ['research-library',items.map(renderResearchLibraryCard).join('\n   ')],
+  ['club-event-detail','\n'+(details||'<p>Пока нет согласованных встреч.</p>')+'\n']
+ ]){
   const start='<!-- '+id+':start -->',end='<!-- '+id+':end -->';
   if(html.split(start).length!==2||html.split(end).length!==2||html.indexOf(end)<html.indexOf(start))throw Error('Некорректные границы: '+id);
   const i=html.indexOf(start)+start.length,j=html.indexOf(end);
@@ -102,6 +150,6 @@ if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const path=new URL('../docs/index.html',import.meta.url),html=readFileSync(path,'utf8'),output=syncResearchSections(html);
  if(process.argv.includes('--check')){
   if(html!==output)throw Error('Обновите каталог: node scripts/build_research_catalog.mjs');
-  console.log('PASS: research pages, mandatory search records, catalog, feed and library');
+  console.log('PASS: research pages, mandatory search records, catalog, chronological club feed, events and library');
  }else writeFileSync(path,output,'utf8');
 }

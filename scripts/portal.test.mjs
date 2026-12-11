@@ -2,7 +2,7 @@ import {brandIcons,iconPath,iconSvg} from '../docs/portal/brand-icons.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
-import {syncResearchSections,validateResearchPublications,validateResearchPages,renderResearchLibraryCard,validateApprovedResearch} from './build_research_catalog.mjs';
+import {syncResearchSections,validateResearchPublications,validateResearchPages,renderResearchLibraryCard,validateApprovedResearch,validateEvents,clubFeedEntries} from './build_research_catalog.mjs';
 import {syncPracticeIndex,renderPracticeLink,renderPracticeCard} from './build_practice_index.mjs';
 import {practiceExercises,renderPracticeExercise,renderExerciseLoad,renderExerciseAttempt,renderExerciseTemplate} from './practice_exercises.mjs';
 import {VERSION,resources,projects,selectResources,practiceCalculators,calculatorHref,calculatorCountLabel} from '../docs/portal/content.mjs';
@@ -19,7 +19,7 @@ test('digital ruble is discoverable in library',()=>{assert.equal(selectResource
 test('version and source paths',()=>{assert.equal(VERSION,readFileSync(new URL('../VERSION',import.meta.url),'utf8').trim());for(const item of [...resources,...projects])assert.ok(existsSync(new URL('../'+item.path,import.meta.url)),item.path);assert.equal(new Set(resources.map(x=>x.id)).size,resources.length);});
 
 import {researchPublications,recentResearch} from '../docs/portal/content.mjs';
-test('Unified research registry, mandatory search and bounded feed',()=>{assert.ok(recentResearch(3).length<=3);assert.equal(new Set(researchPublications.map(x=>x.id)).size,researchPublications.length);for(const item of researchPublications){assert.equal(item.format,'interactive');assert.deepEqual(item.sourceChecks.map(x=>x.source),['cbr','habr','reddit']);assert.ok(item.sourceChecks.every(x=>['reviewed','not-found','limited'].includes(x.status)&&x.date&&x.query));const page=readFileSync(new URL('../docs/'+item.page+'index.html',import.meta.url),'utf8');assert.ok(page.includes('data-research-presentation')&&page.includes('data-presentation-mode="living-canvas"'));assert.ok(resources.find(r=>r.id===item.id));}const home=readFileSync(new URL('../docs/index.html',import.meta.url),'utf8');assert.ok(home.includes('id="research-catalog"')&&home.includes('id="research-feed"')&&!home.includes('class="featured-research"'));assert.ok(!home.match(/<nav class="nav"[^>]*>[^\n]*href="ruble\//));assert.ok(home.indexOf('class="hero"')<home.indexOf('id="feed"'));});
+test('Unified research registry and mandatory search',()=>{assert.ok(recentResearch(3).length<=3);assert.equal(new Set(researchPublications.map(x=>x.id)).size,researchPublications.length);for(const item of researchPublications){assert.equal(item.format,'interactive');assert.deepEqual(item.sourceChecks.map(x=>x.source),['cbr','habr','reddit']);assert.ok(item.sourceChecks.every(x=>['reviewed','not-found','limited'].includes(x.status)&&x.date&&x.query));const page=readFileSync(new URL('../docs/'+item.page+'index.html',import.meta.url),'utf8');assert.ok(page.includes('data-research-presentation')&&page.includes('data-presentation-mode="living-canvas"'));assert.ok(resources.find(r=>r.id===item.id));}const home=readFileSync(new URL('../docs/index.html',import.meta.url),'utf8');assert.ok(home.includes('id="research-catalog"')&&home.includes('id="research-feed"')&&!home.includes('class="featured-research"'));assert.ok(!home.match(/<nav class="nav"[^>]*>[^\n]*href="ruble\//));assert.ok(home.indexOf('class="hero"')<home.indexOf('id="feed"'));});
 
 test('Completed research has an independent offline version',()=>{const v=readFileSync(new URL('../research/ruble-version.txt',import.meta.url),'utf8').trim();assert.match(v,/^\d+\.\d+\.\d+$/);const html=readFileSync(new URL('../docs/ruble/offline.html',import.meta.url),'utf8');assert.ok(html.includes('name="offline-version" content="'+v+'"'));});
 
@@ -33,10 +33,10 @@ test('Research catalog and feed share a single source, even without JavaScript',
  assert.equal(recentResearch(0,items).length,0);
  assert.throws(()=>recentResearch(-1,items),RangeError);
  assert.equal(JSON.stringify(items),snapshot);
- const result=syncResearchSections(home,items);
+ const result=syncResearchSections(home,items,[]);
  const section=id=>result.split('<!-- '+id+':start -->')[1].split('<!-- '+id+':end -->')[0];
  const links=id=>[...section(id).matchAll(/href="([^"]+)"/g)].map(m=>m[1]);
- assert.deepEqual(links('research-feed'),['alpha/','beta/','gamma/']);
+ assert.deepEqual(links('club-feed'),['alpha/','beta/','gamma/','delta/']);
  assert.deepEqual(links('research-catalog'),['alpha/','beta/','gamma/','delta/']);
  assert.deepEqual(links('research-library'),['delta/','beta/','alpha/','gamma/']);
  assert.ok(section('research-library').includes('alpha &lt;&amp;&gt;'));
@@ -800,10 +800,51 @@ test('SIGNAL ROOM uses exact decorative horizon assets and factual value labels'
  for(const [title,desc] of [['Обучение','Лекции и материалы'],['Практика','Учебные задачи'],['Сообщество','Встречи клуба']])assert.ok(html.includes('<strong>'+title+'</strong><small>'+desc+'</small>'));
 });
 
+test('Chronological club feed combines all publications and validated announcements',()=>{
+ const home=readFileSync(new URL('../docs/index.html',import.meta.url),'utf8');
+ const events=JSON.parse(readFileSync(new URL('../docs/portal/events.json',import.meta.url),'utf8'));
+ validateEvents(events);
+ const source=JSON.stringify(events);
+ const expected=clubFeedEntries(researchPublications,events);
+ const cards=html=>[...html.split('<!-- club-feed:start -->')[1].split('<!-- club-feed:end -->')[0].matchAll(/data-feed-id="([^"]+)" data-feed-kind="([^"]+)" data-published="([^"]+)"/g)].map(m=>m.slice(1));
+ assert.deepEqual(cards(home),expected.map(x=>[x.id,x.kind,x.published]));
+ assert.equal(new Set(expected.map(x=>x.id)).size,expected.length);
+ assert.equal(JSON.stringify(events),source);
+ assert.ok(expected.some(x=>x.kind==='lecture'&&x.item.id==='ruble'));
+ assert.ok(home.includes('<a class="button primary" href="#feed">Открыть ленту ↗</a>')&&home.includes('<strong>Лента клуба</strong><span>Анонсы и лекции</span>'));
+ const exemplar=events.find(e=>e.id==='skills-business-2026-12-13');
+ assert.equal(exemplar.published,'2026-12-07');
+ const event=(id,published,date)=>({...exemplar,id,approved:published,published,date,title:'<Учебное событие & тест>'});
+ const later=event('later-2026-12-30','2026-12-01','2026-12-30');
+ const tie=event('tie-2026-12-20','2026-11-28','2026-12-20');
+ const older=event('older-2027-01-01','2026-11-01','2027-01-01');
+ const held={...older,status:'held',statusDate:'2027-01-02',statusNote:'Подтверждённый синтетический итог'};
+ const cancelled={...tie,status:'cancelled',statusDate:'2026-11-29',statusNote:'Синтетическая отмена'};
+ const fixtures=[held,cancelled,later];
+ const input=JSON.stringify(fixtures);
+ const lectureFixture=researchPublications.filter(item=>item.id==='ruble');
+ const sorted=clubFeedEntries(lectureFixture,fixtures);
+ assert.deepEqual(sorted.map(x=>x.id),['event:later-2026-12-30','event:tie-2026-12-20','lecture:ruble','event:older-2027-01-01']);
+ assert.equal(JSON.stringify(fixtures),input);
+ const generated=syncResearchSections(home,lectureFixture,fixtures);
+ assert.deepEqual(cards(generated),sorted.map(x=>[x.id,x.kind,x.published]));
+ assert.equal(syncResearchSections(generated,lectureFixture,fixtures),generated);
+ assert.ok(generated.includes('&lt;Учебное событие &amp; тест&gt;')&&!generated.includes('<Учебное событие & тест>'));
+ assert.ok(generated.includes('Подтверждённый синтетический итог')&&generated.includes('Синтетическая отмена'));
+ assert.ok(syncResearchSections(home,[],[]).includes('Пока нет опубликованных записей.'));
+ for(const bad of [
+  [later,later],[{...later,id:'../bad'}],[{...later,id:'feed'}],
+  [{...later,published:'2026-02-30'}],[{...later,approved:'2026-12-02'}],
+  [{...later,published:'2027-01-01'}],[{...later,topics:[]}],[{...later,title:' '}],
+  [{...later,status:'held'}],[{...held,statusDate:'2026-12-31'}],
+  [{...cancelled,statusNote:''}],[{...later,statusNote:'не подтверждено'}]
+ ])assert.throws(()=>validateEvents(bad));
+});
+
 test('Approved meeting announcement and feed link are present without JavaScript',()=>{
  const events=JSON.parse(readFileSync(new URL('../docs/portal/events.json',import.meta.url),'utf8'));
  const html=readFileSync(new URL('../docs/index.html',import.meta.url),'utf8');
- const e=events[0];assert.equal(e.status,'planned');assert.equal(e.approved,'2026-12-07');assert.equal(new Date(e.date+'T12:00:00Z').getUTCDay(),0);assert.ok(html.includes('id="'+e.id+'"')&&html.includes('href="#'+e.id+'"'));for(const text of [e.title,e.dateLabel,e.time,e.venue,e.invitation,...e.topics])assert.ok(html.includes(text),text);
+ const e=events.find(item=>item.id==='skills-business-2026-12-13');assert.ok(e);assert.equal(e.approved,'2026-12-07');assert.equal(e.published,'2026-12-07');assert.equal(new Date(e.date+'T12:00:00Z').getUTCDay(),0);assert.ok(html.includes('id="'+e.id+'"')&&html.includes('href="#'+e.id+'"'));for(const text of [e.title,e.dateLabel,e.time,e.venue,e.invitation,...e.topics])assert.ok(html.includes(text),text);
 });
 
 
