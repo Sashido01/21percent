@@ -1,0 +1,76 @@
+"""Read-only compatibility screen for disabled MAXIMUS versions.
+
+Not a deployment authorization or proof of provenance. Never reads secret values,
+writes Cloudflare state, changes traffic, or touches the Durable Object database.
+Only supports the initial, disabled, legacy-migration contract.
+"""
+from maximus_deploy import ID, UUID, WORKER, active_version, require
+
+
+def object_value(value):
+    require(isinstance(value, dict), "VERSION_METADATA_REQUIRED")
+    return value
+
+
+def version_id(value):
+    require(isinstance(value, str) and UUID.fullmatch(value) is not None,
+            "EXACT_VERSION_ID_REQUIRED")
+    return value
+
+
+def disabled_version_contract(result, expected_id):
+    """Normalize documented legacy version metadata; refuse missing evidence."""
+    result = object_value(result)
+    require(result.get("id") == version_id(expected_id), "VERSION_ID_MISMATCH")
+    resources = object_value(result.get("resources"))
+    runtime = object_value(resources.get("script_runtime"))
+    require(runtime.get("compatibility_date") == "2026-12-01"
+            and runtime.get("compatibility_flags", []) == [],
+            "UNREVIEWED_RUNTIME")
+    require(runtime.get("migration_tag") == "v1"
+            and runtime.get("exports", {}) == {}, "UNREVIEWED_DO_LIFECYCLE")
+    bindings = resources.get("bindings")
+    require(isinstance(bindings, list) and len(bindings) == 2,
+            "UNREVIEWED_BINDINGS")
+    by_name = {}
+    for value in bindings:
+        binding = object_value(value)
+        name = binding.get("name")
+        require(isinstance(name, str) and name not in by_name,
+                "UNREVIEWED_BINDINGS")
+        by_name[name] = binding
+    require(set(by_name) == {"DELIVERY", "MAXIMUS_ENABLED"},
+            "UNREVIEWED_BINDINGS")
+    enabled = by_name["MAXIMUS_ENABLED"]
+    require(enabled.get("type") == "plain_text" and enabled.get("text") == "0",
+            "DISABLED_VERSION_REQUIRED")
+    delivery = by_name["DELIVERY"]
+    namespace = delivery.get("namespace_id")
+    require(delivery.get("type") == "durable_object_namespace"
+            and delivery.get("class_name") == "MaximusDelivery"
+            and delivery.get("script_name") in (None, WORKER)
+            and not delivery.get("dispatch_namespace")
+            and delivery.get("environment") in (None, "production")
+            and isinstance(namespace, str) and ID.fullmatch(namespace) is not None,
+            "EXACT_DO_NAMESPACE_REQUIRED")
+    # Only non-secret metadata leaves this function.
+    return (namespace, runtime.get("limits"), runtime.get("usage_model"))
+
+
+def screen_disabled_pair(read, current_id, target_id):
+    """GET-only screen, with active version checks on both sides of the read.
+    
+    A passing result means metadata matches. A later write additionally needs
+    independently proven Git/CI provenance, retained version eligibility, a
+    reviewed unchanged data schema, and an immediate active-version recheck.
+    """
+    current_id = version_id(current_id)
+    target_id = version_id(target_id)
+    require(current_id != target_id, "DISTINCT_VERSIONS_REQUIRED")
+    require(active_version(read) == current_id, "ACTIVE_VERSION_CHANGED")
+    path = "scripts/" + WORKER + "/versions/"
+    current = disabled_version_contract(read(path + current_id).get("result"), current_id)
+    target = disabled_version_contract(read(path + target_id).get("result"), target_id)
+    require(current == target, "VERSION_CONTRACT_CHANGED")
+    require(active_version(read) == current_id, "ACTIVE_VERSION_CHANGED")
+    return True
