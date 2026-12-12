@@ -4,9 +4,10 @@ from io import BytesIO
 from maximus_deploy import Refuse, WORKER
 from maximus_activate import DEPLOYMENTS, VERSIONS, APPROVED_URL
 from maximus_activation_transport import RollbackCloudflare
-from maximus_rollback import rollback_once
+from maximus_rollback import rollback_once, guarded_rollback
 from maximus_version_safety import INITIAL_VERSION
 from test_maximus_stage import fixture, TARGET, DIGEST
+from maximus_stage import INITIAL_DIGEST
 from test_maximus_activate import DEPLOYMENT
 
 
@@ -129,6 +130,36 @@ class Rollback(unittest.TestCase):
             with self.assertRaisesRegex(Refuse, "UNAPPROVED_DEPLOYMENT_WRITE"):
                 cf.create_deployment(path, body)
         self.assertEqual(len(requests), 1)
+
+    def test_guarded_rollback_requires_exact_provenance(self):
+        main = "a" * 40
+        for evidence in (None, {}, {"target": INITIAL_VERSION, "module_sha256": INITIAL_DIGEST},
+                         {"target": TARGET, "module_sha256": "b" * 64}):
+            with self.assertRaisesRegex(Refuse, "ROLLBACK_PROVENANCE_REQUIRED"):
+                guarded_rollback(None, None, None, lambda: self.fail("unexpected recheck"),
+                                 TARGET, main, provenance=lambda *a: evidence,
+                                 rollback=lambda *a: self.fail("unexpected rollback"))
+        calls = []
+        def prove(target, source):
+            calls.append(("prove", target, source))
+            return {"target": target, "module_sha256": INITIAL_DIGEST}
+        def rollback(*args):
+            calls.append(("rollback", args[-1]))
+            return {"status": "ROLLED_BACK"}
+        result = guarded_rollback(None, None, None, lambda: calls.append("gate"), TARGET, main,
+                                  provenance=prove, rollback=rollback)
+        self.assertEqual(result["status"], "ROLLED_BACK")
+        self.assertEqual(calls, [("prove", TARGET, main), "gate", ("rollback", TARGET)])
+
+    def test_guarded_rollback_provenance_or_main_failure_stops(self):
+        def refuse(*a):
+            raise Refuse("TEST")
+        for provenance, recheck in ((refuse, lambda: None),
+                (lambda *a: {"target": TARGET, "module_sha256": INITIAL_DIGEST}, refuse)):
+            with self.assertRaisesRegex(Refuse, "TEST"):
+                guarded_rollback(None, None, None, recheck, TARGET, "a" * 40,
+                                 provenance=provenance,
+                                 rollback=lambda *a: self.fail("unexpected rollback"))
 
 
 if __name__ == "__main__":

@@ -63,7 +63,7 @@ def guarded_activate(read, create, telegram, recheck, target, secret, *,
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("operation", choices=("inspect-staged", "activate", "verify-active"))
+    parser.add_argument("operation", choices=("inspect-staged", "activate", "verify-active", "rollback-before-webhook"))
     parser.add_argument("--expected-sha", required=True)
     parser.add_argument("--target-version", required=True)
     args = parser.parse_args()
@@ -85,6 +85,19 @@ def main():
         print("MAXIMUS_STAGED_INSPECT_PASS", target, INITIAL_DIGEST, flush=True)
         return
 
+    if args.operation == "rollback-before-webhook":
+        from maximus_rollback import guarded_rollback
+        from maximus_activation_transport import RollbackCloudflare
+        rollback_cf = RollbackCloudflare(os.environ.get("CLOUDFLARE_ACCOUNT_ID", ""),
+                                         os.environ.get("CLOUDFLARE_API_TOKEN", ""))
+        token = os.environ.get("MAXIMUS_BOT_TOKEN", "")
+        result = guarded_rollback(rollback_cf.read, rollback_cf.create_deployment,
+                                  lambda: read_telegram_state(token, rollback_cf.opener),
+                                  recheck, target, args.expected_sha)
+        print("MAXIMUS_ROLLBACK_RESULT", json.dumps(result, sort_keys=True), flush=True)
+        require(result["status"] == "ROLLED_BACK", "ROLLBACK_REVIEW_REQUIRED")
+        return
+
     secret = os.environ.get("TELEGRAM_WEBHOOK_SECRET", "")
     if args.operation == "verify-active":
         evidence = verify_enabled_state(cf.read, target, secret)
@@ -96,6 +109,7 @@ def main():
     result = guarded_activate(cf.read, cf.create_deployment,
                               lambda: read_telegram_state(token, cf.opener),
                               recheck, target, secret)
+    recheck()
     print("MAXIMUS_ACTIVATION_RESULT", json.dumps(result, sort_keys=True), flush=True)
     require(result["status"] == "ACTIVE", "ACTIVATION_REVIEW_REQUIRED")
 

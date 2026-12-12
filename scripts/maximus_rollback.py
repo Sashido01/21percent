@@ -1,7 +1,7 @@
 """First-rollout rollback contract, before any Telegram webhook registration.
 
-No executable workflow or automatic mutation. A trusted caller must verify
-pinned staging/activation provenance and serialize all production changes.
+No automatic mutation. The guarded entry verifies pinned target provenance;
+all production changes share the protected workflow concurrency group.
 Cloudflare may reject a rollback across secret changes: never use force.
 """
 from maximus_deploy import WORKER, require, active_version, preflight
@@ -69,3 +69,24 @@ def rollback_once(read, create, telegram, recheck, target, *,
                 "write_attempted": True, "disabled_readback": True}
     return {"status": "ROLLED_BACK", "reason": "INITIAL_DISABLED_VERIFIED",
             "write_attempted": True, "version_id": INITIAL_VERSION, "deployment_id": acknowledged}
+
+
+def guarded_rollback(read, create, telegram, recheck, target, main, *,
+                     provenance=None, rollback=rollback_once):
+    """Require the reviewed staged/recovered identity, including on failure recovery.
+
+    Activation acknowledgement is intentionally not required: the exact target
+    may already serve traffic after an ambiguous activation write. The initial
+    deployment must be the fixed original version; the contract does not allow
+    rollback after any webhook is registered.
+    """
+    if provenance is None:
+        from maximus_recovered_provenance import verify_activation_provenance
+        provenance = verify_activation_provenance
+    target = version_id(target)
+    evidence = provenance(target, main)
+    require(isinstance(evidence, dict) and evidence.get("target") == target
+            and evidence.get("module_sha256") == INITIAL_DIGEST,
+            "ROLLBACK_PROVENANCE_REQUIRED")
+    recheck()
+    return rollback(read, create, telegram, recheck, target)
