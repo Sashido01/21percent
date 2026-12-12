@@ -1,0 +1,88 @@
+name: MAXIMUS cloud staging
+
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Inspect baseline or prepare one inactive version
+        type: choice
+        options:
+          - inspect
+          - stage
+        default: inspect
+        required: true
+      expected_sha:
+        description: Exact current main SHA with green push CI and version tag
+        type: string
+        required: true
+
+permissions: {}
+concurrency:
+  group: maximus-production
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    if: github.repository == 'TalonSQU/21percent' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify exact main and CI
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+        run: python3 scripts/maximus_deploy.py gate --expected-sha "$EXPECTED_SHA"
+      - name: Test staging guards and transport
+        run: |
+          python3 -m unittest discover -s scripts -p test_maximus_stage.py -v
+          python3 -m unittest discover -s scripts -p test_maximus_stage_transport.py -v
+  staging:
+    needs: gate
+    if: github.repository == 'TalonSQU/21percent' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: maximus-production
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@2028fbc5c25fe9cf00d9f06a71cc4710d4507903
+        if: inputs.operation == 'stage'
+        with:
+          node-version: '22.23.5'
+          package-manager-cache: false
+      - name: Read-only Telegram readiness before staging
+        if: inputs.operation == 'stage'
+        env:
+          MAXIMUS_BOT_TOKEN: ${{ secrets.MAXIMUS_BOT_TOKEN }}
+        run: node scripts/maximus_telegram_readiness.mjs
+      - name: Inspect exact disabled version without Telegram credentials
+        if: inputs.operation == 'inspect'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+        run: python3 scripts/maximus_stage_transport.py inspect --expected-sha "$EXPECTED_SHA"
+      - name: Create one inactive version without deploying
+        if: inputs.operation == 'stage'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          MAXIMUS_BOT_TOKEN: ${{ secrets.MAXIMUS_BOT_TOKEN }}
+          TELEGRAM_WEBHOOK_SECRET: ${{ secrets.TELEGRAM_WEBHOOK_SECRET }}
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+        run: python3 scripts/maximus_stage_transport.py stage --expected-sha "$EXPECTED_SHA"
