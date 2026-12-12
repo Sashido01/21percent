@@ -1,8 +1,11 @@
 import copy
+import base64
+import hashlib
 import unittest
 from maximus_deploy import Refuse, WORKER
 from maximus_version_safety import (disabled_version_contract, screen_disabled_pair,
-    source_snapshot, screen_source_pair, PROTECTED_SOURCE)
+    source_snapshot, screen_source_pair, PROTECTED_SOURCE,
+    verify_single_module_version, read_active_module_evidence, MAX_MODULE_BYTES)
 from maximus_deploy import REPO
 
 CURRENT = "12345678-1234-1234-1234-123456789abc"
@@ -192,6 +195,66 @@ class SourceSafety(unittest.TestCase):
         for target in (GIT_CURRENT, "latest", "main"):
             with self.assertRaises(Refuse):
                 screen_source_pair(GIT_CURRENT, target, GIT_MAIN, command, request)
+
+
+class ModuleEvidence(unittest.TestCase):
+    NAME = "cloudflare-worker.js"
+    CONTENT = b"export default { fetch() { return new Response('synthetic'); } };"
+
+    def fixture(self):
+        return {"id": CURRENT, "main_module": self.NAME, "modules": [
+            {"name": self.NAME, "content_type": "application/javascript+module",
+             "content_base64": base64.b64encode(self.CONTENT).decode("ascii")}]}
+
+    def test_exact_module_content(self):
+        self.assertEqual(verify_single_module_version(self.fixture(), CURRENT, self.NAME, self.CONTENT),
+                         hashlib.sha256(self.CONTENT).hexdigest())
+
+    def test_content_drift_rejected(self):
+        with self.assertRaisesRegex(Refuse, "MODULE_CONTENT_MISMATCH"):
+            verify_single_module_version(self.fixture(), CURRENT, self.NAME, self.CONTENT + b" ")
+
+    def test_extra_or_missing_modules_rejected(self):
+        for modules in (None, [], self.fixture()["modules"] * 2):
+            value = self.fixture() | {"modules": modules}
+            with self.assertRaisesRegex(Refuse, "EXACT_MODULE_SET_REQUIRED"):
+                verify_single_module_version(value, CURRENT, self.NAME, self.CONTENT)
+
+    def test_wrong_version_name_type_or_main_rejected(self):
+        for change in ({"id": TARGET}, {"main_module": "other.js"}, {"main_script_base64": "YQ=="}):
+            with self.assertRaises(Refuse):
+                verify_single_module_version(self.fixture() | change, CURRENT, self.NAME, self.CONTENT)
+        for change in ({"name": "other.js"}, {"content_type": "text/plain"}):
+            value = self.fixture()
+            value["modules"][0].update(change)
+            with self.assertRaises(Refuse):
+                verify_single_module_version(value, CURRENT, self.NAME, self.CONTENT)
+
+    def test_invalid_or_oversized_base64_rejected(self):
+        for encoded in ("!", "", "A" * (4 * ((MAX_MODULE_BYTES + 2) // 3) + 1)):
+            value = self.fixture()
+            value["modules"][0]["content_base64"] = encoded
+            with self.assertRaisesRegex(Refuse, "INVALID_MODULE_BYTES"):
+                verify_single_module_version(value, CURRENT, self.NAME, self.CONTENT)
+
+    def test_exact_active_readback_and_concurrent_change(self):
+        for final in (CURRENT, TARGET):
+            calls = []
+            active = iter((CURRENT, final))
+            def read(path):
+                calls.append(path)
+                if "/deployments?" in path:
+                    return {"result": {"deployments": [{"versions": [
+                        {"version_id": next(active), "percentage": 100}]}]}}
+                self.assertEqual(path, "workers/" + WORKER + "/versions/" + CURRENT + "?include=modules")
+                return {"result": self.fixture()}
+            if final == CURRENT:
+                self.assertEqual(read_active_module_evidence(read, CURRENT, self.NAME, self.CONTENT),
+                                 hashlib.sha256(self.CONTENT).hexdigest())
+            else:
+                with self.assertRaisesRegex(Refuse, "ACTIVE_VERSION_CHANGED"):
+                    read_active_module_evidence(read, CURRENT, self.NAME, self.CONTENT)
+            self.assertEqual(len(calls), 3)
 
 
 if __name__ == "__main__":

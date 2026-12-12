@@ -4,6 +4,10 @@ Not a deployment authorization or proof of provenance. Never reads secret values
 writes Cloudflare state, changes traffic, or touches the Durable Object database.
 Only supports the initial, disabled, legacy-migration contract.
 """
+import base64
+import binascii
+import hashlib
+
 from maximus_deploy import ID, UUID, WORKER, active_version, require, exact_pass, WORKFLOWS
 from repository_maintenance import SHA, VERSION, api, git
 
@@ -137,3 +141,54 @@ def screen_source_pair(current_sha, target_sha, trusted_main_sha,
     require(request("branches/main").get("commit", {}).get("sha") == trusted_main_sha,
             "MAIN_MOVED")
     return True
+
+
+# Exact module evidence from the current GA Workers Versions API.
+# Source maps are deliberately excluded; Cloudflare may normalize them.
+# Expected bytes must be obtained independently from the reviewed build.
+# No source, secret, or API response is logged.
+MAX_MODULE_BYTES = 2_000_000
+
+
+def module_digest(content):
+    require(isinstance(content, bytes) and 0 < len(content) <= MAX_MODULE_BYTES,
+            "INVALID_MODULE_BYTES")
+    return hashlib.sha256(content).hexdigest()
+
+
+def verify_single_module_version(result, expected_id, module_name, expected_bytes):
+    """Strict single-ESM-module profile, not a general Workers bundle verifier."""
+    result = object_value(result)
+    require(result.get("id") == version_id(expected_id), "VERSION_ID_MISMATCH")
+    require(isinstance(module_name, str) and module_name.endswith((".js", ".mjs"))
+            and "/" not in module_name and "\\" not in module_name,
+            "INVALID_EXPECTED_MODULE_NAME")
+    require(result.get("main_module") == module_name
+            and not result.get("main_script_base64"), "MAIN_MODULE_MISMATCH")
+    modules = result.get("modules")
+    require(isinstance(modules, list) and len(modules) == 1, "EXACT_MODULE_SET_REQUIRED")
+    module = object_value(modules[0])
+    require(module.get("name") == module_name
+            and module.get("content_type") == "application/javascript+module",
+            "MODULE_IDENTITY_MISMATCH")
+    encoded = module.get("content_base64")
+    require(isinstance(encoded, str) and len(encoded) <= 4 * ((MAX_MODULE_BYTES + 2) // 3),
+            "INVALID_MODULE_BYTES")
+    try:
+        actual = base64.b64decode(encoded, validate=True)
+    except (ValueError, binascii.Error):
+        require(False, "INVALID_MODULE_BYTES")
+    digest = module_digest(actual)
+    require(digest == module_digest(expected_bytes) and actual == expected_bytes,
+            "MODULE_CONTENT_MISMATCH")
+    return digest
+
+
+def read_active_module_evidence(read, expected_id, module_name, expected_bytes):
+    """Read specific version's modules, refusing a concurrent deployment change."""
+    expected_id = version_id(expected_id)
+    require(active_version(read) == expected_id, "ACTIVE_VERSION_CHANGED")
+    result = read("workers/" + WORKER + "/versions/" + expected_id + "?include=modules").get("result")
+    digest = verify_single_module_version(result, expected_id, module_name, expected_bytes)
+    require(active_version(read) == expected_id, "ACTIVE_VERSION_CHANGED")
+    return digest
