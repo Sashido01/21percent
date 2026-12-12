@@ -5,7 +5,8 @@ from email.message import Message
 from urllib.error import HTTPError
 from maximus_deploy import Refuse, WORKER
 from maximus_stage_transport import (VERSIONS, inspect_initial, initial_only_inventory,
-                                    diagnostic_profile, StagingCloudflare, telegram_absent)
+                                    diagnostic_profile, StagingCloudflare, telegram_absent,
+                                    guarded_stage)
 from maximus_version_safety import INITIAL_VERSION
 from test_maximus_stage import fixture, TARGET, TOKEN, SECRET, DIGEST
 
@@ -115,6 +116,49 @@ class Transport(unittest.TestCase):
                     telegram_absent(TOKEN, Opener())
                 self.assertNotIn("private", str(exc.exception))
                 self.assertEqual(calls, ["getMe"] if username == "OtherBot" else ["getMe", "getWebhookInfo"])
+
+    def test_guarded_stage_only_one_write_and_repeat_refuses(self):
+        read, _ = self.reader()
+        calls = []
+        staged = False
+        def cloud_read(path):
+            if path == VERSIONS + "?page=1&per_page=20" and staged:
+                return {"result": [{"id": INITIAL_VERSION}, {"id": TARGET}],
+                        "result_info": {"page": 1, "total_count": 2}}
+            if path == VERSIONS + "/" + TARGET + "?include=modules":
+                return {"result": fixture(True)}
+            return read(path)
+        def create(path, payload):
+            nonlocal staged
+            calls.append(("create", path, payload["deploy"]))
+            staged = True
+            return {"result": {"id": TARGET}}
+        def recheck():
+            calls.append("gate")
+        def telegram():
+            calls.append("telegram")
+        args = (cloud_read, create, recheck, telegram, TOKEN, SECRET)
+        self.assertEqual(guarded_stage(*args, digest=DIGEST,
+                                      verify=lambda *_: INITIAL_VERSION), TARGET)
+        self.assertEqual(calls, ["telegram", "gate", "telegram", "gate",
+                                 ("create", VERSIONS, False)])
+        with self.assertRaisesRegex(Refuse, "UNKNOWN_OR_EXISTING_STAGED_VERSION"):
+            guarded_stage(*args, digest=DIGEST, verify=lambda *_: INITIAL_VERSION)
+        self.assertEqual(len([v for v in calls if isinstance(v, tuple)]), 1)
+
+    def test_guarded_stage_refuses_before_write_if_gate_or_telegram_fails(self):
+        for fail in ("gate", "telegram", "probe"):
+            read, _ = self.reader()
+            def refusal():
+                raise Refuse("TEST_REFUSAL")
+            def create(*_):
+                self.fail("unexpected write")
+            def verify(*_):
+                return TARGET if fail == "probe" else INITIAL_VERSION
+            with self.assertRaises(Refuse):
+                guarded_stage(read, create, refusal if fail == "gate" else lambda: None,
+                              refusal if fail == "telegram" else lambda: None,
+                              TOKEN, SECRET, digest=DIGEST, verify=verify)
 
 
 if __name__ == "__main__":

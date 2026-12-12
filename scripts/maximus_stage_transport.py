@@ -130,12 +130,12 @@ def telegram_absent(token, opener):
 
 
 def guarded_stage(read, create, recheck, check_telegram, token, secret,
-                  *, digest=INITIAL_DIGEST, emit=lambda _: None):
+                  *, digest=INITIAL_DIGEST, emit=lambda _: None, verify=verify_disabled):
     require(isinstance(token, str) and TOKEN.fullmatch(token) is not None
             and isinstance(secret, str) and SECRET.fullmatch(secret) is not None,
             "INVALID_TELEGRAM_CREDENTIALS")
     url = inspect_initial(read, digest=digest, emit=emit)
-    require(verify_disabled(read, url) == INITIAL_VERSION, "ACTIVE_VERSION_CHANGED")
+    require(verify(read, url) == INITIAL_VERSION, "ACTIVE_VERSION_CHANGED")
     check_telegram()
     recheck()
     # Inventory again at the actual write boundary. Any unexpected version
