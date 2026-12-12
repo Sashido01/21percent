@@ -89,7 +89,8 @@ class Transport(unittest.TestCase):
         result = cf.create_version(VERSIONS, {"deploy": False})
         self.assertEqual(result, {"result": {"id": TARGET}})
         self.assertEqual(requests[0].get_method(), "POST")
-        self.assertTrue(requests[0].full_url.endswith("/workers/" + VERSIONS))
+        self.assertTrue(requests[0].full_url.endswith("/workers/" + VERSIONS + "?deploy=false"))
+        self.assertNotIn("deploy", json.loads(requests[0].data))
         for path, payload in ((VERSIONS + "?force=true", {"deploy": False}),
                               (VERSIONS, {"deploy": True}),
                               (VERSIONS, {"deploy": False, "migrations": {}})):

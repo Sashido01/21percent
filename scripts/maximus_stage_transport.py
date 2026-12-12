@@ -77,8 +77,10 @@ class StagingCloudflare(Cloudflare):
                                      "compatibility_date", "compatibility_flags",
                                      "bindings", "limits", "usage_model"},
                 "UNAPPROVED_STAGE_WRITE")
-        request = Request(self.base + VERSIONS,
-                          data=json.dumps(payload, separators=(",", ":")).encode(),
+        body = {key: value for key, value in payload.items() if key != "deploy"}
+        # GA REST API defines deploy as a query parameter, not a JSON body field.
+        request = Request(self.base + VERSIONS + "?deploy=false",
+                          data=json.dumps(body, separators=(",", ":")).encode(),
                           headers={"Authorization": "Bearer " + self.token,
                                    "Accept": "application/json",
                                    "Content-Type": "application/json",
