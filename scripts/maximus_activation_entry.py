@@ -9,7 +9,7 @@ from maximus_stage import INITIAL_DIGEST, SECRET
 from maximus_stage_transport import read_telegram_state, VERSIONS as VERSION_LIST
 from maximus_activate import APPROVED_URL, activate_once, read_pair, verified_telegram_absent
 from maximus_activation_transport import ActivationCloudflare, verify_enabled_state
-from maximus_staging_provenance import verify_staging_provenance
+from maximus_recovered_provenance import verify_activation_provenance
 from maximus_stage_recovery import version_disabled_state as disabled_state, verify_exact_disabled as verify_disabled
 from repository_maintenance import api
 
@@ -46,7 +46,7 @@ def guarded_activate(read, create, telegram, recheck, target, secret, *,
     def write(path, payload):
         # Final independent checks immediately before the only write.
         exact_inventory(read, target)
-        require(disabled_state(read) == INITIAL_VERSION, "ACTIVE_VERSION_CHANGED")
+        require(disabled_state(read, digest=digest) == INITIAL_VERSION, "ACTIVE_VERSION_CHANGED")
         verified_telegram_absent(telegram())
         recheck()
         return create(path, payload)
@@ -70,7 +70,7 @@ def main():
     gate(args.expected_sha)
     verify_initial_source_context(args.expected_sha)
     target = version_id(args.target_version)
-    evidence = verify_staging_provenance(target, args.expected_sha)
+    evidence = verify_activation_provenance(target, args.expected_sha)
     require(evidence["target"] == target, "STAGING_EVIDENCE_MISMATCH")
     cf = ActivationCloudflare(os.environ.get("CLOUDFLARE_ACCOUNT_ID", ""),
                               os.environ.get("CLOUDFLARE_API_TOKEN", ""), target)
