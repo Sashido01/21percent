@@ -3,13 +3,14 @@ import argparse
 import json
 import os
 
-from maximus_deploy import require, Refuse, gate, preflight, disabled_state, verify_disabled, active_version
+from maximus_deploy import require, Refuse, gate, preflight, active_version
 from maximus_version_safety import INITIAL_VERSION, version_id, verify_initial_source_context
 from maximus_stage import INITIAL_DIGEST, SECRET
 from maximus_stage_transport import read_telegram_state, VERSIONS as VERSION_LIST
 from maximus_activate import APPROVED_URL, activate_once, read_pair, verified_telegram_absent
 from maximus_activation_transport import ActivationCloudflare, verify_enabled_state
 from maximus_staging_provenance import verify_staging_provenance
+from maximus_stage_recovery import version_disabled_state as disabled_state, verify_exact_disabled as verify_disabled
 from repository_maintenance import api
 
 
@@ -26,10 +27,10 @@ def exact_inventory(read, target):
 def check_staged(read, target, *, digest=INITIAL_DIGEST, verify=verify_disabled):
     exists, url = preflight(read)
     require(exists and url + "/telegram" == APPROVED_URL, "APPROVED_WORKER_REQUIRED")
-    require(disabled_state(read) == INITIAL_VERSION, "ACTIVE_VERSION_CHANGED")
+    require(disabled_state(read, digest=digest) == INITIAL_VERSION, "ACTIVE_VERSION_CHANGED")
     exact_inventory(read, target)
     read_pair(read, target, digest)
-    require(verify(read, url) == INITIAL_VERSION, "ACTIVE_VERSION_CHANGED")
+    require(verify(read, url, digest=digest) == INITIAL_VERSION, "ACTIVE_VERSION_CHANGED")
     return True
 
 
