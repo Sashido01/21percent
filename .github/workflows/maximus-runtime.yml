@@ -45,6 +45,14 @@ jobs:
         run: python3 -m unittest discover -s scripts -p test_maximus_stage_transport.py -v
       - name: Test exact traffic activation contract without external calls
         run: python3 -m unittest discover -s scripts -p test_maximus_activate.py -v
+      - name: Test activation transport without external calls
+        run: python3 -m unittest discover -s scripts -p test_maximus_activation_transport.py -v
+      - name: Test exact staging provenance without external calls
+        run: python3 -m unittest discover -s scripts -p test_maximus_staging_provenance.py -v
+      - name: Test read-only staged recovery without external calls
+        run: python3 -m unittest discover -s scripts -p test_maximus_stage_recovery.py -v
+      - name: Test guarded activation entrypoint without external calls
+        run: python3 -m unittest discover -s scripts -p test_maximus_activation_entry.py -v
       - name: Test webhook cutover contract without external calls
         run: node --test scripts/maximus_cutover.test.mjs
       - name: Install exact locked dependencies
