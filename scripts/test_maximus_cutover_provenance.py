@@ -118,5 +118,67 @@ class Trial(unittest.TestCase):
                     verify_trial_deployment(read, TARGET, IDS[2])
 
 
+    def bridge(self, *, deployment_ids=None, mains=None, proof=None, evidence=None):
+        from maximus_cutover_provenance import verify_registration_worker
+        calls = []
+        deployments = iter(deployment_ids or [IDS[2], IDS[2]])
+        branches = iter(mains or [MAIN, MAIN])
+        expected = {"version": TARGET, "module_sha256": INITIAL_DIGEST,
+                    "enabled": True, "bindings_verified": True,
+                    "namespace_verified": True, "unauthorized_status": 403,
+                    "authenticated_invalid_status": 400}
+        def provenance(target, main):
+            self.assertEqual((target, main), (TARGET, MAIN))
+            calls.append("trial")
+            return proof if proof is not None else {
+                "target": TARGET, "module_sha256": INITIAL_DIGEST,
+                "deployment_id": IDS[2], "trial_verified": True}
+        def request(path):
+            self.assertEqual(path, "branches/main")
+            calls.append("main")
+            return {"commit": {"sha": next(branches)}}
+        def inventory(read, target):
+            self.assertEqual(target, TARGET)
+            calls.append("inventory")
+        def read(path):
+            self.assertEqual(path, DEPLOYMENTS + "?per_page=1")
+            calls.append("deployment")
+            return {"result": {"deployments": [{"id": next(deployments),
+                    "versions": [{"version_id": TARGET, "percentage": 100}]}]}}
+        def verify(read, target, secret, *, digest):
+            self.assertEqual((target, digest), (TARGET, INITIAL_DIGEST))
+            calls.append("probe")
+            return expected if evidence is None else expected | evidence
+        result = verify_registration_worker(read, TARGET, MAIN, "synthetic",
+            request=request, provenance=provenance, inventory=inventory, verify=verify)
+        return result, expected, calls
+
+    def test_registration_bridge_checks_both_boundaries(self):
+        result, expected, calls = self.bridge()
+        self.assertEqual(result, expected)
+        self.assertEqual(calls, ["trial", "main", "inventory", "deployment",
+                                 "probe", "main", "inventory", "deployment"])
+
+    def test_registration_bridge_rejects_replaced_deployment(self):
+        for ids in ([IDS[1], IDS[2]], [IDS[2], IDS[1]]):
+            with self.assertRaisesRegex(Refuse, "TRIAL_DEPLOYMENT_CHANGED"):
+                self.bridge(deployment_ids=ids)
+
+    def test_registration_bridge_rejects_moved_main(self):
+        for mains in (["b" * 40, MAIN], [MAIN, "b" * 40]):
+            with self.assertRaisesRegex(Refuse, "MAIN_MOVED"):
+                self.bridge(mains=mains)
+
+    def test_registration_bridge_rejects_bad_evidence(self):
+        with self.assertRaisesRegex(Refuse, "TRIAL_EVIDENCE_REQUIRED"):
+            self.bridge(proof={"trial_verified": False})
+        for evidence in ({"enabled": 1}, {"module_sha256": "b" * 64},
+                         {"namespace_verified": False}, {"extra": True},
+                         {"authenticated_invalid_status": 200}):
+            with self.assertRaisesRegex(Refuse, "WORKER_EVIDENCE_MISMATCH"):
+                self.bridge(evidence=evidence)
+
+
+
 if __name__ == "__main__":
     unittest.main()
