@@ -192,3 +192,77 @@ def read_active_module_evidence(read, expected_id, module_name, expected_bytes):
     digest = verify_single_module_version(result, expected_id, module_name, expected_bytes)
     require(active_version(read) == expected_id, "ACTIVE_VERSION_CHANGED")
     return digest
+
+
+# Initial readback on 2026-12-12: workflow 48947145473/cloud 150545626155.
+# The historical source is the exact first-deploy SHA, NOT the later verifier SHA.
+INITIAL_SHA = "49eb9c734d5f9becada644e7dcf76316d774cc5c"
+INITIAL_VERSION = "e8ebdcac-f879-4171-82ef-9eb3e4fb4c6e"
+
+
+def verify_initial_source_context(trusted_main_sha, command=git, request=api):
+    require(isinstance(trusted_main_sha, str) and SHA.fullmatch(trusted_main_sha) is not None,
+            "EXACT_SOURCE_SHA_REQUIRED")
+    require(command("rev-parse", "HEAD") == trusted_main_sha
+            and request("branches/main").get("commit", {}).get("sha") == trusted_main_sha,
+            "MAIN_MOVED")
+    require(INITIAL_SHA in command("rev-list", "--first-parent", trusted_main_sha).splitlines(),
+            "SOURCE_NOT_IN_MAIN_HISTORY")
+    require(command("show", INITIAL_SHA + ":VERSION") == "0.1.90", "INVALID_VERSION")
+    tag = request("git/ref/tags/v0.1.90").get("object", {})
+    require(tag.get("type") == "commit" and tag.get("sha") == INITIAL_SHA,
+            "EXACT_MICROVERSION_TAG_REQUIRED")
+    for workflow in WORKFLOWS:
+        exact_pass(INITIAL_SHA, workflow, request)
+    require(request("branches/main").get("commit", {}).get("sha") == trusted_main_sha,
+            "MAIN_MOVED")
+    return True
+
+
+def read_initial_evidence(read, bundle_dir, probe_state):
+    from pathlib import Path
+    root = Path(bundle_dir)
+    require(root.is_dir() and not root.is_symlink(), "BUNDLE_DIRECTORY_REQUIRED")
+    entries = [p for p in root.iterdir() if p.suffix in (".js", ".mjs")]
+    require(len(entries) == 1 and entries[0].is_file() and not entries[0].is_symlink(),
+            "EXACT_MODULE_SET_REQUIRED")
+    entry = entries[0]
+    with entry.open("rb") as stream:
+        content = stream.read(MAX_MODULE_BYTES + 1)
+    module_digest(content)
+    require(probe_state(read) == INITIAL_VERSION, "ACTIVE_VERSION_CHANGED")
+    digest = read_active_module_evidence(read, INITIAL_VERSION, entry.name, content)
+    require(probe_state(read) == INITIAL_VERSION, "ACTIVE_VERSION_CHANGED")
+    return digest
+
+
+def initial_source_main():
+    import argparse
+    import os
+    from maximus_deploy import Cloudflare, disabled_state, gate, preflight, Refuse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--expected-sha", required=True)
+    parser.add_argument("--bundle-dir", required=True)
+    args = parser.parse_args()
+    gate(args.expected_sha)
+    verify_initial_source_context(args.expected_sha)
+    cf = Cloudflare(os.environ.get("CLOUDFLARE_ACCOUNT_ID", ""),
+                    os.environ.get("CLOUDFLARE_API_TOKEN", ""))
+    exists, _ = preflight(cf.read)
+    require(exists, "WORKER_MISSING")
+    digest = read_initial_evidence(cf.read, args.bundle_dir, disabled_state)
+    require(api("branches/main").get("commit", {}).get("sha") == args.expected_sha,
+            "MAIN_MOVED")
+    print("MAXIMUS_INITIAL_SOURCE_PASS", INITIAL_SHA, INITIAL_VERSION, digest, flush=True)
+
+
+if __name__ == "__main__":
+    from maximus_deploy import Refuse
+    try:
+        initial_source_main()
+    except Refuse as exc:
+        print("MAXIMUS_REFUSED", str(exc), flush=True)
+        raise SystemExit(1) from None
+    except Exception:
+        print("MAXIMUS_INITIAL_SOURCE_UNEXPECTED_ERROR", flush=True)
+        raise SystemExit(1) from None

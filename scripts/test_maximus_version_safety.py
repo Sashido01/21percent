@@ -1,11 +1,14 @@
 import copy
 import base64
 import hashlib
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
 from maximus_deploy import Refuse, WORKER
 from maximus_version_safety import (disabled_version_contract, screen_disabled_pair,
     source_snapshot, screen_source_pair, PROTECTED_SOURCE,
-    verify_single_module_version, read_active_module_evidence, MAX_MODULE_BYTES)
+    verify_single_module_version, read_active_module_evidence, MAX_MODULE_BYTES,
+    read_initial_evidence, INITIAL_VERSION)
 from maximus_deploy import REPO
 
 CURRENT = "12345678-1234-1234-1234-123456789abc"
@@ -255,6 +258,41 @@ class ModuleEvidence(unittest.TestCase):
                 with self.assertRaisesRegex(Refuse, "ACTIVE_VERSION_CHANGED"):
                     read_active_module_evidence(read, CURRENT, self.NAME, self.CONTENT)
             self.assertEqual(len(calls), 3)
+
+
+class InitialEvidence(unittest.TestCase):
+    CONTENT = b"export default {};"
+    NAME = "cloudflare-worker.js"
+
+    def test_initial_bundle_and_metadata(self):
+        def read(path):
+            if "/deployments?" in path:
+                return {"result": {"deployments": [{"versions": [
+                    {"version_id": INITIAL_VERSION, "percentage": 100}]}]}}
+            self.assertEqual(path, "workers/" + WORKER + "/versions/" + INITIAL_VERSION + "?include=modules")
+            return {"result": {"id": INITIAL_VERSION, "main_module": self.NAME, "modules": [
+                {"name": self.NAME, "content_type": "application/javascript+module",
+                 "content_base64": base64.b64encode(self.CONTENT).decode("ascii")}]}}
+        with TemporaryDirectory() as directory:
+            path = Path(directory)
+            (path / self.NAME).write_bytes(self.CONTENT)
+            (path / (self.NAME + ".map")).write_text("{}")
+            self.assertEqual(read_initial_evidence(read, path, lambda _: INITIAL_VERSION),
+                             hashlib.sha256(self.CONTENT).hexdigest())
+            with self.assertRaisesRegex(Refuse, "ACTIVE_VERSION_CHANGED"):
+                read_initial_evidence(read, path, lambda _: TARGET)
+            (path / "extra.js").write_bytes(self.CONTENT)
+            with self.assertRaisesRegex(Refuse, "EXACT_MODULE_SET_REQUIRED"):
+                read_initial_evidence(read, path, lambda _: INITIAL_VERSION)
+
+    def test_initial_symlink_refused(self):
+        with TemporaryDirectory() as directory:
+            path = Path(directory)
+            (path / "content.txt").write_bytes(self.CONTENT)
+            (path / self.NAME).symlink_to(path / "content.txt")
+            with self.assertRaisesRegex(Refuse, "EXACT_MODULE_SET_REQUIRED"):
+                read_initial_evidence(lambda _: self.fail("unexpected read"), path,
+                                      lambda _: INITIAL_VERSION)
 
 
 if __name__ == "__main__":
