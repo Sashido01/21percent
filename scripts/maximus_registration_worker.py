@@ -1,14 +1,16 @@
 """Read-only admission and Worker evidence for the protected webhook runner.
 
-No production workflow is supplied by this draft. A missing workflow, trial
-record, or any previous registration run fails closed. Never prints secrets.
+The manual workflow remains blocked until reviewed trial evidence is pinned.
+A missing trial record or any prior registration run fails closed. Never prints secrets.
 """
 import json
 import os
 import re
+import sys
 from maximus_deploy import Cloudflare, ROOT, Refuse, require, check_context
-from maximus_cutover_provenance import verify_registration_worker
+from maximus_cutover_provenance import verify_registration_worker, verify_cutover_provenance
 from maximus_recovered_provenance import RECOVERY_RECORD
+from maximus_stage import INITIAL_DIGEST
 from repository_maintenance import REPO, SHA, api, git
 
 WORKFLOW = ".github/workflows/maximus-webhook-registration.yml"
@@ -55,6 +57,23 @@ def check_registration_context(env, expected, target, *, request=api):
     return True
 
 
+def registration_admission(env, *, request=api, command=git, context=check_context,
+                           provenance=verify_cutover_provenance):
+    """No Cloudflare or Telegram credentials needed for the unprivileged gate."""
+    expected = env.get("EXPECTED_SHA", "")
+    target = env.get("TARGET_VERSION", "")
+    check_registration_context(env, expected, target, request=request)
+    context(expected, env, command("rev-parse", "HEAD"),
+            (ROOT / "VERSION").read_text().strip(), request=request)
+    result = provenance(target, expected)
+    require(isinstance(result, dict) and result.get("trial_verified") is True
+            and result.get("target") == target
+            and result.get("module_sha256") == INITIAL_DIGEST,
+            "REGISTRATION_TRIAL_REQUIRED")
+    check_registration_context(env, expected, target, request=request)
+    return True
+
+
 def registration_worker(env, *, request=api, command=git, context=check_context,
                         cloud=Cloudflare, verify=verify_registration_worker):
     expected = env.get("EXPECTED_SHA", "")
@@ -70,9 +89,14 @@ def registration_worker(env, *, request=api, command=git, context=check_context,
 
 if __name__ == "__main__":
     try:
-        # Only the fixed evidence fields emitted by verify_registration_worker.
-        result = registration_worker(os.environ)
-        print(json.dumps(result, sort_keys=True), flush=True)
+        if sys.argv[1:] == ["--gate"]:
+            registration_admission(os.environ)
+            print("MAXIMUS_REGISTRATION_ADMISSION_PASS", flush=True)
+        else:
+            require(not sys.argv[1:], "INVALID_REGISTRATION_ARGUMENTS")
+            # Only fixed Worker evidence fields; consumed by the Node parent.
+            result = registration_worker(os.environ)
+            print(json.dumps(result, sort_keys=True), flush=True)
     except Exception:
         print("MAXIMUS_REGISTRATION_WORKER_REFUSED", flush=True)
         raise SystemExit(1) from None

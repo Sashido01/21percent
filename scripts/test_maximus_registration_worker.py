@@ -1,7 +1,8 @@
 import unittest
 from maximus_deploy import Refuse
-from maximus_registration_worker import WORKFLOW, WORKFLOW_NAME, CONFIRMATION, check_registration_context
+from maximus_registration_worker import WORKFLOW, WORKFLOW_NAME, CONFIRMATION, check_registration_context, registration_admission
 from maximus_recovered_provenance import RECOVERY_RECORD
+from maximus_stage import INITIAL_DIGEST
 from repository_maintenance import REPO
 
 SHA = "a" * 40
@@ -58,6 +59,42 @@ class RegistrationAdmission(unittest.TestCase):
             run.update(patch)
             with self.assertRaisesRegex(Refuse, "REGISTRATION_RUN_NOT_VERIFIED"):
                 check_registration_context(ENV, SHA, TARGET, request=request)
+
+    def test_gate_requires_exact_trial_without_cloud_credentials(self):
+        _, _, _, request = self.fixtures()
+        env = ENV | {"EXPECTED_SHA": SHA, "TARGET_VERSION": TARGET}
+        calls = []
+        def context(expected, environment, local, version, **kw):
+            self.assertEqual((expected, local), (SHA, SHA))
+            self.assertNotIn("MAXIMUS_BOT_TOKEN", environment)
+            self.assertNotIn("CLOUDFLARE_API_TOKEN", environment)
+            calls.append("context")
+        def provenance(target, expected):
+            self.assertEqual((target, expected), (TARGET, SHA))
+            calls.append("trial")
+            return {"trial_verified": True, "target": TARGET, "module_sha256": INITIAL_DIGEST}
+        self.assertTrue(registration_admission(env, request=request, command=lambda *a: SHA,
+                                               context=context, provenance=provenance))
+        self.assertEqual(calls, ["context", "trial"])
+
+    def test_gate_rejects_missing_or_incorrect_trial(self):
+        _, _, _, request = self.fixtures()
+        env = ENV | {"EXPECTED_SHA": SHA, "TARGET_VERSION": TARGET}
+        for proof in (None, {}, {"trial_verified": True, "target": TARGET,
+                                "module_sha256": "wrong"}):
+            with self.assertRaisesRegex(Refuse, "REGISTRATION_TRIAL_REQUIRED"):
+                registration_admission(env, request=request, command=lambda *a: SHA,
+                                       context=lambda *a, **k: None,
+                                       provenance=lambda *a: proof)
+
+    def test_gate_preserves_provenance_refusal(self):
+        _, _, _, request = self.fixtures()
+        def missing(*a):
+            raise Refuse("TRIAL_EVIDENCE_REQUIRED")
+        with self.assertRaisesRegex(Refuse, "TRIAL_EVIDENCE_REQUIRED"):
+            registration_admission(ENV | {"EXPECTED_SHA": SHA, "TARGET_VERSION": TARGET},
+                                   request=request, command=lambda *a: SHA,
+                                   context=lambda *a, **k: None, provenance=missing)
 
 
 if __name__ == "__main__":

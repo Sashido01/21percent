@@ -1,5 +1,5 @@
-// Protected cutover composition. No workflow exists in this draft; missing
-// pinned trial evidence or a prior dispatch blocks all writes.
+// Protected cutover composition. The manual workflow remains blocked without
+// pinned trial evidence; a prior dispatch also blocks all writes.
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {createTelegramCutoverTransport} from './maximus_webhook_transport.mjs';
