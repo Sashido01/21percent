@@ -4,10 +4,11 @@ on:
   workflow_dispatch:
     inputs:
       operation:
-        description: Read-only preflight or first disabled deployment
+        description: Read-only preflight/readback or first disabled deployment
         type: choice
         options:
           - preflight
+          - verify-disabled
           - first-deploy
         default: preflight
         required: true
@@ -72,7 +73,7 @@ jobs:
           test "$(npm --version)" = 10.9.9
           echo 'b90734079d068d2ca6fdb636bef9e7acdf294f07592832a552a25bac98847983  package-lock.json' | sha256sum --check
           npm ci --no-audit --no-fund
-      - name: Preflight or initial disabled deployment
+      - name: Preflight, disabled readback or initial deployment
         env:
           GH_TOKEN: ${{ github.token }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

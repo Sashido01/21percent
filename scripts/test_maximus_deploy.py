@@ -1,9 +1,13 @@
 import copy
 import json
 import unittest
+from io import BytesIO
+from email.message import Message
+from urllib.error import HTTPError, URLError
 from pathlib import Path
 from maximus_deploy import (WORKER, REPO, Refuse, check_context, exact_pass,
-                            inventory, preflight, active_version, validate_config)
+                            inventory, preflight, active_version, validate_config,
+                            public_probe, verify_disabled, NoRedirect, PROBES, PROBE_AGENT)
 
 SHA = "a" * 40
 ENV = {"GITHUB_REPOSITORY": REPO, "GITHUB_REF": "refs/heads/main",
@@ -78,6 +82,110 @@ class Guards(unittest.TestCase):
                        {"routes": ["example.com/*"]}, {"migrations": []}, {"preview_urls": True}):
             with self.assertRaises(Refuse):
                 validate_config(config | change)
+
+
+class DisabledReadback(unittest.TestCase):
+    URL = "https://maximus-21percent.test-subdomain.workers.dev"
+    VERSION = "12345678-1234-1234-1234-123456789abc"
+
+    def response(self, status, body, cache="no-store", challenge=False):
+        headers = Message()
+        headers["Cache-Control"] = cache
+        if challenge:
+            headers["cf-mitigated"] = "challenge"
+        return HTTPError(self.URL, status, "synthetic", headers, BytesIO(body))
+
+    def test_exact_status_body_cache_and_named_user_agent(self):
+        class Opener:
+            def __init__(self, response):
+                self.response = response
+                self.request = None
+            def open(self, request, timeout):
+                self.request = request
+                if timeout != 15:
+                    raise AssertionError("timeout")
+                raise self.response
+        for method, path, status, body in PROBES:
+            opener = Opener(self.response(status, body))
+            self.assertTrue(public_probe(self.URL, method, path, status, body, opener))
+            req = opener.request
+            self.assertEqual(req.full_url, self.URL + path)
+            self.assertEqual(req.get_method(), method)
+            self.assertEqual(req.get_header("User-agent"), PROBE_AGENT)
+            self.assertIsNone(req.get_header("Authorization"))
+            self.assertIsNone(req.get_header("X-telegram-bot-api-secret-token"))
+            self.assertEqual(req.data, b"{}" if method == "POST" else None)
+
+    def test_wrong_response_not_accepted(self):
+        for status, body, cache, challenge in (
+            (403, b"error code: 1010", "no-store", False),
+            (503, b"Cloudflare error 1105", "no-store", False),
+            (503, b"Unavailable", "no-cache", False),
+            (503, b"Unavailable", "x-no-store", False),
+            (503, b"Unavailable", "no-store", True),
+            (302, b"Unavailable", "no-store", False),
+        ):
+            class Opener:
+                def open(inner, request, timeout):
+                    raise self.response(status, body, cache, challenge)
+            self.assertFalse(public_probe(self.URL, "POST", "/telegram", 503,
+                                          b"Unavailable", Opener()))
+
+    def test_network_failure_and_no_redirect(self):
+        class Opener:
+            def open(self, request, timeout):
+                raise URLError("private diagnostic detail")
+        self.assertFalse(public_probe(self.URL, "POST", "/telegram", 503,
+                                      b"Unavailable", Opener()))
+        self.assertIsNone(NoRedirect().redirect_request(None, None, 302, "", {}, "https://other.invalid/"))
+
+    def reader(self, *, changed=False, enabled=False, secret=False):
+        reads = 0
+        def read(path):
+            nonlocal reads
+            if path.endswith("/settings"):
+                bindings = [{"name": "MAXIMUS_ENABLED", "type": "plain_text",
+                             "text": "1" if enabled else "0"}]
+                if secret:
+                    bindings.append({"name": "MAXIMUS_BOT_TOKEN", "type": "secret_text"})
+                return {"result": {"bindings": bindings}}
+            if path.endswith("/subdomain"):
+                return {"result": {"enabled": True, "previews_enabled": False}}
+            if "/deployments?" in path:
+                reads += 1
+                version = "22345678-1234-1234-1234-123456789abc" if changed and reads > 2 else self.VERSION
+                return {"result": {"deployments": [{"versions": [
+                    {"version_id": version, "percentage": 100}]}]}}
+            self.fail("unexpected read")
+        return read
+
+    def test_readback_retries_only_synthetic_probes(self):
+        calls, pauses = [], []
+        def probe(url, *case):
+            calls.append(case)
+            return len(calls) > 3
+        self.assertEqual(verify_disabled(self.reader(), self.URL, probe, pauses.append),
+                         self.VERSION)
+        self.assertEqual(calls, list(PROBES) * 2)
+        self.assertEqual(pauses, [5])
+
+    def test_readback_never_waives_failed_probe(self):
+        calls, pauses = [], []
+        def fail(url, *case):
+            calls.append(case)
+            return False
+        with self.assertRaisesRegex(Refuse, "DISABLED_PUBLIC_PROBES_FAILED"):
+            verify_disabled(self.reader(), self.URL, fail, pauses.append)
+        self.assertEqual(calls, list(PROBES) * 3)
+        self.assertEqual(pauses, [5, 10])
+
+    def test_changed_active_version_and_enabled_or_secret_refused(self):
+        for options, reason in (({"changed": True}, "ACTIVE_VERSION_CHANGED"),
+                                ({"enabled": True}, "WORKER_NOT_DISABLED"),
+                                ({"secret": True}, "UNEXPECTED_TELEGRAM_BINDINGS")):
+            with self.assertRaisesRegex(Refuse, reason):
+                verify_disabled(self.reader(**options), self.URL,
+                                lambda *_: True, lambda *_: None)
 
 if __name__ == "__main__":
     unittest.main()
