@@ -59,6 +59,28 @@ export async function checkConfiguration(api,signal){
  const checks={identity:true,display_name:me.first_name==='MAXIMUS',main_app:me.has_main_web_app===true,menu_url:menu.type==='web_app'&&menu.web_app?.url===portal,menu_label:menu.type==='web_app'&&menu.text==='Лекции',groups_disabled:me.can_join_groups===false,group_privacy:me.can_read_all_group_messages===false,inline_disabled:me.supports_inline_queries===false,webhook_absent:webhook.url==='',commands_approved:commands.every(c=>c.approved_only&&c.hidden_absent)};
  return {event:'maximus_configuration',status:Object.values(checks).every(Boolean)?'PASS':'REVIEW',checks,commands,limitations:['main_app_url_not_available','specific_chat_and_other_language_overrides_not_checked','client_not_checked','runtime_not_checked']};
 }
+// Explicit read-only cutover check. Empty URL does not prove polling is stopped.
+// Never expose current/foreign webhook URL, IP, error text, token or update payload.
+export async function checkWebhookReadiness(api,expectedUrl,signal){
+ if(typeof expectedUrl!=='string'||!/^https:\/\/maximus-21percent\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.workers\.dev\/telegram$/.test(expectedUrl))throw new BotFailure('Invalid expected webhook endpoint');
+ const me=await api('getMe',{},signal);
+ verifyIdentity(me);
+ const info=await api('getWebhookInfo',{},signal);
+ if(!info||typeof info.url!=='string'||typeof info.has_custom_certificate!=='boolean'||!Number.isSafeInteger(info.pending_update_count)||info.pending_update_count<0)throw new BotFailure('Invalid webhook response');
+ const updates=info.allowed_updates;
+ if(updates!==undefined&&(!Array.isArray(updates)||updates.length>100||updates.some(v=>typeof v!=='string'||!v)||new Set(updates).size!==updates.length))throw new BotFailure('Invalid webhook update types');
+ for(const key of ['last_error_date','last_synchronization_error_date']){
+  if(info[key]!==undefined&&(!Number.isSafeInteger(info[key])||info[key]<=0))throw new BotFailure('Invalid webhook error timestamp');
+ }
+ const route=info.url===''?'absent':info.url===expectedUrl?'expected':'foreign';
+ const messageOnly=Array.isArray(updates)&&updates.length===1&&updates[0]==='message';
+ const status=route==='foreign'||info.has_custom_certificate?'BLOCKED':route==='absent'?'WAITING':'REVIEW';
+ return {event:'maximus_webhook_readiness',status,identity:true,route,pending_update_count:info.pending_update_count,
+  message_only:messageOnly,custom_certificate:info.has_custom_certificate,delivery_error_reported:info.last_error_date!==undefined,
+  synchronization_error_reported:info.last_synchronization_error_date!==undefined,
+  limitations:['polling_consumers_not_verified','secret_header_not_verifiable_via_getWebhookInfo','no_mutation_performed','owner_approval_required']};
+}
+
 export async function runTelegram(api,signal,log=()=>{},markPending=()=>{}){
  const me=await api('getMe',{},signal);
  verifyIdentity(me);
@@ -120,9 +142,12 @@ async function main(){
  process.once('SIGINT',stop);process.once('SIGTERM',stop);
  try{
   const args=process.argv.slice(2);
-  if(args.length&&!(args.length===1&&args[0]==='--check'))throw new BotFailure('Use --check or no arguments');
+  const webhookCheck=args.length===2&&args[0]==='--check-webhook';
+  if(args.length&&!(args.length===1&&args[0]==='--check')&&!webhookCheck)throw new BotFailure('Use --check, --check-webhook EXPECTED_URL or no arguments');
   const api=makeApi(process.env.MAXIMUS_BOT_TOKEN);
-  if(args[0]==='--check'){
+  if(webhookCheck){
+   const report=await checkWebhookReadiness(api,args[1],controller.signal);console.log(JSON.stringify(report));process.exitCode=2;
+  }else if(args[0]==='--check'){
    const report=await checkConfiguration(api,controller.signal);console.log(JSON.stringify(report));if(report.status!=='PASS')process.exitCode=2;
   }else await runGuardedTelegram(api,controller.signal,row=>console.log(JSON.stringify(row)));
  }
