@@ -16,11 +16,14 @@ class _ExactDeploymentCloudflare(Cloudflare):
     def __init__(self, account, token, target):
         super().__init__(account, token)
         self.target = version_id(target)
+        self.write_attempted = False
 
     def create_deployment(self, path, payload):
         expected = {"strategy": "percentage",
                     "versions": [{"version_id": self.target, "percentage": 100}]}
         require(path == DEPLOYMENTS and payload == expected, "UNAPPROVED_DEPLOYMENT_WRITE")
+        require(not self.write_attempted, "DEPLOYMENT_WRITE_ALREADY_ATTEMPTED")
+        self.write_attempted = True
         request = Request(self.base + DEPLOYMENTS,
                           data=json.dumps(expected, separators=(",", ":")).encode(),
                           headers={"Authorization": "Bearer " + self.token,
@@ -38,8 +41,26 @@ class _ExactDeploymentCloudflare(Cloudflare):
             print("MAXIMUS_DEPLOY_HTTP_STATUS", code, flush=True)
             raise Refuse("DEPLOY_WRITE_UNCERTAIN_READBACK_REQUIRED") from None
         except (URLError, OSError, ValueError):
+            print("MAXIMUS_DEPLOY_ACK_PROFILE", "transport_or_json_error", flush=True)
             raise Refuse("DEPLOY_WRITE_UNCERTAIN_READBACK_REQUIRED") from None
-        deployment = deployment_ack(data, self.target)
+        try:
+            deployment = deployment_ack(data, self.target)
+        except Refuse:
+            # Only fixed boolean shape checks, never raw values or response fields.
+            result = data.get("result") if isinstance(data, dict) else None
+            obj = result if isinstance(result, dict) else {}
+            versions = obj.get("versions")
+            from maximus_deploy import UUID
+            flags = (
+                ("success", isinstance(data, dict) and data.get("success") is True),
+                ("result_object", isinstance(result, dict)),
+                ("id_valid", isinstance(obj.get("id"), str) and UUID.fullmatch(obj["id"]) is not None),
+                ("strategy_exact", obj.get("strategy") == "percentage"),
+                ("versions_exact", versions == expected["versions"]),
+            )
+            print("MAXIMUS_DEPLOY_ACK_PROFILE", " ".join(
+                key + "=" + str(int(value)) for key, value in flags), flush=True)
+            raise Refuse("DEPLOY_WRITE_UNCERTAIN_READBACK_REQUIRED") from None
         # Discard all other response fields.
         return {"success": True, "result": {"id": deployment, **expected}}
 
