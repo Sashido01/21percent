@@ -158,7 +158,7 @@ test('Foreign webhook and unexpected certificate block; no confidential API fiel
  assert.equal(certificate.status,'BLOCKED');
 });
 test('Webhook check rejects wrong destination before API and wrong identity before webhook',async()=>{
- for(const url of ['http://maximus-21percent.test-subdomain.workers.dev/telegram',expectedWebhook+'?secret=x',expectedWebhook+'/',expectedWebhook.replace('.workers.dev','.workers.dev.invalid'),expectedWebhook.replace('test-subdomain','-bad')]){
+ for(const url of ['http://maximus-21percent.test-subdomain.workers.dev/telegram',expectedWebhook+'?secret=x',expectedWebhook+'/',expectedWebhook+'\n',expectedWebhook.replace('.workers.dev','.workers.dev.invalid'),expectedWebhook.replace('test-subdomain','-bad')]){
   const {api,calls}=fakeConfiguration();
   await assert.rejects(checkWebhookReadiness(api,url),/Invalid expected webhook endpoint/);assert.equal(calls.length,0);
  }

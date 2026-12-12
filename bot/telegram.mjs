@@ -62,7 +62,7 @@ export async function checkConfiguration(api,signal){
 // Explicit read-only cutover check. Empty URL does not prove polling is stopped.
 // Never expose current/foreign webhook URL, IP, error text, token or update payload.
 export async function checkWebhookReadiness(api,expectedUrl,signal){
- if(typeof expectedUrl!=='string'||!/^https:\/\/maximus-21percent\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.workers\.dev\/telegram$/.test(expectedUrl))throw new BotFailure('Invalid expected webhook endpoint');
+ if(typeof expectedUrl!=='string'||!expectedUrl.endsWith('/telegram')||!/^https:\/\/maximus-21percent\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.workers\.dev\/telegram$/.test(expectedUrl))throw new BotFailure('Invalid expected webhook endpoint');
  const me=await api('getMe',{},signal);
  verifyIdentity(me);
  const info=await api('getWebhookInfo',{},signal);
