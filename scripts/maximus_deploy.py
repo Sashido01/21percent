@@ -5,6 +5,7 @@ import json
 import os
 import re
 import subprocess
+import time
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.request import HTTPRedirectHandler, Request, build_opener
@@ -143,7 +144,7 @@ def active_version(read):
     require(isinstance(version, str) and bool(UUID.fullmatch(version)), "INVALID_VERSION_ID")
     return version
 
-def verify_disabled(read, url):
+def disabled_state(read):
     settings = read("scripts/" + WORKER + "/settings").get("result")
     require(isinstance(settings, dict), "SETTINGS_READBACK_REQUIRED")
     bindings = settings.get("bindings")
@@ -156,25 +157,66 @@ def verify_disabled(read, url):
     sub = read("scripts/" + WORKER + "/subdomain").get("result")
     require(isinstance(sub, dict) and sub.get("enabled") is True
             and sub.get("previews_enabled") is False, "ROUTE_READBACK_REQUIRED")
-    version = active_version(read)
-    # No credentials or real Telegram content are sent to the public endpoint.
-    req = Request(url + "/telegram", data=b"{}", headers={"Content-Type": "application/json"}, method="POST")
+    return active_version(read)
+
+ 
+PROBES = (("GET", "/", 404, b"Not found"),
+          ("GET", "/telegram", 405, b"Method not allowed"),
+          ("POST", "/telegram", 503, b"Unavailable"))
+PROBE_AGENT = "21percent-MAXIMUS-verifier/1.0"
+
+
+def public_probe(url, method, path, expected_status, expected_body, opener=None):
+    """No credentials, no valid Telegram update, no redirect, bounded response."""
+    request = Request(url + path, data=b"{}" if method == "POST" else None,
+                      headers={"User-Agent": PROBE_AGENT, "Accept": "text/plain",
+                               "Content-Type": "application/json"},
+                      method=method)
+    opener = opener if opener is not None else build_opener(NoRedirect())
     try:
-        with build_opener(NoRedirect()).open(req, timeout=20):
-            raise Refuse("EXPECTED_DISABLED_503")
-    except HTTPError as exc:
         try:
-            require(exc.code == 503 and exc.read(256) == b"Unavailable"
-                    and "no-store" in exc.headers.get("Cache-Control", ""), "EXPECTED_DISABLED_503")
-        finally:
-            exc.close()
-    except (URLError, TimeoutError):
-        raise Refuse("DISABLED_PROBE_UNREACHABLE") from None
-    return version
+            response = opener.open(request, timeout=15)
+        except HTTPError as exc:
+            response = exc
+        with response:
+            status = response.code
+            body = response.read(4097)
+            cache = response.headers.get("Cache-Control", "")
+            no_store = "no-store" in {part.strip().lower() for part in cache.split(",")}
+            challenge = response.headers.get("cf-mitigated", "").lower() == "challenge"
+            error_1010 = bool(re.search(rb"\b(?:error\s*(?:code)?\s*[:#]?\s*1010|1010\s*:\s*access denied)\b", body, re.I))
+            body_matches = body == expected_body
+    except (URLError, TimeoutError, OSError):
+        print("MAXIMUS_PROBE", method, path, "network_error", flush=True)
+        return False
+    passed = status == expected_status and body_matches and no_store and not challenge
+    # Only bounded, non-secret observations. Never print an upstream error page,
+    # response headers, arbitrary redirect target, request body or account ID.
+    print("MAXIMUS_PROBE", method, path, "status", status,
+          "body_matches", int(body_matches), "no_store", int(no_store),
+          "challenge", int(challenge), "error_1010_marker", int(error_1010),
+          "PASS" if passed else "FAIL", flush=True)
+    return passed
+
+
+def verify_disabled(read, url, probe=public_probe, sleep=time.sleep):
+    version = disabled_state(read)
+    print("MAXIMUS_DISABLED_METADATA_PASS", version, flush=True)
+    # First deployment may need propagation. Repeat only synthetic public
+    # probes, not the deployment. Recheck disabled state/active ID every round.
+    for attempt in range(3):
+        require(disabled_state(read) == version, "ACTIVE_VERSION_CHANGED")
+        results = [probe(url, *case) for case in PROBES]
+        require(disabled_state(read) == version, "ACTIVE_VERSION_CHANGED")
+        if all(results):
+            return version
+        if attempt < 2:
+            sleep(5 * (attempt + 1))
+    raise Refuse("DISABLED_PUBLIC_PROBES_FAILED")
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("operation", choices=("gate", "preflight", "first-deploy"))
+    parser.add_argument("operation", choices=("gate", "preflight", "verify-disabled", "first-deploy"))
     parser.add_argument("--expected-sha", required=True)
     args = parser.parse_args()
     gate(args.expected_sha)
@@ -188,6 +230,11 @@ def main():
     if args.operation == "preflight":
         if exists:
             print("CURRENT_VERSION", active_version(cf.read), flush=True)
+        return
+    if args.operation == "verify-disabled":
+        require(exists, "WORKER_MISSING")
+        version = verify_disabled(cf.read, url)
+        print("MAXIMUS_DISABLED_READBACK_PASS", args.expected_sha, version, url, flush=True)
         return
     require(not exists, "EXISTING_WORKER_NOT_OVERWRITTEN")
     # Check main again immediately before the single write. No automatic retry.
