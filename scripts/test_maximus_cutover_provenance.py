@@ -6,7 +6,10 @@ from maximus_stage import INITIAL_DIGEST
 from maximus_version_safety import INITIAL_VERSION
 from maximus_recovered_provenance import RECOVERY_RECORD
 from maximus_cutover_provenance import (TRIAL_SHA, TRIAL_PATH, TRIAL_WORKFLOW, ALL_STEPS,
-    STEP_NAMES, OPERATIONS, verify_cutover_provenance, verify_trial_deployment)
+    STEP_NAMES, OPERATIONS, TRIAL_VERSION, ACTIVATION_RECOVERY_WORKFLOW, ACTIVATION_RECOVERY_PATH,
+    ACTIVATION_RECOVERY_STEP, verify_cutover_provenance, verify_trial_deployment)
+from maximus_activation_recovery import ORIGIN_RUN, ORIGIN_JOB
+from maximus_stage_recovery import stamp
 from repository_maintenance import REPO
 
 TARGET = RECOVERY_RECORD["target_id"]
@@ -17,7 +20,7 @@ IDS = [f"{i}2345678-1234-1234-1234-123456789abc" for i in (3, 4, 5)]
 class Trial(unittest.TestCase):
     def fixtures(self):
         records, runs, jobs = [], {}, {}
-        for i, (operation, version) in enumerate(zip(OPERATIONS, (TARGET, INITIAL_VERSION, TARGET))):
+        for i, (operation, version) in enumerate(zip(OPERATIONS, (INITIAL_VERSION, TARGET)), start=1):
             run_id, job_id = 100+i, 200+i
             records.append({"run_id": run_id, "attempt": 1, "job_id": job_id,
                             "deployment_id": IDS[i], "version_id": version})
@@ -34,11 +37,27 @@ class Trial(unittest.TestCase):
                       "completed_at": f"2026-12-12T18:0{i}:30Z"} for name in ALL_STEPS]
             jobs[run_id] = {"total_count": 2, "jobs": [common | {"name": "gate", "id": 300+i},
                             common | {"name": "activation", "id": job_id, "steps": steps}]}
-        record = {"source_sha": TRIAL_SHA, "target_id": TARGET, "digest": INITIAL_DIGEST, "runs": records}
+        recovery = {"run_id": 100, "attempt": 1, "job_id": 200, "deployment_id": IDS[0],
+                    "version_id": TARGET, "created_on": "2026-12-12T17:26:00Z",
+                    "failed_run": ORIGIN_RUN, "failed_job": ORIGIN_JOB,
+                    "status": "ACTIVE_READBACK_VERIFIED", "webhook_registered": False,
+                    "write_acknowledgement_verified": False}
+        runs[100] = {"id": 100, "run_attempt": 1, "workflow_id": ACTIVATION_RECOVERY_WORKFLOW,
+                     "path": ACTIVATION_RECOVERY_PATH, "event": "workflow_dispatch", "head_branch": "main",
+                     "head_sha": TRIAL_SHA, "status": "completed", "conclusion": "success",
+                     "repository": {"full_name": REPO}, "head_repository": {"full_name": REPO}}
+        common = {"run_id": 100, "run_attempt": 1, "head_sha": TRIAL_SHA,
+                  "status": "completed", "conclusion": "success"}
+        jobs[100] = {"total_count": 2, "jobs": [common | {"name": "gate", "id": 300},
+                     common | {"name": "recovery", "id": 200, "steps": [
+                        {"name": ACTIVATION_RECOVERY_STEP, "status": "completed", "conclusion": "success",
+                         "started_at": "2026-12-12T18:00:00Z", "completed_at": "2026-12-12T18:00:30Z"}]}]}
+        record = {"source_sha": TRIAL_SHA, "target_id": TARGET, "digest": INITIAL_DIGEST,
+                  "recovery": recovery, "runs": records}
         def request(path, **kw):
             if path == "branches/main":
                 return {"commit": {"sha": MAIN}}
-            if path == "git/ref/tags/v0.1.96":
+            if path == "git/ref/tags/v" + TRIAL_VERSION:
                 return {"object": {"type": "commit", "sha": TRIAL_SHA}}
             if path.startswith("actions/runs/"):
                 parts = path.split("/")
@@ -50,14 +69,15 @@ class Trial(unittest.TestCase):
             if args == ("rev-list", "--first-parent", MAIN):
                 return MAIN + "\n" + TRIAL_SHA
             if args == ("show", TRIAL_SHA + ":VERSION"):
-                return "0.1.96"
+                return TRIAL_VERSION
             self.fail("unexpected command")
         return record, runs, jobs, request, command
 
     def execute(self, record, request, command, *, proof=None):
         with patch("maximus_cutover_provenance.exact_pass", return_value=1) as ci:
             result = verify_cutover_provenance(TARGET, MAIN, record=record, request=request, command=command,
-                provenance=proof or (lambda *a: {"target": TARGET, "module_sha256": INITIAL_DIGEST}))
+                provenance=proof or (lambda *a: {"target": TARGET, "module_sha256": INITIAL_DIGEST}),
+                origin=lambda *a, **k: (stamp("2026-12-12T17:25:45Z"), stamp("2026-12-12T17:26:05Z")))
         self.assertEqual(ci.call_count, 3)
         return result
 
@@ -69,7 +89,7 @@ class Trial(unittest.TestCase):
 
     def test_unpinned_or_incomplete_trial_refused(self):
         record, _, _, request, command = self.fixtures()
-        for bad in (None, record | {"runs": record["runs"][:2]},
+        for bad in (None, record | {"runs": record["runs"][:1]},
                     record | {"digest": "b" * 64}, record | {"target_id": INITIAL_VERSION}):
             with self.assertRaises(Refuse):
                 self.execute(bad, request, command)
@@ -94,7 +114,30 @@ class Trial(unittest.TestCase):
         with self.assertRaisesRegex(Refuse, "TRIAL_SEQUENCE_MISMATCH"):
             self.execute(record, request, command)
         record, _, _, request, command = self.fixtures()
-        record["runs"][2]["deployment_id"] = IDS[0]
+        record["runs"][1]["deployment_id"] = IDS[0]
+        with self.assertRaisesRegex(Refuse, "TRIAL_SEQUENCE_MISMATCH"):
+            self.execute(record, request, command)
+
+    def test_recovered_origin_never_counts_as_successful_write(self):
+        for changes in ({"write_acknowledgement_verified": True}, {"webhook_registered": True},
+                        {"created_on": "2026-12-12T17:27:00Z"}, {"failed_job": 1},
+                        {"status": "ACTIVE"}):
+            record, _, _, request, command = self.fixtures()
+            record["recovery"].update(changes)
+            with self.assertRaises(Refuse):
+                self.execute(record, request, command)
+        record, runs, _, request, command = self.fixtures()
+        runs[100]["conclusion"] = "failure"
+        with self.assertRaisesRegex(Refuse, "ACTIVATION_RECOVERY_RUN_NOT_VERIFIED"):
+            self.execute(record, request, command)
+
+    def test_recovery_step_and_order_required(self):
+        record, _, jobs, request, command = self.fixtures()
+        jobs[100]["jobs"][1]["steps"][0]["conclusion"] = "skipped"
+        with self.assertRaisesRegex(Refuse, "ACTIVATION_RECOVERY_STEP_NOT_VERIFIED"):
+            self.execute(record, request, command)
+        record, _, jobs, request, command = self.fixtures()
+        jobs[100]["jobs"][1]["steps"][0]["completed_at"] = "2026-12-12T18:02:00Z"
         with self.assertRaisesRegex(Refuse, "TRIAL_SEQUENCE_MISMATCH"):
             self.execute(record, request, command)
 

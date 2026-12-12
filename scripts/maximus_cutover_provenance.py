@@ -1,11 +1,13 @@
 """Registration requires an exact, reviewed activation/rollback/reactivation trial.
 
-The record is pinned from successful protected job logs, not from operator input
-or a guessed deployment ID. The three historical writes are verified separately.
+The record is pinned from reviewed protected job logs, not operator input.
+The failed first write is never reclassified as successful: require its exact
+origin, successful read-only recovery, then successful rollback/reactivation.
 No Telegram or Cloudflare writes. No record means fail closed.
 """
 from maximus_deploy import require, exact_pass, WORKFLOWS
 from maximus_activate import DEPLOYMENTS
+from maximus_activation_recovery import ORIGIN_RUN, ORIGIN_JOB, verify_failed_activation
 from maximus_stage import INITIAL_DIGEST
 from maximus_stage_recovery import stamp
 from maximus_version_safety import INITIAL_VERSION, version_id
@@ -13,12 +15,16 @@ from maximus_recovered_provenance import RECOVERY_RECORD, verify_activation_prov
 from maximus_staging_provenance import positive_id
 from repository_maintenance import REPO, SHA, api, git
 
-TRIAL_SHA = "58202b62a34bc407ba7f5e9deedf454b0fbf715b"
+TRIAL_SHA = "9d6cbadfa9aeb5f2b4db7488ab2fe7f83af029ee"
+TRIAL_VERSION = "0.1.97"
+ACTIVATION_RECOVERY_WORKFLOW = 451356238
+ACTIVATION_RECOVERY_PATH = ".github/workflows/maximus-activation-recovery.yml"
+ACTIVATION_RECOVERY_STEP = "Recover active deployment without Cloudflare or Telegram writes"
 TRIAL_WORKFLOW = 451021560
 TRIAL_PATH = ".github/workflows/maximus-cloud-activation.yml"
-TRIAL_RECORD = None  # Populate only after reviewing all three actual job logs.
+TRIAL_RECORD = None  # Pin only after reviewing recovery, rollback and reactivation logs.
 
-OPERATIONS = ("activate", "rollback-before-webhook", "activate")
+OPERATIONS = ("rollback-before-webhook", "activate")
 STEP_NAMES = {
     "activate": "Activate exact staged version once",
     "rollback-before-webhook": "Roll back to initial disabled version before webhook",
@@ -76,32 +82,87 @@ def verify_trial_run(record, operation, expected_version, request):
     return started, completed, deployment_id
 
 
+def verify_recovered_first_activation(record, target, failed_window, request):
+    require(isinstance(record, dict) and set(record) == {
+        "run_id", "attempt", "job_id", "deployment_id", "version_id",
+        "created_on", "failed_run", "failed_job", "status",
+        "webhook_registered", "write_acknowledgement_verified"},
+        "ACTIVATION_RECOVERY_RECORD_REQUIRED")
+    run_id, attempt, job_id = (record[k] for k in ("run_id", "attempt", "job_id"))
+    require(all(positive_id(v) for v in (run_id, attempt, job_id))
+            and record["version_id"] == target
+            and record["failed_run"] == ORIGIN_RUN and record["failed_job"] == ORIGIN_JOB
+            and record["status"] == "ACTIVE_READBACK_VERIFIED"
+            and record["webhook_registered"] is False
+            and record["write_acknowledgement_verified"] is False,
+            "ACTIVATION_RECOVERY_RECORD_MISMATCH")
+    deployment_id = version_id(record["deployment_id"])
+    created = stamp(record["created_on"])
+    require(failed_window[0] <= created <= failed_window[1], "ACTIVATION_RECOVERY_CREATION_MISMATCH")
+    run = request("actions/runs/" + str(run_id))
+    require(isinstance(run, dict) and run.get("id") == run_id
+            and run.get("run_attempt") == attempt
+            and run.get("workflow_id") == ACTIVATION_RECOVERY_WORKFLOW
+            and run.get("path") == ACTIVATION_RECOVERY_PATH
+            and run.get("event") == "workflow_dispatch"
+            and run.get("head_branch") == "main" and run.get("head_sha") == TRIAL_SHA
+            and run.get("status") == "completed" and run.get("conclusion") == "success"
+            and (run.get("repository") or {}).get("full_name") == REPO
+            and (run.get("head_repository") or {}).get("full_name") == REPO,
+            "ACTIVATION_RECOVERY_RUN_NOT_VERIFIED")
+    jobs = request("actions/runs/" + str(run_id) + "/attempts/" + str(attempt) + "/jobs", per_page=100)
+    rows = jobs.get("jobs")
+    require(jobs.get("total_count") == 2 and isinstance(rows, list) and len(rows) == 2
+            and all(isinstance(j, dict) and j.get("run_id") == run_id
+                    and j.get("run_attempt") == attempt and j.get("head_sha") == TRIAL_SHA
+                    and j.get("status") == "completed" and j.get("conclusion") == "success"
+                    for j in rows)
+            and {j.get("name") for j in rows} == {"gate", "recovery"},
+            "ACTIVATION_RECOVERY_JOBS_NOT_VERIFIED")
+    job = next(j for j in rows if j["name"] == "recovery")
+    require(job.get("id") == job_id, "ACTIVATION_RECOVERY_JOB_MISMATCH")
+    steps = job.get("steps")
+    require(isinstance(steps, list) and all(isinstance(s, dict) for s in steps)
+            and len({s.get("name") for s in steps}) == len(steps),
+            "ACTIVATION_RECOVERY_STEPS_NOT_VERIFIED")
+    step = next((s for s in steps if s.get("name") == ACTIVATION_RECOVERY_STEP), {})
+    require(step.get("status") == "completed" and step.get("conclusion") == "success",
+            "ACTIVATION_RECOVERY_STEP_NOT_VERIFIED")
+    started, completed = stamp(step.get("started_at")), stamp(step.get("completed_at"))
+    require(failed_window[1] <= started <= completed, "ACTIVATION_RECOVERY_TIME_MISMATCH")
+    return started, completed, deployment_id
+
+
 def verify_cutover_provenance(target, main, *, record=TRIAL_RECORD, request=api, command=git,
-                              provenance=verify_activation_provenance):
+                              provenance=verify_activation_provenance, origin=verify_failed_activation):
     target = version_id(target)
     require(target == RECOVERY_RECORD["target_id"] and isinstance(main, str)
             and SHA.fullmatch(main), "EXACT_TARGET_AND_MAIN_REQUIRED")
-    require(isinstance(record, dict) and set(record) == {"source_sha", "target_id", "digest", "runs"}
+    require(isinstance(record, dict) and set(record) == {"source_sha", "target_id", "digest", "recovery", "runs"}
             and record["source_sha"] == TRIAL_SHA and record["target_id"] == target
             and record["digest"] == INITIAL_DIGEST, "TRIAL_EVIDENCE_REQUIRED")
     runs = record["runs"]
-    require(isinstance(runs, list) and len(runs) == 3, "TRIAL_EVIDENCE_REQUIRED")
+    require(isinstance(runs, list) and len(runs) == 2, "TRIAL_EVIDENCE_REQUIRED")
     require(command("rev-parse", "HEAD") == main
             and request("branches/main").get("commit", {}).get("sha") == main, "MAIN_MOVED")
     require(TRIAL_SHA in command("rev-list", "--first-parent", main).splitlines()
-            and command("show", TRIAL_SHA + ":VERSION") == "0.1.96", "TRIAL_SOURCE_NOT_IN_MAIN")
-    tag = request("git/ref/tags/v0.1.96").get("object", {})
+            and command("show", TRIAL_SHA + ":VERSION") == TRIAL_VERSION, "TRIAL_SOURCE_NOT_IN_MAIN")
+    tag = request("git/ref/tags/v" + TRIAL_VERSION).get("object", {})
     require(tag.get("type") == "commit" and tag.get("sha") == TRIAL_SHA,
             "EXACT_MICROVERSION_TAG_REQUIRED")
     evidence = provenance(target, main)
-    require(evidence.get("target") == target and evidence.get("module_sha256") == INITIAL_DIGEST,
+    require(isinstance(evidence, dict) and evidence.get("target") == target
+            and evidence.get("module_sha256") == INITIAL_DIGEST,
             "TRIAL_STAGING_PROVENANCE_MISMATCH")
     for wf in WORKFLOWS:
         exact_pass(TRIAL_SHA, wf, request)
-    verified = [verify_trial_run(row, operation, version, request)
-                for row, operation, version in zip(runs, OPERATIONS, (target, INITIAL_VERSION, target))]
-    require(len({row["run_id"] for row in runs}) == 3
-            and len({row["job_id"] for row in runs}) == 3
+    failed_window = origin(main, request=request, command=command)
+    recovered = verify_recovered_first_activation(record["recovery"], target, failed_window, request)
+    verified = [recovered] + [verify_trial_run(row, operation, version, request)
+                for row, operation, version in zip(runs, OPERATIONS, (INITIAL_VERSION, target))]
+    all_records = [record["recovery"], *runs]
+    require(len({row["run_id"] for row in all_records}) == 3
+            and len({row["job_id"] for row in all_records}) == 3
             and len({row[2] for row in verified}) == 3
             and verified[0][1] <= verified[1][0] and verified[1][1] <= verified[2][0],
             "TRIAL_SEQUENCE_MISMATCH")
