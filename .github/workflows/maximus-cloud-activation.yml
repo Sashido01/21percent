@@ -1,0 +1,107 @@
+name: MAXIMUS cloud activation
+
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Inspect staged version, activate exact target, or verify active target
+        type: choice
+        options:
+          - inspect-staged
+          - activate
+          - verify-active
+        default: inspect-staged
+        required: true
+      expected_sha:
+        description: Exact current main SHA with green push CI and version tag
+        type: string
+        required: true
+      target_version:
+        description: Exact staged version UUID from reviewed staging run
+        type: string
+        required: true
+
+permissions: {}
+concurrency:
+  group: maximus-production
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    if: github.repository == 'TalonSQU/21percent' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify exact main and CI
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+        run: python3 scripts/maximus_deploy.py gate --expected-sha "$EXPECTED_SHA"
+      - name: Test activation guards
+        run: |
+          python3 -m unittest discover -s scripts -p test_maximus_activate.py -v
+          python3 -m unittest discover -s scripts -p test_maximus_activation_transport.py -v
+          python3 -m unittest discover -s scripts -p test_maximus_staging_provenance.py -v
+          python3 -m unittest discover -s scripts -p test_maximus_activation_entry.py -v
+  activation:
+    needs: gate
+    if: github.repository == 'TalonSQU/21percent' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: maximus-production
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@2028fbc5c25fe9cf00d9f06a71cc4710d4507903
+        if: inputs.operation == 'activate'
+        with:
+          node-version: '22.23.5'
+          package-manager-cache: false
+      - name: Read-only Telegram readiness before activation
+        if: inputs.operation == 'activate'
+        env:
+          MAXIMUS_BOT_TOKEN: ${{ secrets.MAXIMUS_BOT_TOKEN }}
+        run: node scripts/maximus_telegram_readiness.mjs
+      - name: Inspect staged version without Telegram credentials
+        if: inputs.operation == 'inspect-staged'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          TARGET_VERSION: ${{ inputs.target_version }}
+        run: python3 scripts/maximus_activation_entry.py inspect-staged --expected-sha "$EXPECTED_SHA" --target-version "$TARGET_VERSION"
+      - name: Activate exact staged version once
+        if: inputs.operation == 'activate'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          MAXIMUS_BOT_TOKEN: ${{ secrets.MAXIMUS_BOT_TOKEN }}
+          TELEGRAM_WEBHOOK_SECRET: ${{ secrets.TELEGRAM_WEBHOOK_SECRET }}
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          TARGET_VERSION: ${{ inputs.target_version }}
+        run: python3 scripts/maximus_activation_entry.py activate --expected-sha "$EXPECTED_SHA" --target-version "$TARGET_VERSION"
+      - name: Verify active version without bot token
+        if: inputs.operation == 'verify-active'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          TELEGRAM_WEBHOOK_SECRET: ${{ secrets.TELEGRAM_WEBHOOK_SECRET }}
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          TARGET_VERSION: ${{ inputs.target_version }}
+        run: python3 scripts/maximus_activation_entry.py verify-active --expected-sha "$EXPECTED_SHA" --target-version "$TARGET_VERSION"
