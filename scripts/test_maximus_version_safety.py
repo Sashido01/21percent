@@ -1,7 +1,9 @@
 import copy
 import unittest
 from maximus_deploy import Refuse, WORKER
-from maximus_version_safety import disabled_version_contract, screen_disabled_pair
+from maximus_version_safety import (disabled_version_contract, screen_disabled_pair,
+    source_snapshot, screen_source_pair, PROTECTED_SOURCE)
+from maximus_deploy import REPO
 
 CURRENT = "12345678-1234-1234-1234-123456789abc"
 TARGET = "22345678-1234-1234-1234-123456789abc"
@@ -100,6 +102,96 @@ class VersionSafety(unittest.TestCase):
         target["resources"]["script_runtime"]["limits"] = {"cpu_ms": 100}
         with self.assertRaisesRegex(Refuse, "CONTRACT_CHANGED"):
             screen_disabled_pair(self.reader(target)[0], CURRENT, TARGET)
+
+
+GIT_CURRENT = "a" * 40
+GIT_TARGET = "b" * 40
+GIT_MAIN = "c" * 40
+BLOB = "d" * 40
+
+
+class SourceSafety(unittest.TestCase):
+    def fixtures(self, *, changed=None, missing=None, mode="100644",
+                 history=True, tag_ok=True, ci_ok=True, main_moves=False):
+        main_reads = 0
+
+        def command(*args):
+            if args == ("rev-parse", "HEAD"):
+                return GIT_MAIN
+            if args == ("rev-list", "--first-parent", GIT_MAIN):
+                return "\n".join([GIT_MAIN, GIT_TARGET] + ([GIT_CURRENT] if history else []))
+            if args[0] == "show":
+                return "0.1.90" if args[1].startswith(GIT_CURRENT) else "0.1.91"
+            if args[0] == "ls-tree":
+                sha, path = args[1], args[3]
+                if path == missing:
+                    return ""
+                blob = "e" * 40 if sha == GIT_TARGET and path == changed else BLOB
+                return mode + " blob " + blob + "\t" + path
+            self.fail("unexpected git command")
+
+        def workflow_run(sha, workflow, run_id):
+            return {"id": run_id, "head_sha": sha, "head_branch": "main",
+                    "event": "push", "status": "completed",
+                    "conclusion": "success" if ci_ok else "failure",
+                    "path": ".github/workflows/" + workflow,
+                    "repository": {"full_name": REPO},
+                    "head_repository": {"full_name": REPO}}
+
+        runs = {}
+        def request(path, **params):
+            nonlocal main_reads
+            if path == "branches/main":
+                main_reads += 1
+                return {"commit": {"sha": GIT_TARGET if main_moves and main_reads > 1 else GIT_MAIN}}
+            if path.startswith("git/ref/tags/"):
+                sha = GIT_CURRENT if path.endswith("0.1.90") else GIT_TARGET
+                return {"object": {"type": "commit", "sha": sha if tag_ok else GIT_MAIN}}
+            if path.startswith("actions/workflows/"):
+                sha = params["head_sha"]
+                workflow = path.split("/")[2]
+                run_id = len(runs) + 1
+                runs[run_id] = workflow_run(sha, workflow, run_id)
+                return {"workflow_runs": [runs[run_id]]}
+            if path == "actions/runs":
+                return {"workflow_runs": list(runs.values())}
+            if path.startswith("actions/runs/"):
+                return runs[int(path.rsplit("/", 1)[1])]
+            self.fail("unexpected GitHub API path")
+        return command, request
+
+    def test_exact_verified_source_pair(self):
+        command, request = self.fixtures()
+        self.assertTrue(screen_source_pair(GIT_CURRENT, GIT_TARGET, GIT_MAIN,
+                                           command, request))
+        self.assertEqual(len(source_snapshot(GIT_CURRENT, command)), len(PROTECTED_SOURCE))
+
+    def test_all_protected_blob_changes_rejected(self):
+        for path in PROTECTED_SOURCE:
+            command, request = self.fixtures(changed=path)
+            with self.assertRaisesRegex(Refuse, "PROTECTED_SOURCE_CHANGED"):
+                screen_source_pair(GIT_CURRENT, GIT_TARGET, GIT_MAIN, command, request)
+
+    def test_missing_or_symlink_source_rejected(self):
+        for options in ({"missing": "bot/delivery-ledger.mjs"}, {"mode": "120000"}):
+            command, _ = self.fixtures(**options)
+            with self.assertRaisesRegex(Refuse, "PROTECTED_SOURCE_MISSING_OR_NOT_REGULAR"):
+                source_snapshot(GIT_CURRENT, command)
+
+    def test_unverified_history_tag_ci_or_main_rejected(self):
+        for options, reason in (({"history": False}, "SOURCE_NOT_IN_MAIN_HISTORY"),
+                                ({"tag_ok": False}, "EXACT_MICROVERSION_TAG_REQUIRED"),
+                                ({"ci_ok": False}, "EXACT_CI_REQUIRED"),
+                                ({"main_moves": True}, "MAIN_MOVED")):
+            command, request = self.fixtures(**options)
+            with self.assertRaisesRegex(Refuse, reason):
+                screen_source_pair(GIT_CURRENT, GIT_TARGET, GIT_MAIN, command, request)
+
+    def test_same_or_symbolic_source_rejected(self):
+        command, request = self.fixtures()
+        for target in (GIT_CURRENT, "latest", "main"):
+            with self.assertRaises(Refuse):
+                screen_source_pair(GIT_CURRENT, target, GIT_MAIN, command, request)
 
 
 if __name__ == "__main__":

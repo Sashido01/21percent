@@ -4,7 +4,8 @@ Not a deployment authorization or proof of provenance. Never reads secret values
 writes Cloudflare state, changes traffic, or touches the Durable Object database.
 Only supports the initial, disabled, legacy-migration contract.
 """
-from maximus_deploy import ID, UUID, WORKER, active_version, require
+from maximus_deploy import ID, UUID, WORKER, active_version, require, exact_pass, WORKFLOWS
+from repository_maintenance import SHA, VERSION, api, git
 
 
 def object_value(value):
@@ -73,4 +74,66 @@ def screen_disabled_pair(read, current_id, target_id):
     target = disabled_version_contract(read(path + target_id).get("result"), target_id)
     require(current == target, "VERSION_CONTRACT_CHANGED")
     require(active_version(read) == current_id, "ACTIVE_VERSION_CHANGED")
+    return True
+
+
+# Conservative initial rollout: any change to the storage or transport code,
+# Worker configuration, or toolchain requires a separate compatibility review.
+# Registry and portal content may change; a passing result is NOT proof that
+# a Cloudflare UUID was produced from the given Git commit.
+PROTECTED_SOURCE = (
+    "wrangler.jsonc",
+    "bot/cloudflare-worker.mjs",
+    "bot/delivery-ledger.mjs",
+    "bot/webhook-core.mjs",
+    "bot/command-core.mjs",
+    "package.json",
+    "package-lock.json",
+)
+
+
+def source_snapshot(commit, command=git):
+    require(isinstance(commit, str) and SHA.fullmatch(commit) is not None,
+            "EXACT_SOURCE_SHA_REQUIRED")
+    snapshot = {}
+    for path in PROTECTED_SOURCE:
+        row = command("ls-tree", commit, "--", path)
+        prefix, separator, name = row.partition("\t")
+        fields = prefix.split()
+        require(separator == "\t" and name == path and len(fields) == 3
+                and fields[0] == "100644" and fields[1] == "blob"
+                and SHA.fullmatch(fields[2]) is not None,
+                "PROTECTED_SOURCE_MISSING_OR_NOT_REGULAR")
+        snapshot[path] = fields[2]
+    return snapshot
+
+
+def screen_source_pair(current_sha, target_sha, trusted_main_sha,
+                       command=git, request=api):
+    """Read-only check of two exact historical releases of the same main.
+
+    The caller must separately establish the Cloudflare UUID -> Git SHA mapping
+    from a trusted deploy/readback record. An annotation alone is insufficient.
+    """
+    for sha in (current_sha, target_sha, trusted_main_sha):
+        require(isinstance(sha, str) and SHA.fullmatch(sha) is not None,
+                "EXACT_SOURCE_SHA_REQUIRED")
+    require(current_sha != target_sha, "DISTINCT_SOURCE_RELEASES_REQUIRED")
+    require(command("rev-parse", "HEAD") == trusted_main_sha
+            and request("branches/main").get("commit", {}).get("sha") == trusted_main_sha,
+            "MAIN_MOVED")
+    history = set(command("rev-list", "--first-parent", trusted_main_sha).splitlines())
+    for sha in (current_sha, target_sha):
+        require(sha in history, "SOURCE_NOT_IN_MAIN_HISTORY")
+        version = command("show", sha + ":VERSION")
+        require(VERSION.fullmatch(version) is not None, "INVALID_VERSION")
+        tag = request("git/ref/tags/v" + version).get("object", {})
+        require(tag.get("type") == "commit" and tag.get("sha") == sha,
+                "EXACT_MICROVERSION_TAG_REQUIRED")
+        for workflow in WORKFLOWS:
+            exact_pass(sha, workflow, request)
+    require(source_snapshot(current_sha, command) == source_snapshot(target_sha, command),
+            "PROTECTED_SOURCE_CHANGED")
+    require(request("branches/main").get("commit", {}).get("sha") == trusted_main_sha,
+            "MAIN_MOVED")
     return True
