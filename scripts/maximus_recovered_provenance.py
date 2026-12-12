@@ -13,7 +13,18 @@ from repository_maintenance import REPO, SHA, api, git
 RECOVERY_SHA = "ef03b6204ef979b8486a33ebffb5396a175f4cf1"
 RECOVERY_WORKFLOW = 451021561
 RECOVERY_PATH = ".github/workflows/maximus-recover-staged.yml"
-RECOVERY_RECORD = None
+RECOVERY_RECORD = {
+    "source_sha": RECOVERY_SHA,
+    "run_id": 48989410373,
+    "attempt": 1,
+    "job_id": 150680314031,
+    "initial_id": INITIAL_VERSION,
+    "target_id": "2362c7f6-3841-4282-8596-e157ed51a508",
+    "digest": INITIAL_DIGEST,
+    "created": "2026-12-12T10:36:15.798523+00:00",
+    "failed_stage_run": STAGE_RUN,
+    "failed_stage_job": STAGE_JOB,
+}
 
 
 def verify_recovered_provenance(target, main, *, record=RECOVERY_RECORD, request=api, command=git):

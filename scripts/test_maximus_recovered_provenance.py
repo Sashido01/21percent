@@ -4,7 +4,7 @@ from maximus_deploy import Refuse
 from maximus_stage import INITIAL_DIGEST
 from maximus_version_safety import INITIAL_VERSION
 from maximus_stage_recovery import STAGE_RUN, STAGE_JOB
-from maximus_recovered_provenance import (RECOVERY_SHA, RECOVERY_PATH, RECOVERY_WORKFLOW,
+from maximus_recovered_provenance import (RECOVERY_SHA, RECOVERY_PATH, RECOVERY_WORKFLOW, RECOVERY_RECORD,
     verify_recovered_provenance, verify_activation_provenance)
 from repository_maintenance import REPO
 from test_maximus_stage import TARGET
@@ -56,6 +56,19 @@ class RecoveredProvenance(unittest.TestCase):
         origin.assert_called_once_with(MAIN, request, command)
         self.assertEqual(ci.call_count, 6)
         return result
+
+    def test_pinned_record_matches_reviewed_recovery(self):
+        self.assertEqual(RECOVERY_RECORD, {
+            "source_sha": RECOVERY_SHA, "run_id": 48989410373, "attempt": 1,
+            "job_id": 150680314031, "initial_id": INITIAL_VERSION,
+            "target_id": "2362c7f6-3841-4282-8596-e157ed51a508",
+            "digest": INITIAL_DIGEST, "created": "2026-12-12T10:36:15.798523+00:00",
+            "failed_stage_run": STAGE_RUN, "failed_stage_job": STAGE_JOB,
+        })
+        with self.assertRaisesRegex(Refuse, "RECOVERY_EVIDENCE_MISMATCH"):
+            verify_recovered_provenance(TARGET, MAIN,
+                request=lambda *_: self.fail("unexpected request"),
+                command=lambda *_: self.fail("unexpected command"))
 
     def test_exact_record_recovery_and_failed_origin(self):
         _, _, request, command = self.fixtures()
