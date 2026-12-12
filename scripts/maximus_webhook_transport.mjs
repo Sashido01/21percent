@@ -28,10 +28,9 @@ async function jsonBounded(response){
  }finally{reader.releaseLock();}
 }
 
-export function createTelegramCutoverTransport(token,secret,{fetcher=fetch}={}){
- if(!validToken(token)||!validSecret(secret)||typeof fetcher!=='function')throw Error('INVALID_CUTOVER_CREDENTIALS');
- let writeAttempted=false;
- const call=async(method,body)=>{
+function createTelegramCaller(token,fetcher){
+ if(!validToken(token)||typeof fetcher!=='function')throw Error('INVALID_CUTOVER_CREDENTIALS');
+ return async(method,body)=>{
   try{
    const response=await fetcher('https://api.telegram.org/bot'+token+'/'+method,{
     method:'POST',redirect:'error',headers:{'Content-Type':'application/json'},
@@ -39,10 +38,22 @@ export function createTelegramCutoverTransport(token,secret,{fetcher=fetch}={}){
    return await jsonBounded(response);
   }catch{throw Error('TELEGRAM_CUTOVER_REQUEST_FAILED');}
  };
- const readOnly=async(method,body={})=>{
+}
+function restrictReads(call){
+ return async(method,body={})=>{
   if(!READS.has(method))throw Error('READ_ONLY_METHOD_REQUIRED');
   return call(method,body);
  };
+}
+// Readback callers have no write capability and require no webhook secret.
+export function createTelegramReadOnlyTransport(token,{fetcher=fetch}={}){
+ return restrictReads(createTelegramCaller(token,fetcher));
+}
+export function createTelegramCutoverTransport(token,secret,{fetcher=fetch}={}){
+ if(!validSecret(secret))throw Error('INVALID_CUTOVER_CREDENTIALS');
+ const call=createTelegramCaller(token,fetcher);
+ const readOnly=restrictReads(call);
+ let writeAttempted=false;
  return {
   readiness:()=>inspectTelegram(readOnly),
   readWebhook:()=>readOnly('getWebhookInfo'),
