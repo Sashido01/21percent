@@ -125,3 +125,43 @@ def verify_trial_deployment(read, target, deployment_id):
             and versions[0].get("version_id") == target
             and versions[0].get("percentage") == 100, "TRIAL_DEPLOYMENT_CHANGED")
     return True
+
+
+def verify_registration_worker(read, target, main, secret, *, request=api,
+                               provenance=verify_cutover_provenance,
+                               inventory=None, verify=None):
+    """Read-only bridge for the future protected cutover caller.
+
+    Revalidate pinned trial history, exact inventory and deployment ID around
+    every enabled-state probe. No valid update, no Cloudflare or Telegram write.
+    The caller must invoke this again before and after registration.
+    """
+    from maximus_activation_entry import exact_inventory
+    from maximus_activation_transport import verify_enabled_state
+    target = version_id(target)
+    require(target == RECOVERY_RECORD["target_id"] and isinstance(main, str)
+            and SHA.fullmatch(main), "EXACT_TARGET_AND_MAIN_REQUIRED")
+    inventory = exact_inventory if inventory is None else inventory
+    verify = verify_enabled_state if verify is None else verify
+    trial = provenance(target, main)
+    require(isinstance(trial, dict) and trial.get("trial_verified") is True
+            and trial.get("target") == target
+            and trial.get("module_sha256") == INITIAL_DIGEST,
+            "TRIAL_EVIDENCE_REQUIRED")
+    deployment_id = version_id(trial.get("deployment_id"))
+    def boundary():
+        require(request("branches/main").get("commit", {}).get("sha") == main,
+                "MAIN_MOVED")
+        inventory(read, target)
+        verify_trial_deployment(read, target, deployment_id)
+    boundary()
+    evidence = verify(read, target, secret, digest=INITIAL_DIGEST)
+    expected = {"version": target, "module_sha256": INITIAL_DIGEST,
+                "enabled": True, "bindings_verified": True,
+                "namespace_verified": True, "unauthorized_status": 403,
+                "authenticated_invalid_status": 400}
+    require(isinstance(evidence, dict) and set(evidence) == set(expected)
+            and all(type(evidence[k]) is type(v) and evidence[k] == v
+                    for k, v in expected.items()), "WORKER_EVIDENCE_MISMATCH")
+    boundary()
+    return expected
