@@ -1,6 +1,7 @@
 import json
 import unittest
-from io import BytesIO
+from io import BytesIO, StringIO
+from contextlib import redirect_stdout
 from email.message import Message
 from urllib.error import HTTPError
 from maximus_deploy import Refuse, WORKER
@@ -56,6 +57,27 @@ class ActivationTransport(unittest.TestCase):
                 "versions": [{"version_id": TARGET, "percentage": 100}]})
         self.assertEqual(len(calls), 1)
         self.assertNotIn(SECRET, str(error.exception))
+
+    def test_ack_shape_diagnostics_and_no_second_attempt(self):
+        for result in ({"id": DEPLOYMENT, "versions": [{"version_id": TARGET, "percentage": 100}], "secret": SECRET},
+                       {"id": SECRET, "strategy": "percentage", "versions": []}):
+            cf = ActivationCloudflare("a" * 32, "synthetic-token", TARGET)
+            calls = []
+            class Opener:
+                def open(self, request, timeout):
+                    calls.append(request)
+                    return BytesIO(json.dumps({"success": True, "result": result}).encode())
+            cf.opener = Opener()
+            payload = {"strategy": "percentage", "versions": [{"version_id": TARGET, "percentage": 100}]}
+            out = StringIO()
+            with redirect_stdout(out), self.assertRaisesRegex(Refuse, "DEPLOY_WRITE_UNCERTAIN"):
+                cf.create_deployment(DEPLOYMENTS, payload)
+            self.assertIn("MAXIMUS_DEPLOY_ACK_PROFILE", out.getvalue())
+            self.assertNotIn(SECRET, out.getvalue())
+            self.assertNotIn(DEPLOYMENT, out.getvalue())
+            with self.assertRaisesRegex(Refuse, "DEPLOYMENT_WRITE_ALREADY_ATTEMPTED"):
+                cf.create_deployment(DEPLOYMENTS, payload)
+            self.assertEqual(len(calls), 1)
 
     def test_probes_use_empty_json_exact_url_and_header_only_on_second(self):
         calls = []
