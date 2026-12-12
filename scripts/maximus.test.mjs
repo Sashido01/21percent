@@ -7,7 +7,7 @@ import {join} from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {replyTo,publicCommands,username,portal,nearestEvent} from '../bot/maximus.mjs';
 import {resolveEventSchedule,selectUpcomingEvent} from '../docs/portal/content.mjs';
-import {processBatch,runTelegram,runGuardedTelegram,makeApi,checkConfiguration} from '../bot/telegram.mjs';
+import {processBatch,runTelegram,runGuardedTelegram,makeApi,checkConfiguration,checkWebhookReadiness} from '../bot/telegram.mjs';
 function update(id,text,opts={}){
  return {update_id:id,message:{chat:{id:123,type:'private'},from:{is_bot:false},text,entities:[{type:'bot_command',offset:0,length:text.split(/\s/)[0].length}],...opts}};
 }
@@ -132,6 +132,50 @@ test('Preflight stops on wrong identity or malformed API data',async()=>{
 test('Read-only command preflight permits approved commands but rejects duplicates',async()=>{
  const approved=await checkConfiguration(fakeConfiguration({getMyCommands:publicCommands}).api);assert.equal(approved.status,'PASS');
  const duplicate=await checkConfiguration(fakeConfiguration({getMyCommands:[publicCommands[0],publicCommands[0]]}).api);assert.equal(duplicate.status,'REVIEW');
+});
+
+
+const expectedWebhook='https://maximus-21percent.test-subdomain.workers.dev/telegram';
+const webhookInfo=(changes={})=>({url:'',has_custom_certificate:false,pending_update_count:0,...changes});
+test('Cutover check reads identity and queue only; empty URL still waits for owner',async()=>{
+ const {api,calls}=fakeConfiguration({getWebhookInfo:webhookInfo({pending_update_count:17})});
+ const r=await checkWebhookReadiness(api,expectedWebhook);
+ assert.equal(r.status,'WAITING');assert.equal(r.route,'absent');assert.equal(r.pending_update_count,17);
+ assert.deepEqual(calls.map(x=>x.method),['getMe','getWebhookInfo']);
+ assert.ok(r.limitations.includes('polling_consumers_not_verified')&&r.limitations.includes('owner_approval_required'));
+});
+test('Existing expected webhook is review, never automatic approval',async()=>{
+ const {api}=fakeConfiguration({getWebhookInfo:webhookInfo({url:expectedWebhook,allowed_updates:['message']})});
+ const r=await checkWebhookReadiness(api,expectedWebhook);
+ assert.equal(r.status,'REVIEW');assert.equal(r.route,'expected');assert.equal(r.message_only,true);
+});
+test('Foreign webhook and unexpected certificate block; no confidential API fields in report',async()=>{
+ const {api}=fakeConfiguration({getWebhookInfo:webhookInfo({url:'https://private.invalid/private-route',ip_address:'192.0.2.1',last_error_message:'private error text',last_error_date:100,last_synchronization_error_date:101})});
+ const r=await checkWebhookReadiness(api,expectedWebhook);
+ assert.equal(r.status,'BLOCKED');assert.equal(r.route,'foreign');assert.equal(r.delivery_error_reported,true);assert.equal(r.synchronization_error_reported,true);
+ assert.ok(!JSON.stringify(r).includes('private')&&!JSON.stringify(r).includes('192.0.2.1'));
+ const certificate=await checkWebhookReadiness(fakeConfiguration({getWebhookInfo:webhookInfo({url:expectedWebhook,has_custom_certificate:true})}).api,expectedWebhook);
+ assert.equal(certificate.status,'BLOCKED');
+});
+test('Webhook check rejects wrong destination before API and wrong identity before webhook',async()=>{
+ for(const url of ['http://maximus-21percent.test-subdomain.workers.dev/telegram',expectedWebhook+'?secret=x',expectedWebhook+'/',expectedWebhook+'\n',expectedWebhook.replace('.workers.dev','.workers.dev.invalid'),expectedWebhook.replace('test-subdomain','-bad')]){
+  const {api,calls}=fakeConfiguration();
+  await assert.rejects(checkWebhookReadiness(api,url),/Invalid expected webhook endpoint/);assert.equal(calls.length,0);
+ }
+ const wrong=fakeConfiguration({getMe:{is_bot:true,username:'OtherBot'}});
+ await assert.rejects(checkWebhookReadiness(wrong.api,expectedWebhook),/Unexpected bot identity/);
+ assert.equal(wrong.calls.length,1);
+});
+test('Malformed webhook metadata is refused, not silently normalized',async()=>{
+ for(const change of [{pending_update_count:undefined},{pending_update_count:-1},{pending_update_count:1.5},{url:null},{has_custom_certificate:undefined},{allowed_updates:['message','message']},{allowed_updates:'message'},{last_error_date:-1},{last_synchronization_error_date:NaN}]){
+  await assert.rejects(checkWebhookReadiness(fakeConfiguration({getWebhookInfo:webhookInfo(change)}).api,expectedWebhook),/Invalid webhook/);
+ }
+});
+test('Cutover report distinguishes exact message-only subscription from missing or broad subscription',async()=>{
+ for(const allowed_updates of [undefined,[],['message','callback_query']]){
+  const r=await checkWebhookReadiness(fakeConfiguration({getWebhookInfo:webhookInfo({url:expectedWebhook,allowed_updates})}).api,expectedWebhook);
+  assert.equal(r.message_only,false);assert.equal(r.status,'REVIEW');
+ }
 });
 
 test('Malformed batch or offset fails closed before any reply',async()=>{
