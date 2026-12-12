@@ -69,6 +69,7 @@ def runtime_contract(result, *, initial):
     require(not result.get("tail_consumers") and not result.get("logpush")
             and not result.get("assets") and not result.get("observability"),
             "UNREVIEWED_RUNTIME_SETTINGS")
+    require(result.get("usage_model") in (None, "standard"), "UNREVIEWED_USAGE_MODEL")
     limits = result.get("limits")
     require(limits is None or (isinstance(limits, dict)
             and set(limits) <= {"cpu_ms", "subrequests"}
@@ -112,6 +113,7 @@ def staged_payload(initial, token, secret, *, digest=INITIAL_DIGEST):
         "modules": [module],
         "compatibility_date": "2026-12-01",
         "compatibility_flags": [],
+        "usage_model": "standard",
         "bindings": [
             {"name": "DELIVERY", "type": "inherit", "version_id": INITIAL_VERSION},
             {"name": "MAXIMUS_ENABLED", "type": "plain_text", "text": "1"},

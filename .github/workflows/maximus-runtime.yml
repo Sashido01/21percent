@@ -41,6 +41,8 @@ jobs:
         run: python3 -m unittest discover -s scripts -p test_maximus_version_safety.py -v
       - name: Test initial staged Worker contract without external calls
         run: python3 -m unittest discover -s scripts -p test_maximus_stage.py -v
+      - name: Test staging transport without external calls
+        run: python3 -m unittest discover -s scripts -p test_maximus_stage_transport.py -v
       - name: Test exact traffic activation contract without external calls
         run: python3 -m unittest discover -s scripts -p test_maximus_activate.py -v
       - name: Test webhook cutover contract without external calls
